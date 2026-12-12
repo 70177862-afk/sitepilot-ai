@@ -1,0 +1,883 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Ban,
+  CheckCircle2,
+  Circle,
+  Clock,
+  Download,
+  ExternalLink,
+  Globe,
+  Lightbulb,
+  ListChecks,
+  Loader2,
+  Monitor,
+  Radio,
+  RefreshCw,
+  RotateCw,
+  Smartphone,
+  Sparkles,
+  XCircle,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { IssueDetailDrawer } from "@/components/runner/issue-drawer";
+import { StagePipeline } from "@/components/runner/stage-pipeline";
+import type {
+  SerializedDetectedIssue,
+  SerializedTestRun,
+  SerializedTestStep,
+} from "@/lib/run-serializer";
+
+type StreamConnectionState = "connecting" | "live" | "reconnecting" | "closed";
+
+function isTerminalStatus(status: SerializedTestRun["status"]): boolean {
+  return status === "COMPLETED" || status === "FAILED" || status === "CANCELLED";
+}
+
+function statusTone(status: string): "neutral" | "info" | "success" | "warning" | "danger" {
+  switch (status) {
+    case "COMPLETED":
+    case "PASSED":
+      return "success";
+    case "RUNNING":
+      return "info";
+    case "QUEUED":
+    case "PENDING":
+      return "warning";
+    case "FAILED":
+      return "danger";
+    default:
+      return "neutral";
+  }
+}
+
+function severityTone(severity: string): "neutral" | "info" | "success" | "warning" | "danger" {
+  switch (severity) {
+    case "CRITICAL":
+    case "HIGH":
+      return "danger";
+    case "MEDIUM":
+      return "warning";
+    default:
+      return "info";
+  }
+}
+
+function priorityTone(priority: string): "neutral" | "info" | "success" | "warning" | "danger" {
+  switch (priority) {
+    case "HIGH":
+      return "danger";
+    case "MEDIUM":
+      return "warning";
+    default:
+      return "info";
+  }
+}
+
+function StepStatusIcon({ status }: { status: SerializedTestStep["status"] }) {
+  switch (status) {
+    case "PASSED":
+      return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />;
+    case "FAILED":
+      return <XCircle className="h-4 w-4 shrink-0 text-rose-500" aria-hidden="true" />;
+    case "RUNNING":
+      return (
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-500" aria-hidden="true" />
+      );
+    case "SKIPPED":
+      return <Ban className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />;
+    default:
+      return <Circle className="h-3.5 w-3.5 shrink-0 text-zinc-300 dark:text-zinc-600" aria-hidden="true" />;
+  }
+}
+
+export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
+  const router = useRouter();
+  const [run, setRun] = useState<SerializedTestRun>(initialRun);
+  const [connectionState, setConnectionState] = useState<StreamConnectionState>(
+    isTerminalStatus(initialRun.status) ? "closed" : "connecting"
+  );
+  const [streamWarning, setStreamWarning] = useState<string | null>(null);
+  const [selectedStepNumber, setSelectedStepNumber] = useState<number | null>(null);
+  const [autoFollow, setAutoFollow] = useState<boolean>(!isTerminalStatus(initialRun.status));
+  const [cancelling, setCancelling] = useState(false);
+  const [rerunning, setRerunning] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [inspectedIssue, setInspectedIssue] = useState<SerializedDetectedIssue | null>(null);
+  const [elapsedMs, setElapsedMs] = useState<number>(() => {
+    if (initialRun.durationMs !== null) return initialRun.durationMs;
+    const base = initialRun.startedAt ?? initialRun.createdAt;
+    return Math.max(0, Date.now() - new Date(base).getTime());
+  });
+
+  const terminal = isTerminalStatus(run.status);
+
+  // Live elapsed timer while active
+  useEffect(() => {
+    if (terminal) {
+      if (run.durationMs !== null) {
+        setElapsedMs(run.durationMs);
+      }
+      return;
+    }
+
+    const baseTime = new Date(run.startedAt ?? run.createdAt).getTime();
+    const timer = setInterval(() => {
+      setElapsedMs(Math.max(0, Date.now() - baseTime));
+    }, 250);
+
+    return () => clearInterval(timer);
+  }, [terminal, run.durationMs, run.startedAt, run.createdAt]);
+
+  // SSE subscription with automatic reconnection + REST fallback
+  useEffect(() => {
+    if (isTerminalStatus(run.status)) {
+      setConnectionState("closed");
+      return;
+    }
+
+    let disposed = false;
+    let source: EventSource | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let retryAttempt = 0;
+
+    const fetchFallbackSnapshot = async () => {
+      try {
+        const res = await fetch(`/api/runs/${run.id}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { run?: SerializedTestRun };
+        if (data.run && !disposed) {
+          setRun(data.run);
+          if (isTerminalStatus(data.run.status)) {
+            setConnectionState("closed");
+            router.refresh();
+          }
+        }
+      } catch {
+        // Ignore transient fallback fetch error
+      }
+    };
+
+    const connect = () => {
+      if (disposed) return;
+      setConnectionState(retryAttempt === 0 ? "connecting" : "reconnecting");
+
+      source = new EventSource(`/api/runs/${run.id}/stream`);
+
+      source.addEventListener("snapshot", (event) => {
+        if (disposed) return;
+        try {
+          const parsed = JSON.parse((event as MessageEvent).data) as SerializedTestRun;
+          retryAttempt = 0;
+          setConnectionState("live");
+          setStreamWarning(null);
+          setRun(parsed);
+        } catch {
+          // Ignore malformed event
+        }
+      });
+
+      source.addEventListener("stream_warning", (event) => {
+        if (disposed) return;
+        try {
+          const parsed = JSON.parse((event as MessageEvent).data) as { message?: string };
+          setStreamWarning(parsed.message ?? "Temporary telemetry sync delay.");
+        } catch {
+          // Ignore
+        }
+      });
+
+      source.addEventListener("done", () => {
+        if (disposed) return;
+        setConnectionState("closed");
+        source?.close();
+        router.refresh();
+      });
+
+      source.onerror = () => {
+        if (disposed) return;
+        source?.close();
+        source = null;
+
+        retryAttempt += 1;
+        setConnectionState("reconnecting");
+        if (retryAttempt >= 2) {
+          void fetchFallbackSnapshot();
+        }
+
+        const backoffMs = Math.min(8000, 1000 * Math.pow(2, retryAttempt - 1));
+        reconnectTimer = setTimeout(connect, backoffMs);
+      };
+    };
+
+    connect();
+
+    return () => {
+      disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      source?.close();
+    };
+  }, [run.id, run.status, router]);
+
+  async function handleCancelRun() {
+    setCancelError(null);
+    setCancelling(true);
+    try {
+      const response = await fetch(`/api/runs/${run.id}/cancel`, {
+        method: "POST",
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        setCancelError(data.error || "Unable to cancel run.");
+        return;
+      }
+      const latestRes = await fetch(`/api/runs/${run.id}`, { cache: "no-store" });
+      if (latestRes.ok) {
+        const latest = (await latestRes.json()) as { run?: SerializedTestRun };
+        if (latest.run) setRun(latest.run);
+      }
+    } catch {
+      setCancelError("Network error while cancelling run.");
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  async function handleRerun() {
+    setCancelError(null);
+    setRerunning(true);
+    try {
+      const response = await fetch("/api/runs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetUrl: run.targetUrl,
+          instructions: run.instructions ?? undefined,
+          viewport: run.viewport,
+          depth: run.depth,
+          maxSteps: run.maxSteps,
+        }),
+      });
+      const data = (await response.json()) as { run?: { id: string }; error?: string };
+      if (!response.ok || !data.run) {
+        setCancelError(data.error || "Unable to re-run test.");
+        return;
+      }
+      router.push(`/runs/${data.run.id}`);
+      router.refresh();
+    } catch {
+      setCancelError("Network error while dispatching re-run.");
+    } finally {
+      setRerunning(false);
+    }
+  }
+
+  // Determine which step & screenshot to showcase in the Live Browser Viewport
+  const activeStep = useMemo(() => {
+    if (run.steps.length === 0) return null;
+
+    if (!autoFollow && selectedStepNumber !== null) {
+      const found = run.steps.find((s) => s.stepNumber === selectedStepNumber);
+      if (found) return found;
+    }
+
+    const withScreenshot = [...run.steps].reverse().find((s) => Boolean(s.screenshotPath));
+    const runningStep = run.steps.find((s) => s.status === "RUNNING");
+    return runningStep ?? withScreenshot ?? run.steps[run.steps.length - 1];
+  }, [run.steps, autoFollow, selectedStepNumber]);
+
+  const activeScreenshotStep = useMemo(() => {
+    if (activeStep?.screenshotPath) return activeStep;
+    return [...run.steps].reverse().find((s) => Boolean(s.screenshotPath)) ?? null;
+  }, [activeStep, run.steps]);
+
+  const passedCount = run.steps.filter((s) => s.status === "PASSED").length;
+  const failedCount = run.steps.filter((s) => s.status === "FAILED").length;
+  const telemetry = run.telemetrySummary;
+
+  return (
+    <div className="space-y-6">
+      {/* Header & Controls */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href="/runs"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Back to test history
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {terminal && (
+              <>
+                <div className="flex items-center gap-1.5">
+                  <a
+                    href={`/api/runs/${run.id}/export?format=md`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    MD
+                  </a>
+                  <a
+                    href={`/api/runs/${run.id}/export?format=json`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    JSON
+                  </a>
+                  <a
+                    href={`/api/runs/${run.id}/export?format=pdf`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    PDF
+                  </a>
+                </div>
+
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={rerunning}
+                  onClick={handleRerun}
+                >
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Re-run
+                </Button>
+              </>
+            )}
+
+            {!terminal && (
+              <>
+                <span
+                  className={[
+                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
+                    connectionState === "live"
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-300"
+                      : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/70 dark:bg-amber-950/50 dark:text-amber-300",
+                  ].join(" ")}
+                >
+                  {connectionState === "live" ? (
+                    <Radio className="h-3 w-3 animate-pulse" aria-hidden="true" />
+                  ) : (
+                    <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />
+                  )}
+                  {connectionState === "live"
+                    ? "Live Stream"
+                    : connectionState === "reconnecting"
+                      ? "Reconnecting…"
+                      : "Connecting…"}
+                </span>
+
+                <Button
+                  variant="danger"
+                  size="sm"
+                  loading={cancelling}
+                  onClick={handleCancelRun}
+                >
+                  <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                  Cancel Run
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900/40">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Globe className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+              <h1 className="truncate text-base font-semibold tracking-tight">{run.targetUrl}</h1>
+              <Badge tone={statusTone(run.status)}>{run.status}</Badge>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+              <span className="inline-flex items-center gap-1">
+                {run.viewport === "MOBILE" ? (
+                  <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {run.viewport}
+              </span>
+              <span>·</span>
+              <span>{run.depth}</span>
+              <span>·</span>
+              <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                {(elapsedMs / 1000).toFixed(1)}s
+              </span>
+              {run.steps.length > 0 && (
+                <>
+                  <span>·</span>
+                  <span className="font-mono tabular-nums">
+                    {passedCount} passed · {failedCount} failed · {run.steps.length} total
+                  </span>
+                </>
+              )}
+              {run.aiProvider && (
+                <>
+                  <span>·</span>
+                  <span className="font-mono">
+                    AI: {run.aiProvider}
+                    {run.aiModel ? ` (${run.aiModel})` : ""}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {run.instructions && (
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                <span className="font-medium text-zinc-800 dark:text-zinc-200">Instructions:</span>{" "}
+                {run.instructions}
+              </p>
+            )}
+          </div>
+
+          {run.healthScore !== null && (
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.25 }}
+              className="shrink-0 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-center dark:border-zinc-800 dark:bg-zinc-950"
+            >
+              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                Health Score
+              </p>
+              <p className="font-mono text-2xl font-semibold tabular-nums">{run.healthScore}</p>
+            </motion.div>
+          )}
+        </div>
+
+        {(cancelError || streamWarning) && (
+          <div
+            role="alert"
+            className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            {cancelError || streamWarning}
+          </div>
+        )}
+      </div>
+
+      {/* Animated Stage Pipeline */}
+      <StagePipeline currentStage={run.currentStage} status={run.status} />
+
+      {run.errorMessage && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/80 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          <p className="font-semibold">Run failed</p>
+          <p className="mt-1 text-xs">{run.errorMessage}</p>
+        </div>
+      )}
+
+      {/* Live Telemetry Strip */}
+      <section className="space-y-2.5">
+        <h2 className="text-sm font-semibold">Live Browser Telemetry</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {[
+            { label: "Console errors", value: telemetry?.consoleErrors ?? 0 },
+            { label: "Page exceptions", value: telemetry?.pageErrors ?? 0 },
+            {
+              label: "Network / HTTP errors",
+              value: (telemetry?.httpErrors ?? 0) + (telemetry?.failedRequests ?? 0),
+            },
+            {
+              label: "Broken links",
+              value: telemetry ? `${telemetry.brokenLinks} / ${telemetry.linksChecked}` : "0 / 0",
+            },
+            {
+              label: "Initial load",
+              value: telemetry?.loadTimeMs != null ? `${telemetry.loadTimeMs}ms` : "—",
+            },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40"
+            >
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">{item.label}</p>
+              <p className="mt-1 font-mono text-lg font-semibold tabular-nums">{item.value}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Interactive Split Workspace: Timeline + Live Browser Frame */}
+      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        {/* Left: Interactive Execution Timeline */}
+        <div className="flex flex-col rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40">
+          <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+            <h2 className="text-sm font-semibold">Execution Timeline ({run.steps.length})</h2>
+            {!terminal && (
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Click any step to inspect
+              </span>
+            )}
+          </div>
+
+          {run.steps.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-12 text-center">
+              <Loader2 className="h-5 w-5 animate-spin text-indigo-500" aria-hidden="true" />
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Waiting for Playwright worker to begin navigation…
+              </p>
+            </div>
+          ) : (
+            <div className="max-h-[480px] divide-y divide-zinc-200 overflow-y-auto dark:divide-zinc-800">
+              <AnimatePresence initial={false}>
+                {run.steps.map((step) => {
+                  const isSelected = activeStep?.stepNumber === step.stepNumber;
+                  return (
+                    <motion.button
+                      key={step.stepNumber}
+                      type="button"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.18 }}
+                      onClick={() => {
+                        setAutoFollow(false);
+                        setSelectedStepNumber(step.stepNumber);
+                      }}
+                      className={[
+                        "flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer",
+                        isSelected
+                          ? "bg-indigo-50/70 dark:bg-indigo-950/30"
+                          : "hover:bg-zinc-50 dark:hover:bg-zinc-900/70",
+                      ].join(" ")}
+                    >
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <div className="mt-0.5">
+                          <StepStatusIcon status={step.status} />
+                        </div>
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono text-[11px] text-zinc-400">
+                              #{step.stepNumber}
+                            </span>
+                            <span className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                              {step.description}
+                            </span>
+                          </div>
+                          {step.errorDetail && (
+                            <p className="line-clamp-2 font-mono text-[11px] text-rose-600 dark:text-rose-400">
+                              {step.errorDetail}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <Badge tone={statusTone(step.status)}>{step.status}</Badge>
+                        {step.durationMs !== null && (
+                          <span className="font-mono text-[11px] text-zinc-400">
+                            {step.durationMs}ms
+                          </span>
+                        )}
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </AnimatePresence>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Live Browser Frame & Selected Step Inspector */}
+        <div className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40">
+          <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-950">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex items-center gap-1" aria-hidden="true">
+                <span className="h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                <span className="h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                <span className="h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+              </div>
+              <span className="truncate rounded-md border border-zinc-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                {activeStep?.url || run.targetUrl}
+              </span>
+            </div>
+
+            {!autoFollow && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setAutoFollow(true);
+                  setSelectedStepNumber(null);
+                }}
+              >
+                Follow Live
+              </Button>
+            )}
+          </div>
+
+          <div className="relative flex min-h-[280px] flex-1 items-center justify-center bg-zinc-100 p-3 dark:bg-zinc-950">
+            <AnimatePresence mode="wait">
+              {activeScreenshotStep?.screenshotPath ? (
+                <motion.img
+                  key={`${activeScreenshotStep.screenshotPath}-${run.lastEventAt ?? activeScreenshotStep.stepNumber}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  src={`/api/artifacts/${activeScreenshotStep.screenshotPath}?t=${encodeURIComponent(
+                    run.lastEventAt ?? String(activeScreenshotStep.stepNumber)
+                  )}`}
+                  alt={`Browser preview for step ${activeScreenshotStep.stepNumber}`}
+                  className="max-h-[380px] w-full rounded-md border border-zinc-200 object-contain shadow-xs dark:border-zinc-800"
+                />
+              ) : (
+                <motion.div
+                  key="waiting-preview"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="flex flex-col items-center gap-2 text-center text-xs text-zinc-500 dark:text-zinc-400"
+                >
+                  <Monitor className="h-6 w-6 opacity-50" aria-hidden="true" />
+                  <span>
+                    {terminal
+                      ? "No screenshot captured for this run."
+                      : "Waiting for browser screenshot…"}
+                  </span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {activeStep && (
+            <div className="border-t border-zinc-200 px-4 py-3 text-xs dark:border-zinc-800">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                  Step #{activeStep.stepNumber}: {activeStep.description}
+                </span>
+                <Badge tone="neutral">{activeStep.actionType}</Badge>
+              </div>
+              {activeStep.selector && (
+                <p className="mt-1 truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                  Selector: {activeStep.selector}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* AI Executive Summary & Recommendations */}
+      <AnimatePresence>
+        {(run.executiveSummary || run.aiAnalysis) && (
+          <motion.section
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className="space-y-4"
+          >
+            <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/40">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles
+                    className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-sm font-semibold">AI Analysis & Executive Summary</h2>
+                </div>
+                {run.aiAnalysis && (
+                  <Badge tone={run.aiAnalysis.source === "ai" ? "info" : "warning"}>
+                    {run.aiAnalysis.source === "ai"
+                      ? `Generated by ${run.aiAnalysis.provider}`
+                      : "Deterministic Telemetry Fallback"}
+                  </Badge>
+                )}
+              </div>
+
+              {run.executiveSummary && (
+                <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                  {run.executiveSummary}
+                </p>
+              )}
+
+              {run.aiAnalysis?.overallAssessment &&
+                run.aiAnalysis.overallAssessment !== run.executiveSummary && (
+                  <p className="border-t border-zinc-200 pt-3 text-xs leading-relaxed text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+                    {run.aiAnalysis.overallAssessment}
+                  </p>
+                )}
+
+              {run.aiAnalysis?.degradedReason && (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                  Note: {run.aiAnalysis.degradedReason}
+                </p>
+              )}
+            </div>
+
+            {run.aiAnalysis && run.aiAnalysis.recommendations.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Lightbulb className="h-4 w-4 text-amber-500" aria-hidden="true" />
+                  <h2 className="text-sm font-semibold">Actionable Recommendations</h2>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {run.aiAnalysis.recommendations.map((rec, idx) => (
+                    <div
+                      key={`${rec.area}-${idx}`}
+                      className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/40"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                          {rec.area}
+                        </span>
+                        <Badge tone={priorityTone(rec.priority)}>{rec.priority}</Badge>
+                      </div>
+                      <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                        {rec.recommendation}
+                      </p>
+                      <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                        {rec.rationale}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </motion.section>
+        )}
+      </AnimatePresence>
+
+      {/* Verified Issues */}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-rose-500" aria-hidden="true" />
+          <h2 className="text-sm font-semibold">Verified Issues ({run.issues.length})</h2>
+        </div>
+
+        {run.issues.length === 0 ? (
+          <div className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+            {!terminal
+              ? "Monitoring browser telemetry for errors, broken links, and failed requests…"
+              : "No real browser errors, failed requests, or broken links were detected during this run."}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {run.issues.map((issue) => (
+              <motion.article
+                key={issue.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/40"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                    {issue.title}
+                  </h3>
+                  <div className="flex items-center gap-1.5">
+                    <Badge tone="neutral">{issue.category}</Badge>
+                    <Badge tone={severityTone(issue.severity)}>{issue.severity}</Badge>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setInspectedIssue(issue)}
+                      aria-label={`Inspect details for ${issue.title}`}
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      Details
+                    </Button>
+                  </div>
+                </div>
+
+                <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                  {issue.explanation}
+                </p>
+
+                <div className="grid gap-4 border-t border-zinc-200 pt-3 md:grid-cols-2 dark:border-zinc-800">
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                      Reproduction Steps
+                    </p>
+                    <ol className="list-inside list-decimal space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+                      {issue.reproductionSteps.map((step, idx) => (
+                        <li key={idx}>{step}</li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                      Suggested Developer Fix
+                    </p>
+                    <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      {issue.suggestedFix}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
+                  <div>Page: {issue.evidence.pageUrl}</div>
+                  {issue.evidence.requestUrl && <div>Request: {issue.evidence.requestUrl}</div>}
+                  {issue.evidence.httpStatus && (
+                    <div>HTTP Status: {issue.evidence.httpStatus}</div>
+                  )}
+                  {issue.evidence.selector && <div>Selector: {issue.evidence.selector}</div>}
+                  {issue.evidence.consoleMessage && (
+                    <div className="mt-1 break-all text-rose-600 dark:text-rose-400">
+                      {issue.evidence.consoleMessage}
+                    </div>
+                  )}
+                </div>
+
+                {issue.evidence.screenshotPath && (
+                  <div className="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/api/artifacts/${issue.evidence.screenshotPath}`}
+                      alt={`Evidence screenshot for ${issue.title}`}
+                      className="max-h-72 w-full bg-zinc-100 object-contain dark:bg-zinc-950"
+                    />
+                  </div>
+                )}
+              </motion.article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Validated Test Plan */}
+      {run.aiPlan && (
+        <section className="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/40">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ListChecks
+                className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
+                aria-hidden="true"
+              />
+              <h2 className="text-sm font-semibold">Validated Test Plan</h2>
+            </div>
+            <Badge tone={run.aiPlan.source === "ai" ? "info" : "neutral"}>
+              {run.aiPlan.source === "ai" ? "AI Planned" : "Deterministic Fallback"}
+            </Badge>
+          </div>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">{run.aiPlan.objective}</p>
+          <ul className="divide-y divide-zinc-200 text-xs dark:divide-zinc-800">
+            {run.aiPlan.steps.map((step) => (
+              <li key={step.stepNumber} className="flex items-center justify-between gap-3 py-2">
+                <span className="text-zinc-700 dark:text-zinc-300">
+                  <span className="font-mono text-zinc-400">#{step.stepNumber}</span>{" "}
+                  {step.description}
+                </span>
+                <Badge tone="neutral">{step.actionType}</Badge>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <IssueDetailDrawer issue={inspectedIssue} onClose={() => setInspectedIssue(null)} />
+    </div>
+  );
+}

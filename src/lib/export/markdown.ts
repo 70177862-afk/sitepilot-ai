@@ -1,0 +1,130 @@
+import type { SerializedTestRun } from "@/lib/run-serializer";
+
+export function generateMarkdownReport(run: SerializedTestRun): string {
+  const lines: string[] = [];
+
+  lines.push(`# SitePilot AI — Test Report`);
+  lines.push("");
+  lines.push(`- **Target URL:** ${run.targetUrl}`);
+  lines.push(`- **Domain:** ${run.domain}`);
+  lines.push(`- **Status:** ${run.status}`);
+  lines.push(`- **Health Score:** ${run.healthScore !== null ? `${run.healthScore}/100` : "N/A"}`);
+  lines.push(`- **Viewport / Depth:** ${run.viewport} / ${run.depth}`);
+  lines.push(`- **Duration:** ${run.durationMs !== null ? `${(run.durationMs / 1000).toFixed(2)}s` : "N/A"}`);
+  lines.push(`- **AI Provider:** ${run.aiProvider ?? "N/A"}${run.aiModel ? ` (${run.aiModel})` : ""}`);
+  lines.push(`- **Created:** ${run.createdAt}`);
+  if (run.completedAt) {
+    lines.push(`- **Completed:** ${run.completedAt}`);
+  }
+  if (run.instructions) {
+    lines.push(`- **Instructions:** ${run.instructions}`);
+  }
+  lines.push("");
+
+  if (run.executiveSummary || run.aiAnalysis) {
+    lines.push("## Executive Summary");
+    lines.push("");
+    if (run.executiveSummary) {
+      lines.push(run.executiveSummary);
+      lines.push("");
+    }
+    if (run.aiAnalysis?.overallAssessment && run.aiAnalysis.overallAssessment !== run.executiveSummary) {
+      lines.push(run.aiAnalysis.overallAssessment);
+      lines.push("");
+    }
+    if (run.aiAnalysis?.degradedReason) {
+      lines.push(`> **Note:** ${run.aiAnalysis.degradedReason}`);
+      lines.push("");
+    }
+  }
+
+  if (run.telemetrySummary) {
+    const t = run.telemetrySummary;
+    lines.push("## Browser Telemetry");
+    lines.push("");
+    lines.push("| Metric | Count / Value |");
+    lines.push("| :--- | :--- |");
+    lines.push(`| Console Errors | ${t.consoleErrors} |`);
+    lines.push(`| Console Warnings | ${t.consoleWarnings} |`);
+    lines.push(`| Uncaught Page Exceptions | ${t.pageErrors} |`);
+    lines.push(`| Failed Network Requests | ${t.failedRequests} |`);
+    lines.push(`| HTTP >= 400 Responses | ${t.httpErrors} |`);
+    lines.push(`| Broken Links | ${t.brokenLinks} / ${t.linksChecked} checked |`);
+    lines.push(`| Initial Load Time | ${t.loadTimeMs !== null ? `${t.loadTimeMs}ms` : "N/A"} |`);
+    lines.push("");
+  }
+
+  if (run.aiAnalysis && run.aiAnalysis.recommendations.length > 0) {
+    lines.push("## AI Recommendations");
+    lines.push("");
+    for (const rec of run.aiAnalysis.recommendations) {
+      lines.push(`- **[${rec.priority}] ${rec.area}:** ${rec.recommendation}`);
+      lines.push(`  - *Rationale:* ${rec.rationale}`);
+    }
+    lines.push("");
+  }
+
+  lines.push(`## Verified Issues (${run.issues.length})`);
+  lines.push("");
+  if (run.issues.length === 0) {
+    lines.push("No real browser errors, failed network requests, or broken links were detected.");
+    lines.push("");
+  } else {
+    run.issues.forEach((issue, index) => {
+      lines.push(`### ${index + 1}. [${issue.severity}] ${issue.title}`);
+      lines.push("");
+      lines.push(`- **Category:** \`${issue.category}\``);
+      lines.push(`- **Page URL:** ${issue.evidence.pageUrl}`);
+      if (issue.evidence.requestUrl) {
+        lines.push(`- **Request URL:** ${issue.evidence.requestUrl}`);
+      }
+      if (issue.evidence.httpStatus) {
+        lines.push(`- **HTTP Status:** ${issue.evidence.httpStatus}`);
+      }
+      if (issue.evidence.selector) {
+        lines.push(`- **Selector:** \`${issue.evidence.selector}\``);
+      }
+      if (issue.evidence.screenshotPath) {
+        lines.push(`- **Screenshot Artifact:** \`${issue.evidence.screenshotPath}\``);
+      }
+      lines.push("");
+      lines.push(`**Explanation:** ${issue.explanation}`);
+      lines.push("");
+      if (issue.reproductionSteps.length > 0) {
+        lines.push("**Reproduction Steps:**");
+        issue.reproductionSteps.forEach((step, idx) => {
+          lines.push(`${idx + 1}. ${step}`);
+        });
+        lines.push("");
+      }
+      lines.push(`**Suggested Developer Fix:** ${issue.suggestedFix}`);
+      lines.push("");
+      if (issue.evidence.consoleMessage) {
+        lines.push("**Captured Telemetry:**");
+        lines.push("```text");
+        lines.push(issue.evidence.consoleMessage);
+        if (issue.evidence.stackTrace) {
+          lines.push(issue.evidence.stackTrace);
+        }
+        lines.push("```");
+        lines.push("");
+      }
+    });
+  }
+
+  lines.push(`## Execution Steps (${run.steps.length})`);
+  lines.push("");
+  if (run.steps.length > 0) {
+    lines.push("| # | Action | Description | Status | Duration | Screenshot |");
+    lines.push("| :--- | :--- | :--- | :--- | :--- | :--- |");
+    for (const step of run.steps) {
+      const desc = step.description.replace(/\|/g, "\\|");
+      const dur = step.durationMs !== null ? `${step.durationMs}ms` : "—";
+      const shot = step.screenshotPath ? `\`${step.screenshotPath}\`` : "—";
+      lines.push(`| ${step.stepNumber} | ${step.actionType} | ${desc} | ${step.status} | ${dur} | ${shot} |`);
+    }
+    lines.push("");
+  }
+
+  return lines.join("\n");
+}

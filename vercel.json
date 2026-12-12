@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/worker/runs/[runId]/events/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/worker/runs/[runId]/plan/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/runs/[id]/stream/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/runs/[id]/export/route.ts": {
+      "maxDuration": 60
+    }
+  }
+}

@@ -1,0 +1,134 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, it } from "node:test";
+import { resetEnvCache, validateProductionReadiness } from "../src/lib/env";
+import { getStorageProvider, S3StorageProvider } from "../src/lib/storage";
+import {
+  isLocalOrPrivateHostname,
+  isPrivateOrReservedIp,
+  validateTargetUrl,
+} from "../src/lib/url-guard";
+
+describe("SSRF & URL validation hardening", () => {
+  it("detects private/reserved IPv4, IPv6, and IPv4-mapped IPv6 addresses", () => {
+    assert.equal(isPrivateOrReservedIp("127.0.0.1"), true);
+    assert.equal(isPrivateOrReservedIp("10.0.0.5"), true);
+    assert.equal(isPrivateOrReservedIp("172.16.0.1"), true);
+    assert.equal(isPrivateOrReservedIp("192.168.1.10"), true);
+    assert.equal(isPrivateOrReservedIp("169.254.169.254"), true);
+    assert.equal(isPrivateOrReservedIp("100.64.0.1"), true);
+    assert.equal(isPrivateOrReservedIp("::1"), true);
+    assert.equal(isPrivateOrReservedIp("fe80::1"), true);
+    assert.equal(isPrivateOrReservedIp("::ffff:127.0.0.1"), true);
+    assert.equal(isPrivateOrReservedIp("93.184.216.34"), false);
+  });
+
+  it("blocks internal hostnames and URLs with embedded credentials", () => {
+    assert.equal(isLocalOrPrivateHostname("metadata.google.internal"), true);
+    assert.equal(isLocalOrPrivateHostname("service.internal"), true);
+
+    const prevAllow = process.env.ALLOW_LOCALHOST_TARGETS;
+    process.env.ALLOW_LOCALHOST_TARGETS = "false";
+    resetEnvCache();
+    try {
+      assert.equal(validateTargetUrl("https://user:pass@example.com", ).valid, false);
+      assert.equal(validateTargetUrl("http://127.0.0.1:3000").valid, false);
+      assert.equal(validateTargetUrl("http://[::ffff:127.0.0.1]/").valid, false);
+      assert.equal(validateTargetUrl("https://example.com").valid, true);
+    } finally {
+      if (prevAllow === undefined) delete process.env.ALLOW_LOCALHOST_TARGETS;
+      else process.env.ALLOW_LOCALHOST_TARGETS = prevAllow;
+      resetEnvCache();
+    }
+  });
+});
+
+describe("Production environment readiness", () => {
+  it("flags insecure or missing production settings", () => {
+    const result = validateProductionReadiness({
+      NODE_ENV: "production",
+      DATABASE_URL: undefined,
+      DATABASE_URL_UNPOOLED: undefined,
+      DIRECT_URL: undefined,
+      BETTER_AUTH_SECRET: undefined,
+      BETTER_AUTH_URL: undefined,
+      AUTH_SECRET: undefined,
+      NEXT_PUBLIC_APP_URL: "https://sitepilot.example.com",
+      AI_PROVIDER: "gemini",
+      GEMINI_API_KEY: undefined,
+      GEMINI_MODEL: "gemini-2.5-flash",
+      AI_REQUEST_TIMEOUT_MS: 25000,
+      AI_MAX_RETRIES: 2,
+      AI_DAILY_RUN_LIMIT: 50,
+      MAX_ACTIVE_RUNS_PER_USER: 3,
+      WORKER_URL: "https://worker.example.com",
+      WORKER_SHARED_SECRET: "short",
+      STORAGE_DRIVER: "vercel-blob",
+      LOCAL_STORAGE_DIR: "./storage/artifacts",
+      BLOB_READ_WRITE_TOKEN: undefined,
+      S3_BUCKET: undefined,
+      S3_REGION: "auto",
+      S3_ENDPOINT: undefined,
+      S3_ACCESS_KEY_ID: undefined,
+      S3_SECRET_ACCESS_KEY: undefined,
+      ALLOW_LOCALHOST_TARGETS: true,
+    });
+
+    assert.equal(result.ready, false);
+    assert.ok(result.warnings.length >= 4);
+  });
+});
+
+describe("Storage providers (Local & S3 SigV4)", () => {
+  it("prevents path traversal in LocalStorageProvider", async () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), "sitepilot-storage-"));
+    const prevDriver = process.env.STORAGE_DRIVER;
+    const prevDir = process.env.LOCAL_STORAGE_DIR;
+    process.env.STORAGE_DRIVER = "local";
+    process.env.LOCAL_STORAGE_DIR = tmpDir;
+    resetEnvCache();
+
+    try {
+      const storage = getStorageProvider();
+      await assert.rejects(() => storage.saveArtifact("../escape.png", Buffer.from("x")));
+      const saved = await storage.saveArtifact("runs/test/step-1.png", Buffer.from("png-data"));
+      assert.equal(saved, "runs/test/step-1.png");
+      const read = await storage.readArtifact("runs/test/step-1.png");
+      assert.equal(read.toString("utf8"), "png-data");
+    } finally {
+      if (prevDriver === undefined) delete process.env.STORAGE_DRIVER;
+      else process.env.STORAGE_DRIVER = prevDriver;
+      if (prevDir === undefined) delete process.env.LOCAL_STORAGE_DIR;
+      else process.env.LOCAL_STORAGE_DIR = prevDir;
+      resetEnvCache();
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("signs S3/R2 requests with AWS4-HMAC-SHA256", () => {
+    const s3 = new S3StorageProvider({
+      bucket: "sitepilot-artifacts",
+      region: "auto",
+      endpoint: "https://account.r2.cloudflarestorage.com",
+      accessKeyId: "AKIAEXAMPLE",
+      secretAccessKey: "secret-example-key",
+    });
+
+    const signed = s3.buildSignedHeaders({
+      method: "PUT",
+      key: "runs/abc/step-1.png",
+      payload: Buffer.from("png"),
+      contentType: "image/png",
+      now: new Date("2026-12-12T12:00:00.000Z"),
+    });
+
+    assert.equal(
+      signed.url,
+      "https://account.r2.cloudflarestorage.com/sitepilot-artifacts/runs/abc/step-1.png"
+    );
+    assert.ok(signed.headers.Authorization.startsWith("AWS4-HMAC-SHA256 Credential=AKIAEXAMPLE/20261212/auto/s3/aws4_request"));
+    assert.equal(signed.headers["x-amz-date"], "20261212T120000Z");
+  });
+});

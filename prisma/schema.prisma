@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum ViewportPreset {
+  DESKTOP
+  MOBILE
+}
+
+enum TestDepth {
+  SMOKE
+  STANDARD
+}
+
+enum RunStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum RunStage {
+  INIT
+  INSPECT
+  PLAN
+  EXECUTE
+  ANALYZE
+  REPORT
+}
+
+enum StepActionType {
+  NAVIGATE
+  INSPECT
+  CLICK
+  FILL
+  SUBMIT
+  CHECK_LINKS
+  ASSERT
+  WAIT
+}
+
+enum StepStatus {
+  PENDING
+  RUNNING
+  PASSED
+  FAILED
+  SKIPPED
+}
+
+enum IssueCategory {
+  CONSOLE_ERROR
+  PAGE_ERROR
+  NETWORK_ERROR
+  BROKEN_LINK
+  INTERACTION_FAILURE
+  FORM_ERROR
+}
+
+enum IssueSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false) @map("email_verified")
+  image         String?
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  sessions Session[]
+  accounts Account[]
+  testRuns TestRun[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+model TestRun {
+  id               String         @id @default(uuid()) @db.Uuid
+  userId           String         @map("user_id")
+  targetUrl        String         @map("target_url")
+  domain           String
+  instructions     String?
+  viewport         ViewportPreset @default(DESKTOP)
+  depth            TestDepth      @default(STANDARD)
+  maxSteps         Int            @default(12) @map("max_steps")
+  status           RunStatus      @default(QUEUED)
+  currentStage     RunStage       @default(INIT) @map("current_stage")
+  workerJobId      String?        @map("worker_job_id")
+  domSnapshot      Json?          @map("dom_snapshot")
+  aiProvider       String?        @map("ai_provider")
+  aiModel          String?        @map("ai_model")
+  aiPlan           Json?          @map("ai_plan")
+  aiAnalysis       Json?          @map("ai_analysis")
+  healthScore      Int?           @map("health_score")
+  executiveSummary String?        @map("executive_summary")
+  telemetrySummary Json?          @map("telemetry_summary")
+  errorMessage     String?        @map("error_message")
+  lastEventAt      DateTime?      @map("last_event_at") @db.Timestamptz
+  startedAt        DateTime?      @map("started_at") @db.Timestamptz
+  completedAt      DateTime?      @map("completed_at") @db.Timestamptz
+  durationMs       Int?           @map("duration_ms")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  steps  TestStep[]
+  issues DetectedIssue[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, domain, createdAt(sort: Desc)])
+  @@index([status])
+  @@map("test_runs")
+}
+
+model TestStep {
+  id             String         @id @default(uuid()) @db.Uuid
+  runId          String         @map("run_id") @db.Uuid
+  stepNumber     Int            @map("step_number")
+  actionType     StepActionType @map("action_type")
+  description    String
+  selector       String?
+  url            String?
+  status         StepStatus     @default(PENDING)
+  screenshotPath String?        @map("screenshot_path")
+  errorDetail    String?        @map("error_detail")
+  durationMs     Int?           @map("duration_ms")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  run    TestRun         @relation(fields: [runId], references: [id], onDelete: Cascade)
+  issues DetectedIssue[]
+
+  @@unique([runId, stepNumber])
+  @@index([runId, stepNumber])
+  @@map("test_steps")
+}
+
+model DetectedIssue {
+  id                String        @id @default(uuid()) @db.Uuid
+  runId             String        @map("run_id") @db.Uuid
+  stepId            String?       @map("step_id") @db.Uuid
+  category          IssueCategory
+  severity          IssueSeverity
+  title             String
+  explanation       String
+  reproductionSteps Json          @map("reproduction_steps")
+  suggestedFix      String        @map("suggested_fix")
+  evidence          Json
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  run  TestRun   @relation(fields: [runId], references: [id], onDelete: Cascade)
+  step TestStep? @relation(fields: [stepId], references: [id], onDelete: SetNull)
+
+  @@index([runId, severity])
+  @@index([stepId])
+  @@map("detected_issues")
+}

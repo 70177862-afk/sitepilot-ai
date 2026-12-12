@@ -1,0 +1,617 @@
+import type { Page } from "playwright";
+import { z } from "zod";
+import {
+  plannedActionSchema,
+  type DomSnapshot,
+  type PlannedAction,
+  type RawDetectedIssue,
+  type StepActionType,
+  type TelemetrySummary,
+  type WorkerCallbackEvent,
+  type WorkerJobRequest,
+} from "../contracts.js";
+import type { WorkerEnv } from "../env.js";
+import { logWorker } from "../logger.js";
+import { resolveAndVerifyTargetUrl, validateTargetUrl } from "../security.js";
+import { BrowserManager } from "./browser.js";
+import { extractDomSnapshot } from "./dom-extractor.js";
+import { computeHealthScore, TelemetryCollector } from "./telemetry.js";
+
+export class JobCancelledError extends Error {
+  constructor(message = "Test run cancelled.") {
+    super(message);
+    this.name = "JobCancelledError";
+  }
+}
+
+export class JobTimeoutError extends Error {
+  constructor(message = "Test run exceeded maximum execution time.") {
+    super(message);
+    this.name = "JobTimeoutError";
+  }
+}
+
+export interface ExecutionOutput {
+  healthScore: number;
+  executiveSummary: string;
+  telemetrySummary: TelemetrySummary;
+  issues: RawDetectedIssue[];
+  domSnapshot?: DomSnapshot;
+  passedSteps: number;
+  failedSteps: number;
+}
+
+const DESTRUCTIVE_TEXT_PATTERN =
+  /\b(delete|remove|destroy|drop|logout|log out|sign out|purchase|buy now|pay now|checkout|unsubscribe|deactivate)\b/i;
+
+async function captureScreenshotBase64(page: Page): Promise<string | undefined> {
+  try {
+    const buffer = await page.screenshot({ type: "png", fullPage: false, timeout: 5000 });
+    return buffer.toString("base64");
+  } catch {
+    return undefined;
+  }
+}
+
+function throwIfAborted(signal: AbortSignal): void {
+  if (signal.aborted) {
+    const reason = signal.reason;
+    if (reason instanceof JobTimeoutError) {
+      throw reason;
+    }
+    throw new JobCancelledError(
+      reason instanceof Error ? reason.message : "Test run was cancelled."
+    );
+  }
+}
+
+export async function executePlaywrightRun(params: {
+  job: WorkerJobRequest;
+  env: WorkerEnv;
+  browserManager: BrowserManager;
+  signal: AbortSignal;
+  emit: (event: WorkerCallbackEvent) => Promise<void>;
+}): Promise<ExecutionOutput> {
+  const { job, env, browserManager, signal, emit } = params;
+  const collector = new TelemetryCollector();
+
+  const urlCheck = await resolveAndVerifyTargetUrl(job.targetUrl, env.ALLOW_LOCALHOST_TARGETS);
+  if (!urlCheck.valid) {
+    throw new Error(urlCheck.error);
+  }
+
+  const session = await browserManager.createIsolatedSession(
+    job.viewport,
+    env.ACTION_TIMEOUT_MS,
+    env.NAVIGATION_TIMEOUT_MS,
+    env.ALLOW_LOCALHOST_TARGETS
+  );
+  const { page } = session;
+  const detachTelemetry = collector.attach(page);
+
+  let passedSteps = 0;
+  let failedSteps = 0;
+  let baselineScreenshot: string | undefined;
+  let domSnapshot: DomSnapshot | undefined;
+
+  const emitStep = async (
+    stepNumber: number,
+    actionType: StepActionType,
+    description: string,
+    status: "RUNNING" | "PASSED" | "FAILED" | "SKIPPED",
+    extra?: {
+      selector?: string;
+      url?: string;
+      durationMs?: number;
+      errorDetail?: string;
+      screenshotBase64?: string;
+    }
+  ) => {
+    await emit({
+      type: "step:update",
+      runId: job.runId,
+      stepNumber,
+      actionType,
+      description,
+      status,
+      selector: extra?.selector,
+      url: extra?.url,
+      durationMs: extra?.durationMs,
+      errorDetail: extra?.errorDetail,
+      screenshotBase64: extra?.screenshotBase64,
+      telemetrySummary: collector.getSummary(),
+      timestamp: new Date().toISOString(),
+    });
+  };
+
+  try {
+    throwIfAborted(signal);
+
+    // Step 1: Navigate to target URL
+    await emit({
+      type: "run:stage",
+      runId: job.runId,
+      stage: "INIT",
+      timestamp: new Date().toISOString(),
+    });
+
+    const navStart = Date.now();
+    collector.setCurrentStep(1);
+    await emitStep(1, "NAVIGATE", `Navigate to ${urlCheck.url}`, "RUNNING", {
+      url: urlCheck.url,
+    });
+
+    try {
+      const response = await page.goto(urlCheck.url, {
+        waitUntil: "domcontentloaded",
+        timeout: env.NAVIGATION_TIMEOUT_MS,
+      });
+
+      // Allow short network settle without blocking long-lived connections
+      await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {});
+
+      const loadTimeMs = Date.now() - navStart;
+      collector.setLoadTime(loadTimeMs);
+      baselineScreenshot = await captureScreenshotBase64(page);
+
+      const status = response?.status();
+      if (status && status >= 400) {
+        const errorDetail = `Initial navigation returned HTTP ${status}.`;
+        failedSteps += 1;
+        await emitStep(1, "NAVIGATE", `Navigate to ${urlCheck.url}`, "FAILED", {
+          url: page.url(),
+          durationMs: loadTimeMs,
+          errorDetail,
+          screenshotBase64: baselineScreenshot,
+        });
+      } else {
+        passedSteps += 1;
+        if (baselineScreenshot) {
+          collector.attachScreenshotToStepSignals(1, baselineScreenshot);
+        }
+        await emitStep(1, "NAVIGATE", `Navigate to ${urlCheck.url}`, "PASSED", {
+          url: page.url(),
+          durationMs: loadTimeMs,
+          screenshotBase64: baselineScreenshot,
+        });
+      }
+    } catch (err) {
+      const errorDetail = err instanceof Error ? err.message : String(err);
+      const screenshot = await captureScreenshotBase64(page);
+      failedSteps += 1;
+      await emitStep(1, "NAVIGATE", `Navigate to ${urlCheck.url}`, "FAILED", {
+        url: urlCheck.url,
+        durationMs: Date.now() - navStart,
+        errorDetail,
+        screenshotBase64: screenshot,
+      });
+      throw new Error(`Unable to load target URL: ${errorDetail}`);
+    }
+
+    throwIfAborted(signal);
+
+    // Step 2: Inspect DOM structure
+    const inspectStart = Date.now();
+    collector.setCurrentStep(2);
+    await emitStep(2, "INSPECT", "Inspect page DOM and interactive elements", "RUNNING", {
+      url: page.url(),
+    });
+
+    domSnapshot = await extractDomSnapshot(page);
+    passedSteps += 1;
+
+    await emit({
+      type: "run:stage",
+      runId: job.runId,
+      stage: "INSPECT",
+      domSnapshot,
+      timestamp: new Date().toISOString(),
+    });
+
+    await emitStep(2, "INSPECT", "Inspect page DOM and interactive elements", "PASSED", {
+      url: page.url(),
+      durationMs: Date.now() - inspectStart,
+    });
+
+    throwIfAborted(signal);
+
+    // Build action steps: use explicit plannedSteps, request AI plan via planCallbackUrl, or fall back to deterministic checks
+    let stepsToRun: PlannedAction[];
+    if (job.plannedSteps && job.plannedSteps.length > 0) {
+      stepsToRun = job.plannedSteps.slice(0, job.maxSteps);
+    } else if (job.planCallbackUrl) {
+      await emit({
+        type: "run:stage",
+        runId: job.runId,
+        stage: "PLAN",
+        domSnapshot,
+        timestamp: new Date().toISOString(),
+      });
+      stepsToRun = await requestPlannedSteps({
+        planCallbackUrl: job.planCallbackUrl,
+        sharedSecret: env.WORKER_SHARED_SECRET,
+        domSnapshot,
+        depth: job.depth,
+        maxSteps: job.maxSteps,
+        runId: job.runId,
+      });
+    } else {
+      stepsToRun = buildDeterministicSteps(domSnapshot, job.depth, job.maxSteps);
+    }
+
+    await emit({
+      type: "run:stage",
+      runId: job.runId,
+      stage: "EXECUTE",
+      timestamp: new Date().toISOString(),
+    });
+
+    let stepNum = 3;
+    for (const action of stepsToRun) {
+      throwIfAborted(signal);
+      if (stepNum > job.maxSteps) {
+        break;
+      }
+
+      const stepStart = Date.now();
+      collector.setCurrentStep(stepNum);
+      await emitStep(stepNum, action.actionType, action.description, "RUNNING", {
+        selector: action.selector,
+        url: page.url(),
+      });
+
+      try {
+        if (action.actionType === "CHECK_LINKS") {
+          const linkResult = await checkDiscoveredLinks({
+            page,
+            links: domSnapshot.links,
+            allowLocalhost: env.ALLOW_LOCALHOST_TARGETS,
+            timeoutMs: env.LINK_CHECK_TIMEOUT_MS,
+            collector,
+            stepNumber: stepNum,
+            baselineScreenshot,
+          });
+
+          if (linkResult.brokenCount > 0) {
+            failedSteps += 1;
+            await emitStep(stepNum, action.actionType, action.description, "FAILED", {
+              url: page.url(),
+              durationMs: Date.now() - stepStart,
+              errorDetail: `${linkResult.brokenCount} broken link(s) detected out of ${linkResult.checkedCount} checked.`,
+              screenshotBase64: baselineScreenshot,
+            });
+          } else {
+            passedSteps += 1;
+            await emitStep(stepNum, action.actionType, action.description, "PASSED", {
+              url: page.url(),
+              durationMs: Date.now() - stepStart,
+            });
+          }
+        } else {
+          await executeSingleAction({
+            page,
+            action,
+            timeoutMs: env.ACTION_TIMEOUT_MS,
+            allowLocalhost: env.ALLOW_LOCALHOST_TARGETS,
+          });
+          const screenshot = await captureScreenshotBase64(page);
+          if (screenshot) {
+            collector.attachScreenshotToStepSignals(stepNum, screenshot);
+          }
+          passedSteps += 1;
+          await emitStep(stepNum, action.actionType, action.description, "PASSED", {
+            selector: action.selector,
+            url: page.url(),
+            durationMs: Date.now() - stepStart,
+            screenshotBase64: screenshot,
+          });
+        }
+      } catch (err) {
+        const errorDetail = err instanceof Error ? err.message : String(err);
+        const failureScreenshot = (await captureScreenshotBase64(page)) ?? baselineScreenshot;
+        collector.recordStepFailure({
+          category:
+            action.actionType === "FILL" || action.actionType === "SUBMIT"
+              ? "FORM_ERROR"
+              : "INTERACTION_FAILURE",
+          pageUrl: page.url(),
+          selector: action.selector,
+          description: action.description,
+          errorDetail,
+          stepNumber: stepNum,
+          screenshotBase64: failureScreenshot,
+        });
+        failedSteps += 1;
+        await emitStep(stepNum, action.actionType, action.description, "FAILED", {
+          selector: action.selector,
+          url: page.url(),
+          durationMs: Date.now() - stepStart,
+          errorDetail,
+          screenshotBase64: failureScreenshot,
+        });
+      }
+
+      stepNum += 1;
+    }
+
+    throwIfAborted(signal);
+
+    await emit({
+      type: "run:stage",
+      runId: job.runId,
+      stage: "REPORT",
+      timestamp: new Date().toISOString(),
+    });
+
+    const issues = collector.toDetectedIssues(baselineScreenshot);
+    const telemetrySummary = collector.getSummary();
+    const healthScore = computeHealthScore({ passedSteps, failedSteps, issues });
+    const executiveSummary = buildExecutiveSummary({
+      targetUrl: urlCheck.url,
+      passedSteps,
+      failedSteps,
+      issues,
+      telemetrySummary,
+    });
+
+    logWorker("info", "Playwright run finished", {
+      runId: job.runId,
+      passedSteps,
+      failedSteps,
+      issuesCount: issues.length,
+      healthScore,
+    });
+
+    return {
+      healthScore,
+      executiveSummary,
+      telemetrySummary,
+      issues,
+      domSnapshot,
+      passedSteps,
+      failedSteps,
+    };
+  } finally {
+    collector.setCurrentStep(undefined);
+    detachTelemetry();
+    await session.close();
+  }
+}
+
+function buildDeterministicSteps(
+  snapshot: DomSnapshot,
+  depth: "SMOKE" | "STANDARD",
+  maxSteps: number
+): PlannedAction[] {
+  const actions: PlannedAction[] = [];
+  let nextStep = 3;
+
+  if (snapshot.links.length > 0 && nextStep <= maxSteps) {
+    actions.push({
+      stepNumber: nextStep++,
+      actionType: "CHECK_LINKS",
+      description: `Verify ${Math.min(snapshot.links.length, 10)} visible page links`,
+    });
+  }
+
+  if (depth === "STANDARD") {
+    const safeButtons = snapshot.buttons
+      .filter((btn) => {
+        const label = `${btn.text ?? ""} ${btn.ariaLabel ?? ""}`.trim();
+        return !DESTRUCTIVE_TEXT_PATTERN.test(label) && btn.type !== "submit";
+      })
+      .slice(0, 2);
+
+    for (const btn of safeButtons) {
+      if (nextStep > maxSteps) break;
+      const label = btn.text || btn.ariaLabel || btn.selector;
+      actions.push({
+        stepNumber: nextStep++,
+        actionType: "CLICK",
+        description: `Click interactive control "${label.slice(0, 48)}"`,
+        selector: btn.selector,
+      });
+    }
+
+    const textInput = snapshot.inputs.find(
+      (input) => !input.type || ["text", "search", "email"].includes(input.type.toLowerCase())
+    );
+    if (textInput && nextStep <= maxSteps) {
+      const sampleValue =
+        textInput.type?.toLowerCase() === "email" ? "qa-probe@example.com" : "SitePilot probe";
+      actions.push({
+        stepNumber: nextStep++,
+        actionType: "FILL",
+        description: `Test input field "${textInput.name || textInput.placeholder || textInput.selector}"`,
+        selector: textInput.selector,
+        value: sampleValue,
+      });
+    }
+  }
+
+  return actions;
+}
+
+async function checkDiscoveredLinks(params: {
+  page: Page;
+  links: DomSnapshot["links"];
+  allowLocalhost: boolean;
+  timeoutMs: number;
+  collector: TelemetryCollector;
+  stepNumber: number;
+  baselineScreenshot?: string;
+}): Promise<{ checkedCount: number; brokenCount: number }> {
+  const { page, links, allowLocalhost, timeoutMs, collector, stepNumber, baselineScreenshot } =
+    params;
+  const seen = new Set<string>();
+  const targets: Array<{ url: string; selector: string }> = [];
+
+  for (const link of links) {
+    if (!link.href || seen.has(link.href)) continue;
+    const check = validateTargetUrl(link.href, allowLocalhost);
+    if (!check.valid) continue;
+    seen.add(link.href);
+    targets.push({ url: check.url, selector: link.selector });
+    if (targets.length >= 10) break;
+  }
+
+  let brokenCount = 0;
+  for (const target of targets) {
+    try {
+      const response = await page.context().request.get(target.url, {
+        timeout: timeoutMs,
+        failOnStatusCode: false,
+        maxRedirects: 5,
+      });
+
+      const status = response.status();
+      if (status >= 400) {
+        brokenCount += 1;
+        collector.recordBrokenLink({
+          pageUrl: page.url(),
+          linkUrl: target.url,
+          selector: target.selector,
+          httpStatus: status,
+          stepNumber,
+          screenshotBase64: baselineScreenshot,
+        });
+      }
+    } catch (err) {
+      brokenCount += 1;
+      collector.recordBrokenLink({
+        pageUrl: page.url(),
+        linkUrl: target.url,
+        selector: target.selector,
+        errorDetail: err instanceof Error ? err.message : String(err),
+        stepNumber,
+        screenshotBase64: baselineScreenshot,
+      });
+    }
+  }
+
+  collector.recordLinksChecked(targets.length);
+  return { checkedCount: targets.length, brokenCount };
+}
+
+async function requestPlannedSteps(params: {
+  planCallbackUrl: string;
+  sharedSecret: string;
+  domSnapshot: DomSnapshot;
+  depth: "SMOKE" | "STANDARD";
+  maxSteps: number;
+  runId: string;
+}): Promise<PlannedAction[]> {
+  const { planCallbackUrl, sharedSecret, domSnapshot, depth, maxSteps, runId } = params;
+  try {
+    const response = await fetch(planCallbackUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": sharedSecret,
+      },
+      body: JSON.stringify({ domSnapshot }),
+      signal: AbortSignal.timeout(28000),
+    });
+
+    if (!response.ok) {
+      logWorker("warn", "Plan callback returned non-OK status; using deterministic steps", {
+        runId,
+        status: response.status,
+      });
+      return buildDeterministicSteps(domSnapshot, depth, maxSteps);
+    }
+
+    const payload = (await response.json()) as { plannedSteps?: unknown };
+    const parsed = z.array(plannedActionSchema).min(1).max(20).safeParse(payload.plannedSteps);
+    if (!parsed.success) {
+      logWorker("warn", "Plan callback returned invalid steps; using deterministic steps", {
+        runId,
+      });
+      return buildDeterministicSteps(domSnapshot, depth, maxSteps);
+    }
+
+    return parsed.data.slice(0, maxSteps);
+  } catch (err) {
+    logWorker("warn", "Plan callback failed; falling back to deterministic steps", {
+      runId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return buildDeterministicSteps(domSnapshot, depth, maxSteps);
+  }
+}
+
+async function executeSingleAction(params: {
+  page: Page;
+  action: PlannedAction;
+  timeoutMs: number;
+  allowLocalhost: boolean;
+}): Promise<void> {
+  const { page, action, timeoutMs, allowLocalhost } = params;
+
+  switch (action.actionType) {
+    case "CLICK": {
+      if (!action.selector) throw new Error("Missing selector for CLICK action.");
+      await page.locator(action.selector).first().click({ timeout: timeoutMs });
+      await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+      break;
+    }
+    case "FILL": {
+      if (!action.selector) throw new Error("Missing selector for FILL action.");
+      await page
+        .locator(action.selector)
+        .first()
+        .fill(action.value ?? "SitePilot test", { timeout: timeoutMs });
+      break;
+    }
+    case "SUBMIT": {
+      if (!action.selector) throw new Error("Missing selector for SUBMIT action.");
+      await page.locator(action.selector).first().click({ timeout: timeoutMs });
+      await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+      break;
+    }
+    case "ASSERT": {
+      if (action.selector) {
+        await page.locator(action.selector).first().waitFor({ state: "visible", timeout: timeoutMs });
+      }
+      if (action.expectedText) {
+        const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
+        if (!bodyText.includes(action.expectedText)) {
+          throw new Error(`Expected text "${action.expectedText}" was not found on the page.`);
+        }
+      }
+      break;
+    }
+    case "WAIT": {
+      await page.waitForTimeout(Math.min(2000, timeoutMs));
+      break;
+    }
+    case "NAVIGATE": {
+      if (action.value) {
+        const navCheck = validateTargetUrl(action.value, allowLocalhost);
+        if (!navCheck.valid) {
+          throw new Error(`Blocked unsafe NAVIGATE target: ${navCheck.error}`);
+        }
+        await page.goto(navCheck.url, { waitUntil: "domcontentloaded", timeout: timeoutMs });
+      }
+      break;
+    }
+    case "INSPECT":
+    case "CHECK_LINKS":
+      break;
+  }
+}
+
+function buildExecutiveSummary(params: {
+  targetUrl: string;
+  passedSteps: number;
+  failedSteps: number;
+  issues: RawDetectedIssue[];
+  telemetrySummary: TelemetrySummary;
+}): string {
+  const { targetUrl, passedSteps, failedSteps, issues, telemetrySummary } = params;
+  if (issues.length === 0 && failedSteps === 0) {
+    return `Completed automated browser check of ${targetUrl}. All ${passedSteps} step(s) passed with ${telemetrySummary.linksChecked} link(s) verified and no console, script, or HTTP errors detected.`;
+  }
+
+  return `Completed automated browser check of ${targetUrl} (${passedSteps} step(s) passed, ${failedSteps} failed). Detected ${issues.length} verified issue(s) across ${telemetrySummary.linksChecked} checked link(s), ${telemetrySummary.consoleErrors} console error(s), ${telemetrySummary.pageErrors} page exception(s), and ${telemetrySummary.httpErrors + telemetrySummary.failedRequests} network error(s).`;
+}

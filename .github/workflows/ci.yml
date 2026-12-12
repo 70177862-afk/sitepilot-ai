@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install web & worker dependencies
+        run: |
+          npm ci
+          npm --prefix worker ci
+
+      - name: Install Playwright Chromium for worker tests
+        run: npx --prefix worker playwright install chromium
+
+      - name: Prisma validate & generate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sitepilot_ai
+          DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@localhost:5432/sitepilot_ai
+        run: |
+          npm run db:validate
+          npm run db:generate
+
+      - name: Run web & AI unit tests
+        run: npm run test:web
+
+      - name: Run Playwright worker tests
+        run: npm --prefix worker test
+
+      - name: Lint & Typecheck
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run worker:typecheck
+
+      - name: Build worker & Next.js app
+        run: |
+          npm run worker:build
+          npm run build

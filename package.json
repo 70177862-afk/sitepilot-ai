@@ -1,0 +1,52 @@
+{
+  "name": "sitepilot-ai",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "postinstall": "prisma generate",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test:ai": "node ./worker/node_modules/tsx/dist/cli.mjs --test tests/ai.test.ts",
+    "test:web": "node ./worker/node_modules/tsx/dist/cli.mjs --test tests/*.test.ts",
+    "verify:prod": "node scripts/verify-production.mjs",
+    "db:validate": "prisma validate",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio",
+    "worker:dev": "npm --prefix worker run dev",
+    "worker:build": "npm --prefix worker run build",
+    "worker:typecheck": "npm --prefix worker run typecheck"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23",
+    "@prisma/client": "^6.6.0",
+    "@vercel/blob": "^2.9.0",
+    "better-auth": "^1.7.30",
+    "lucide-react": "^0.511.0",
+    "motion": "^12.10.0",
+    "next": "^15.3.2",
+    "pdfkit": "^0.21.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.24.4"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@tailwindcss/postcss": "^4.1.6",
+    "@types/node": "^22.15.17",
+    "@types/pdfkit": "^0.17.7",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.4",
+    "eslint": "^9.26.0",
+    "eslint-config-next": "^15.3.2",
+    "prisma": "^6.6.0",
+    "tailwindcss": "^4.1.6",
+    "typescript": "^5.8.3"
+  }
+}

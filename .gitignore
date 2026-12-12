@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+worker/node_modules/
+
+# Next.js & Worker builds
+.next/
+out/
+dist/
+worker/dist/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+worker/.env
+
+# Local artifact storage
+storage/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+.neon

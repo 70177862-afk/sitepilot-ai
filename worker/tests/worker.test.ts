@@ -1,0 +1,391 @@
+import assert from "node:assert/strict";
+import { createServer, type Server } from "node:http";
+import { after, before, describe, it } from "node:test";
+import { randomUUID } from "node:crypto";
+import type { WorkerCallbackEvent } from "../src/contracts.js";
+import { getWorkerEnv, type WorkerEnv } from "../src/env.js";
+import { createWorkerApp } from "../src/index.js";
+import {
+  resolveAndVerifyTargetUrl,
+  validateTargetUrl,
+  verifySharedSecret,
+} from "../src/security.js";
+
+describe("Worker security helpers", () => {
+  it("verifies shared secret with constant-time check", () => {
+    assert.equal(verifySharedSecret("secret-12345", "secret-12345"), true);
+    assert.equal(verifySharedSecret("wrong-secret", "secret-12345"), false);
+    assert.equal(verifySharedSecret(undefined, "secret-12345"), false);
+  });
+
+  it("blocks private network URLs when allowLocalhost is false", async () => {
+    assert.equal(validateTargetUrl("http://127.0.0.1:3000", false).valid, false);
+    assert.equal(validateTargetUrl("http://localhost:4001", false).valid, false);
+    assert.equal(validateTargetUrl("http://[::ffff:127.0.0.1]/", false).valid, false);
+    assert.equal(validateTargetUrl("http://169.254.169.254/latest", false).valid, false);
+    assert.equal(validateTargetUrl("ftp://example.com", true).valid, false);
+    assert.equal(validateTargetUrl("https://example.com", false).valid, true);
+    assert.equal(validateTargetUrl("http://127.0.0.1:3000", true).valid, true);
+    assert.equal((await resolveAndVerifyTargetUrl("http://localhost:3000", false)).valid, false);
+  });
+
+  it("rejects default dev secret when NODE_ENV is production", () => {
+    assert.throws(() =>
+      getWorkerEnv({
+        NODE_ENV: "production",
+        WORKER_SHARED_SECRET: "dev-worker-secret",
+      })
+    );
+  });
+});
+
+describe("Playwright worker service integration", () => {
+  const testSecret = "test-worker-secret-9999";
+  let fixtureServer: Server;
+  let fixturePort: number;
+  let callbackServer: Server;
+  let callbackPort: number;
+  let workerApp: ReturnType<typeof createWorkerApp>;
+  let workerPort: number;
+
+  const receivedEvents: WorkerCallbackEvent[] = [];
+
+  before(async () => {
+    // 1. Local target fixture server with both a clean page and an intentionally buggy page
+    fixtureServer = createServer((req, res) => {
+      const url = req.url ?? "/";
+      if (url === "/clean") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!doctype html>
+          <html>
+            <head><title>Clean Fixture</title></head>
+            <body>
+              <h1>Clean Site</h1>
+              <a href="/clean-about">About</a>
+              <button type="button" id="safe-btn">Ping</button>
+              <script>
+                document.getElementById('safe-btn').addEventListener('click', () => {
+                  document.body.dataset.clicked = 'true';
+                });
+              </script>
+            </body>
+          </html>`);
+        return;
+      }
+
+      if (url === "/clean-about") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end("<html><body><h1>About</h1></body></html>");
+        return;
+      }
+
+      if (url === "/buggy") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!doctype html>
+          <html>
+            <head><title>Buggy Fixture</title></head>
+            <body>
+              <h1>Buggy Site</h1>
+              <a href="/missing-route">Broken Link</a>
+              <a href="/clean-about">Working Link</a>
+              <script>
+                console.error("Fixture intentional console error");
+                fetch("/api/fail-500");
+                setTimeout(() => {
+                  throw new Error("Fixture uncaught page error");
+                }, 20);
+              </script>
+            </body>
+          </html>`);
+        return;
+      }
+
+      if (url === "/api/fail-500") {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Simulated 500 server failure" }));
+        return;
+      }
+
+      res.writeHead(404, { "Content-Type": "text/plain" });
+      res.end("Not Found");
+    });
+
+    await new Promise<void>((resolve) => fixtureServer.listen(0, "127.0.0.1", resolve));
+    fixturePort = (fixtureServer.address() as { port: number }).port;
+
+    // 2. Callback receiver mocking the web app's /api/worker/runs/:id/events endpoint
+    callbackServer = createServer(async (req, res) => {
+      if (req.headers["x-worker-secret"] !== testSecret) {
+        res.writeHead(401);
+        res.end();
+        return;
+      }
+      const chunks: Buffer[] = [];
+      for await (const c of req) {
+        chunks.push(typeof c === "string" ? Buffer.from(c) : c);
+      }
+      const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
+
+      if (req.url?.endsWith("/plan")) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            plannedSteps: [
+              {
+                stepNumber: 3,
+                actionType: "CLICK",
+                description: "AI-planned click on Ping button",
+                selector: "#safe-btn",
+              },
+              {
+                stepNumber: 4,
+                actionType: "ASSERT",
+                description: "AI-planned verify heading visible",
+                selector: "h1",
+                expectedText: "Clean Site",
+              },
+            ],
+          })
+        );
+        return;
+      }
+
+      const event = parsed as unknown as WorkerCallbackEvent;
+      receivedEvents.push(event);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true }));
+    });
+
+    await new Promise<void>((resolve) => callbackServer.listen(0, "127.0.0.1", resolve));
+    callbackPort = (callbackServer.address() as { port: number }).port;
+
+    // 3. Standalone Playwright worker instance
+    const env: WorkerEnv = {
+      NODE_ENV: "test",
+      WORKER_PORT: 0,
+      WORKER_SHARED_SECRET: testSecret,
+      WEB_APP_CALLBACK_URL: `http://127.0.0.1:${callbackPort}`,
+      MAX_CONCURRENT_RUNS: 2,
+      MAX_QUEUED_RUNS: 25,
+      RUN_TIMEOUT_MS: 30000,
+      NAVIGATION_TIMEOUT_MS: 10000,
+      ACTION_TIMEOUT_MS: 5000,
+      LINK_CHECK_TIMEOUT_MS: 5000,
+      ALLOW_LOCALHOST_TARGETS: true,
+    };
+
+    workerApp = createWorkerApp(env);
+    await new Promise<void>((resolve) => workerApp.server.listen(0, "127.0.0.1", resolve));
+    workerPort = (workerApp.server.address() as { port: number }).port;
+  });
+
+  after(async () => {
+    await workerApp.jobManager.shutdown();
+    await new Promise<void>((resolve) => workerApp.server.close(() => resolve()));
+    await new Promise<void>((resolve) => callbackServer.close(() => resolve()));
+    await new Promise<void>((resolve) => fixtureServer.close(() => resolve()));
+  });
+
+  it("rejects unauthenticated job requests with 401", async () => {
+    const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    assert.equal(res.status, 401);
+  });
+
+  it("detects real console, page, network 500, and broken link failures + captures PNG screenshots", async () => {
+    const runId = randomUUID();
+    const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": testSecret,
+      },
+      body: JSON.stringify({
+        runId,
+        targetUrl: `http://127.0.0.1:${fixturePort}/buggy`,
+        viewport: "DESKTOP",
+        depth: "STANDARD",
+        maxSteps: 10,
+        callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
+      }),
+    });
+
+    assert.equal(res.status, 202);
+
+    // Poll worker status endpoint until completed
+    let statusBody: { job: { status: string; healthScore?: number; issuesCount?: number } } | undefined;
+    for (let i = 0; i < 60; i++) {
+      const statusRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}`, {
+        headers: { "X-Worker-Secret": testSecret },
+      });
+      assert.equal(statusRes.status, 200);
+      statusBody = (await statusRes.json()) as typeof statusBody;
+      if (statusBody?.job.status === "COMPLETED" || statusBody?.job.status === "FAILED") {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+
+    assert.equal(statusBody?.job.status, "COMPLETED");
+    const completedEvent = receivedEvents.find(
+      (e): e is Extract<WorkerCallbackEvent, { type: "run:completed" }> =>
+        e.runId === runId && e.type === "run:completed"
+    );
+    assert.ok(completedEvent, "Expected run:completed callback event");
+    assert.ok(completedEvent.issues.length >= 4, `Expected >= 4 real issues, got ${completedEvent.issues.length}`);
+
+    const categories = new Set(completedEvent.issues.map((i) => i.category));
+    assert.ok(categories.has("CONSOLE_ERROR"), "Expected CONSOLE_ERROR");
+    assert.ok(categories.has("PAGE_ERROR"), "Expected PAGE_ERROR");
+    assert.ok(categories.has("NETWORK_ERROR"), "Expected NETWORK_ERROR");
+    assert.ok(categories.has("BROKEN_LINK"), "Expected BROKEN_LINK");
+
+    // Verify real PNG screenshot bytes were captured
+    const stepWithScreenshot = receivedEvents.find(
+      (e): e is Extract<WorkerCallbackEvent, { type: "step:update" }> =>
+        e.runId === runId && e.type === "step:update" && Boolean(e.screenshotBase64)
+    );
+    assert.ok(stepWithScreenshot?.screenshotBase64, "Expected real PNG screenshot in step update");
+    assert.ok(stepWithScreenshot.telemetrySummary, "Expected live telemetrySummary in step update");
+    const pngHeader = Buffer.from(stepWithScreenshot.screenshotBase64, "base64").subarray(0, 4);
+    assert.deepEqual(pngHeader, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  });
+
+  it("reports zero issues and 100 healthScore on a clean page", async () => {
+    const runId = randomUUID();
+    const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": testSecret,
+      },
+      body: JSON.stringify({
+        runId,
+        targetUrl: `http://127.0.0.1:${fixturePort}/clean`,
+        viewport: "MOBILE",
+        depth: "STANDARD",
+        maxSteps: 8,
+        callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
+      }),
+    });
+
+    assert.equal(res.status, 202);
+
+    let finalStatus = "";
+    for (let i = 0; i < 60; i++) {
+      const statusRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}`, {
+        headers: { "X-Worker-Secret": testSecret },
+      });
+      const json = (await statusRes.json()) as { job: { status: string } };
+      finalStatus = json.job.status;
+      if (finalStatus === "COMPLETED" || finalStatus === "FAILED") {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+
+    assert.equal(finalStatus, "COMPLETED");
+    const completedEvent = receivedEvents.find(
+      (e): e is Extract<WorkerCallbackEvent, { type: "run:completed" }> =>
+        e.runId === runId && e.type === "run:completed"
+    );
+    assert.ok(completedEvent);
+    assert.equal(completedEvent.issues.length, 0);
+    assert.equal(completedEvent.healthScore, 100);
+    assert.equal(workerApp.jobManager.getStats().activeRuns, 0);
+  });
+
+  it("executes validated plannedSteps received from planCallbackUrl", async () => {
+    const runId = randomUUID();
+    const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": testSecret,
+      },
+      body: JSON.stringify({
+        runId,
+        targetUrl: `http://127.0.0.1:${fixturePort}/clean`,
+        viewport: "DESKTOP",
+        depth: "STANDARD",
+        maxSteps: 8,
+        callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
+        planCallbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/plan`,
+      }),
+    });
+
+    assert.equal(res.status, 202);
+
+    let finalStatus = "";
+    for (let i = 0; i < 60; i++) {
+      const statusRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}`, {
+        headers: { "X-Worker-Secret": testSecret },
+      });
+      const json = (await statusRes.json()) as { job: { status: string } };
+      finalStatus = json.job.status;
+      if (finalStatus === "COMPLETED" || finalStatus === "FAILED") {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+
+    assert.equal(finalStatus, "COMPLETED");
+    const plannedStepEvent = receivedEvents.find(
+      (e): e is Extract<WorkerCallbackEvent, { type: "step:update" }> =>
+        e.runId === runId &&
+        e.type === "step:update" &&
+        e.description === "AI-planned verify heading visible" &&
+        e.status === "PASSED"
+    );
+    assert.ok(plannedStepEvent, "Expected worker to execute and pass AI-planned step");
+  });
+
+  it("supports cancelling an active run via POST /jobs/:runId/cancel", async () => {
+    const runId = randomUUID();
+    const slowPlanRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": testSecret,
+      },
+      body: JSON.stringify({
+        runId,
+        targetUrl: `http://127.0.0.1:${fixturePort}/clean`,
+        viewport: "DESKTOP",
+        depth: "STANDARD",
+        maxSteps: 10,
+        callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
+        plannedSteps: [
+          { stepNumber: 3, actionType: "WAIT", description: "Wait 1" },
+          { stepNumber: 4, actionType: "WAIT", description: "Wait 2" },
+          { stepNumber: 5, actionType: "WAIT", description: "Wait 3" },
+        ],
+      }),
+    });
+    assert.equal(slowPlanRes.status, 202);
+
+    // Wait briefly until run is active, then cancel
+    await new Promise((r) => setTimeout(r, 150));
+    const cancelRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}/cancel`, {
+      method: "POST",
+      headers: { "X-Worker-Secret": testSecret },
+    });
+    assert.equal(cancelRes.status, 200);
+
+    let finalStatus = "";
+    for (let i = 0; i < 40; i++) {
+      const statusRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}`, {
+        headers: { "X-Worker-Secret": testSecret },
+      });
+      finalStatus = ((await statusRes.json()) as { job: { status: string } }).job.status;
+      if (finalStatus === "CANCELLED" || finalStatus === "COMPLETED" || finalStatus === "FAILED") {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    assert.equal(finalStatus, "CANCELLED");
+  });
+});

@@ -1,0 +1,158 @@
+import { z } from "zod";
+
+export const plannedActionSchema = z.object({
+  stepNumber: z.number().int().min(1),
+  actionType: z.enum([
+    "NAVIGATE",
+    "INSPECT",
+    "CLICK",
+    "FILL",
+    "SUBMIT",
+    "CHECK_LINKS",
+    "ASSERT",
+    "WAIT",
+  ]),
+  description: z.string().min(1),
+  selector: z.string().optional(),
+  value: z.string().optional(),
+  expectedText: z.string().optional(),
+});
+
+export const workerJobRequestSchema = z.object({
+  runId: z.string().uuid(),
+  targetUrl: z.string().url(),
+  instructions: z.string().max(4000).optional(),
+  viewport: z.enum(["DESKTOP", "MOBILE"]).default("DESKTOP"),
+  depth: z.enum(["SMOKE", "STANDARD"]).default("STANDARD"),
+  maxSteps: z.number().int().min(1).max(20).default(12),
+  callbackUrl: z.string().url(),
+  planCallbackUrl: z.string().url().optional(),
+  plannedSteps: z.array(plannedActionSchema).max(20).optional(),
+});
+
+export type PlannedAction = z.infer<typeof plannedActionSchema>;
+export type WorkerJobRequest = z.infer<typeof workerJobRequestSchema>;
+
+export type ViewportPreset = "DESKTOP" | "MOBILE";
+export type TestDepth = "SMOKE" | "STANDARD";
+export type RunStatus = "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED" | "CANCELLED";
+export type RunStage = "INIT" | "INSPECT" | "PLAN" | "EXECUTE" | "ANALYZE" | "REPORT";
+export type StepActionType = PlannedAction["actionType"];
+export type StepStatus = "PENDING" | "RUNNING" | "PASSED" | "FAILED" | "SKIPPED";
+export type IssueCategory =
+  | "CONSOLE_ERROR"
+  | "PAGE_ERROR"
+  | "NETWORK_ERROR"
+  | "BROKEN_LINK"
+  | "INTERACTION_FAILURE"
+  | "FORM_ERROR";
+export type IssueSeverity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
+
+export interface InteractiveElementSnapshot {
+  tag: string;
+  role?: string;
+  text?: string;
+  href?: string;
+  type?: string;
+  name?: string;
+  placeholder?: string;
+  ariaLabel?: string;
+  selector: string;
+}
+
+export interface DomSnapshot {
+  url: string;
+  title: string;
+  headings: string[];
+  links: InteractiveElementSnapshot[];
+  buttons: InteractiveElementSnapshot[];
+  inputs: InteractiveElementSnapshot[];
+  formsCount: number;
+  capturedAt: string;
+}
+
+export interface FailureEvidence {
+  pageUrl: string;
+  selector?: string;
+  httpStatus?: number;
+  requestUrl?: string;
+  consoleMessage?: string;
+  stackTrace?: string;
+  screenshotBase64?: string;
+  observedAt: string;
+}
+
+export interface TelemetrySummary {
+  consoleErrors: number;
+  consoleWarnings: number;
+  pageErrors: number;
+  failedRequests: number;
+  httpErrors: number;
+  brokenLinks: number;
+  linksChecked: number;
+  loadTimeMs: number | null;
+}
+
+export interface RawDetectedIssue {
+  stepNumber?: number;
+  category: IssueCategory;
+  severity: IssueSeverity;
+  title: string;
+  explanation: string;
+  reproductionSteps: string[];
+  suggestedFix: string;
+  evidence: FailureEvidence;
+}
+
+export type WorkerCallbackEvent =
+  | {
+      type: "run:started";
+      runId: string;
+      workerJobId: string;
+      timestamp: string;
+    }
+  | {
+      type: "run:stage";
+      runId: string;
+      stage: RunStage;
+      domSnapshot?: DomSnapshot;
+      timestamp: string;
+    }
+  | {
+      type: "step:update";
+      runId: string;
+      stepNumber: number;
+      actionType: StepActionType;
+      description: string;
+      selector?: string;
+      url?: string;
+      status: StepStatus;
+      durationMs?: number;
+      errorDetail?: string;
+      screenshotBase64?: string;
+      telemetrySummary?: TelemetrySummary;
+      timestamp: string;
+    }
+  | {
+      type: "run:completed";
+      runId: string;
+      healthScore: number;
+      executiveSummary: string;
+      telemetrySummary: TelemetrySummary;
+      issues: RawDetectedIssue[];
+      durationMs: number;
+      timestamp: string;
+    }
+  | {
+      type: "run:failed";
+      runId: string;
+      errorMessage: string;
+      durationMs: number;
+      timestamp: string;
+    }
+  | {
+      type: "run:cancelled";
+      runId: string;
+      durationMs: number;
+      timestamp: string;
+    };

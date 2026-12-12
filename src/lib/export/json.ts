@@ -1,0 +1,33 @@
+import type { SerializedTestRun } from "@/lib/run-serializer";
+
+export function generateJsonReport(run: SerializedTestRun): string {
+  const payload = {
+    schemaVersion: "1.0",
+    exportedAt: new Date().toISOString(),
+    generator: "SitePilot AI",
+    run: {
+      id: run.id,
+      targetUrl: run.targetUrl,
+      domain: run.domain,
+      instructions: run.instructions,
+      viewport: run.viewport,
+      depth: run.depth,
+      maxSteps: run.maxSteps,
+      status: run.status,
+      currentStage: run.currentStage,
+      healthScore: run.healthScore,
+      durationMs: run.durationMs,
+      createdAt: run.createdAt,
+      startedAt: run.startedAt,
+      completedAt: run.completedAt,
+    },
+    executiveSummary: run.executiveSummary,
+    aiPlan: run.aiPlan,
+    aiAnalysis: run.aiAnalysis,
+    telemetrySummary: run.telemetrySummary,
+    issues: run.issues,
+    steps: run.steps,
+  };
+
+  return JSON.stringify(payload, null, 2);
+}

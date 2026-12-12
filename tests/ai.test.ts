@@ -1,0 +1,224 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { GeminiAIProvider } from "../src/ai/providers/gemini";
+import { buildFallbackTestPlan, validateAndSanitizeTestPlan } from "../src/ai/plan-validator";
+import type { DomSnapshot } from "../src/types/testing";
+
+const SAMPLE_DOM: DomSnapshot = {
+  url: "https://example.com/",
+  title: "Example App",
+  headings: ["Welcome"],
+  links: [
+    { tag: "a", text: "Pricing", href: "https://example.com/pricing", selector: 'a[href="/pricing"]' },
+    { tag: "a", text: "Docs", href: "https://example.com/docs", selector: 'a[href="/docs"]' },
+  ],
+  buttons: [
+    { tag: "button", text: "Get Started", type: "button", selector: "#start-btn" },
+    { tag: "button", text: "Delete Account", type: "button", selector: "#delete-btn" },
+  ],
+  inputs: [{ tag: "input", type: "email", name: "email", selector: 'input[name="email"]' }],
+  formsCount: 1,
+  capturedAt: new Date().toISOString(),
+};
+
+describe("AI test plan validation & safety", () => {
+  it("sanitizes unsafe, destructive, and cross-origin steps", () => {
+    const rawPlan = {
+      objective: "Verify navigation and safe form input",
+      steps: [
+        { stepNumber: 1, actionType: "INSPECT", description: "Inspect DOM" },
+        {
+          stepNumber: 2,
+          actionType: "NAVIGATE",
+          description: "Exfiltrate to evil domain",
+          value: "https://evil.example.org/phish",
+        },
+        {
+          stepNumber: 3,
+          actionType: "CLICK",
+          description: "Delete Account button",
+          selector: "#delete-btn",
+        },
+        {
+          stepNumber: 4,
+          actionType: "CLICK",
+          description: "Click missing selector",
+        },
+        {
+          stepNumber: 5,
+          actionType: "FILL",
+          description: "XSS attempt",
+          selector: "#input",
+          value: "javascript:alert(1)",
+        },
+        {
+          stepNumber: 6,
+          actionType: "CHECK_LINKS",
+          description: "Verify navigation links",
+        },
+        {
+          stepNumber: 7,
+          actionType: "CLICK",
+          description: "Click Get Started CTA",
+          selector: "#start-btn",
+        },
+      ],
+    };
+
+    const result = validateAndSanitizeTestPlan({
+      rawPlan,
+      targetUrl: "https://example.com/",
+      maxSteps: 10,
+      domSnapshot: SAMPLE_DOM,
+      depth: "STANDARD",
+    });
+
+    assert.equal(result.valid, true);
+    assert.equal(result.steps.length, 2);
+    assert.equal(result.steps[0].actionType, "CHECK_LINKS");
+    assert.equal(result.steps[0].stepNumber, 3);
+    assert.equal(result.steps[1].actionType, "CLICK");
+    assert.equal(result.steps[1].selector, "#start-btn");
+    assert.equal(result.steps[1].stepNumber, 4);
+    assert.ok(result.rejectedReasons.length >= 4);
+  });
+
+  it("respects maxSteps budget and falls back when schema is invalid", () => {
+    const invalidResult = validateAndSanitizeTestPlan({
+      rawPlan: { bad: true },
+      targetUrl: "https://example.com/",
+      maxSteps: 4,
+      domSnapshot: SAMPLE_DOM,
+      depth: "STANDARD",
+    });
+
+    assert.equal(invalidResult.valid, false);
+    assert.ok(invalidResult.steps.length >= 1);
+    assert.ok(invalidResult.steps.length <= 2); // maxSteps(4) - 2 initial steps
+  });
+
+  it("builds deterministic fallback plans excluding destructive buttons", () => {
+    const fallback = buildFallbackTestPlan({
+      domSnapshot: SAMPLE_DOM,
+      depth: "STANDARD",
+      maxSteps: 8,
+    });
+
+    const selectors = fallback.steps.map((s) => s.selector).filter(Boolean);
+    assert.equal(selectors.includes("#delete-btn"), false);
+    assert.ok(fallback.steps.some((s) => s.actionType === "CHECK_LINKS"));
+  });
+});
+
+describe("GeminiAIProvider behavior & retries", () => {
+  it("reports unconfigured when GEMINI_API_KEY is missing", () => {
+    const provider = new GeminiAIProvider({ apiKey: "", model: "gemini-2.5-flash" });
+    assert.equal(provider.isConfigured(), false);
+  });
+
+  it("parses structured test plans and retries transient 503 errors", async () => {
+    const provider = new GeminiAIProvider({
+      apiKey: "test-key-not-real",
+      model: "gemini-2.5-flash",
+      maxRetries: 1,
+      timeoutMs: 5000,
+    });
+
+    let calls = 0;
+    // Stub private getClient() on instance to verify retry & schema parsing without external network
+    (provider as unknown as { getClient: () => unknown }).getClient = () => ({
+      models: {
+        generateContent: async () => {
+          calls += 1;
+          if (calls === 1) {
+            throw new Error("503 Service Unavailable");
+          }
+          return {
+            text: JSON.stringify({
+              objective: "Check links and click Get Started",
+              steps: [
+                { stepNumber: 3, actionType: "CHECK_LINKS", description: "Check visible links" },
+                {
+                  stepNumber: 4,
+                  actionType: "CLICK",
+                  description: "Click Get Started",
+                  selector: "#start-btn",
+                },
+              ],
+            }),
+          };
+        },
+      },
+    });
+
+    const plan = await provider.generateTestPlan({
+      targetUrl: "https://example.com/",
+      viewport: "DESKTOP",
+      depth: "STANDARD",
+      maxSteps: 8,
+      domSnapshot: SAMPLE_DOM,
+    });
+
+    assert.equal(calls, 2);
+    assert.equal(plan.steps.length, 2);
+    assert.equal(plan.steps[1].selector, "#start-btn");
+  });
+
+  it("attaches screenshots and parses structured website analysis", async () => {
+    const provider = new GeminiAIProvider({
+      apiKey: "test-key-not-real",
+      model: "gemini-2.5-flash",
+      maxRetries: 0,
+      timeoutMs: 5000,
+    });
+
+    let capturedContents: unknown;
+    (provider as unknown as { getClient: () => unknown }).getClient = () => ({
+      models: {
+        generateContent: async (args: { contents: unknown }) => {
+          capturedContents = args.contents;
+          return {
+            text: JSON.stringify({
+              overallAssessment: "One broken link and one 500 API call found.",
+              executiveSummary: "Audit found 2 verified defects on https://example.com/.",
+              recommendations: [
+                {
+                  priority: "HIGH",
+                  area: "API",
+                  recommendation: "Fix 500 handler on /api/fail",
+                  rationale: "Observed HTTP 500 in browser network telemetry.",
+                },
+              ],
+              issueAnalyses: [],
+            }),
+          };
+        },
+      },
+    });
+
+    const analysis = await provider.analyzeWebsiteRun({
+      targetUrl: "https://example.com/",
+      viewport: "DESKTOP",
+      depth: "STANDARD",
+      passedSteps: 2,
+      failedSteps: 1,
+      stepSummaries: ["Step 1 [NAVIGATE] -> PASSED"],
+      domSnapshot: SAMPLE_DOM,
+      telemetrySummary: {
+        consoleErrors: 0,
+        consoleWarnings: 0,
+        pageErrors: 0,
+        failedRequests: 0,
+        httpErrors: 1,
+        brokenLinks: 1,
+        linksChecked: 2,
+        loadTimeMs: 120,
+      },
+      observedIssues: [],
+      screenshots: [{ label: "Baseline", base64Png: "iVBORw0KGgo=" }],
+    });
+
+    assert.equal(analysis.recommendations.length, 1);
+    assert.ok(Array.isArray(capturedContents));
+  });
+});
