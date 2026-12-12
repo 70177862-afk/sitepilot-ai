@@ -1,6 +1,6 @@
 # SitePilot AI — Playwright Worker Container Image
 # Built separately from the Vercel-hosted Next.js web application.
-FROM mcr.microsoft.com/playwright:v1.52.0-noble
+FROM mcr.microsoft.com/playwright:v1.66.0-noble
 
 WORKDIR /app
 
