@@ -158,6 +158,18 @@ describe("Playwright worker service integration", () => {
             <head><title>Your Cart</title></head>
             <body>
               <h1>Your Cart</h1>
+              <span class="shopping_cart_badge" id="cart-count">2</span>
+              <div class="cart_item" id="item-1">
+                <span>Sauce Labs Backpack</span>
+                <button type="button" data-test="remove-backpack" onclick="
+                  document.getElementById('item-1').remove();
+                  document.getElementById('cart-count').textContent = '1';
+                ">Remove</button>
+              </div>
+              <div class="cart_item" id="item-2">
+                <span>Sauce Labs Bike Light</span>
+                <button type="button" data-test="remove-bike-light">Remove</button>
+              </div>
               <button type="button" id="checkout" onclick="window.location.href='/checkout'">Checkout</button>
             </body>
           </html>`);
@@ -194,6 +206,9 @@ describe("Playwright worker service integration", () => {
             <head><title>Checkout Overview</title></head>
             <body>
               <h1>Checkout: Overview</h1>
+              <div class="cart_quantity">1</div>
+              <div>Sauce Labs Bike Light</div>
+              <div class="summary_total_label">Total: $10.79</div>
               <button type="button" id="finish" onclick="window.location.href='/checkout-complete'">Finish</button>
             </body>
           </html>`);
@@ -549,7 +564,7 @@ describe("Playwright worker service integration", () => {
         runId,
         targetUrl: `http://127.0.0.1:${fixturePort}/store-login`,
         instructions:
-          "Test login, products, product details, add to cart, remove from cart, cart, checkout validation, checkout fields, and order completion",
+          "Test login, products, product details, add two products to cart, open cart, remove one product, checkout validation, checkout fields, order overview totals, and order completion",
         viewport: "DESKTOP",
         depth: "STANDARD",
         maxSteps: 20,
@@ -580,13 +595,33 @@ describe("Playwright worker service integration", () => {
     assert.ok(completedEvent && completedEvent.type === "run:completed");
     assert.match(
       completedEvent.executiveSummary,
-      /Completed flows: .*products.*product-details.*add-to-cart.*remove-from-cart.*cart.*checkout-validation.*checkout.*order-completion/
+      /Completed flows: .*products.*product-details.*add-to-cart.*cart.*remove-from-cart.*checkout-validation.*checkout.*order-overview.*order-completion/
     );
 
     const stepUpdates = receivedEvents.filter(
       (ev) => ev.runId === runId && ev.type === "step:update" && ev.status === "PASSED"
     );
-    assert.ok(stepUpdates.length >= 12);
+    assert.ok(stepUpdates.length >= 16);
+
+    // Assert exact workflow ordering: products -> details -> add #1 -> add #2 -> cart -> remove -> checkout -> validation -> fields -> overview -> finish
+    const descriptions = stepUpdates.map((ev) => (ev.type === "step:update" ? ev.description : ""));
+    const add1Idx = descriptions.findIndex((d) => /Add product #1/i.test(d));
+    const add2Idx = descriptions.findIndex((d) => /Add product #2/i.test(d));
+    const cartIdx = descriptions.findIndex((d) => /Open shopping cart/i.test(d));
+    const removeIdx = descriptions.findIndex((d) => /Remove one product/i.test(d));
+    const checkoutIdx = descriptions.findIndex((d) => /Proceed to checkout/i.test(d));
+    const validationIdx = descriptions.findIndex((d) => /required-field validation/i.test(d));
+    const overviewIdx = descriptions.findIndex((d) => /checkout overview/i.test(d));
+    const finishIdx = descriptions.findIndex((d) => /Complete order/i.test(d));
+
+    assert.ok(add1Idx >= 0 && add2Idx > add1Idx, "Must add two distinct products in order");
+    assert.ok(cartIdx > add2Idx, "Cart must NOT be opened before both products are added");
+    assert.ok(removeIdx > cartIdx, "Must remove one product after opening cart");
+    assert.ok(checkoutIdx > removeIdx, "Must proceed to checkout after removing one product");
+    assert.ok(validationIdx > checkoutIdx, "Must test empty checkout validation after entering checkout");
+    assert.ok(overviewIdx > validationIdx, "Must verify overview after checkout fields");
+    assert.ok(finishIdx > overviewIdx, "Must finish order after verifying overview");
+
     // Verify real PNG screenshot bytes are emitted on passed steps
     const withScreenshots = stepUpdates.filter(
       (ev) => ev.type === "step:update" && Boolean(ev.screenshotBase64 && ev.screenshotBase64.length > 100)

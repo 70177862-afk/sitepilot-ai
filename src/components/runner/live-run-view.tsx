@@ -468,8 +468,12 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                 <>
                   <span>·</span>
                   <span className="font-mono">
-                    AI: {run.aiProvider}
-                    {run.aiModel ? ` (${run.aiModel})` : ""}
+                    AI:{" "}
+                    {run.aiAnalysis?.source === "ai"
+                      ? `${run.aiProvider}${run.aiModel ? ` (${run.aiModel})` : ""} — live AI`
+                      : run.aiAnalysis?.source === "fallback" || run.aiPlan?.source === "fallback"
+                        ? `deterministic fallback (${run.aiProvider} unavailable)`
+                        : `${run.aiProvider}${run.aiModel ? ` (${run.aiModel})` : ""}`}
                   </span>
                 </>
               )}

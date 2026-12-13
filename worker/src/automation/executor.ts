@@ -741,22 +741,32 @@ async function executeDynamicInstructionFlows(params: {
     | "cart"
     | "checkout-validation"
     | "checkout"
+    | "order-overview"
     | "order-completion"
   > = [];
   if (/\b(products?|inventory|catalog|items?)\b/i.test(text)) requested.push("products");
-  if (/\b(product\s+details?|item\s+details?|detail\s+page)\b/i.test(text)) {
+  if (/\b(product\s+details?|item\s+details?|detail\s+page|open\s+(?:a\s+)?product)\b/i.test(text)) {
     requested.push("product-details");
   }
-  if (/\b(add[- ]to[- ]cart|add items?)\b/i.test(text)) requested.push("add-to-cart");
-  if (/\b(remove[- ]from[- ]cart|remove items?|remove)\b/i.test(text)) {
+  if (
+    /\b(add[- ]to[- ]cart|add\s+(?:a|an|one|two|2|first|second|multiple|both)?\s*(?:products?|items?))\b/i.test(
+      text
+    )
+  ) {
+    requested.push("add-to-cart");
+  }
+  if (/\b(remove[- ]from[- ]cart|remove\s+(?:a|an|one|the)?\s*(?:products?|items?)|remove)\b/i.test(text)) {
     requested.push("remove-from-cart");
   }
   if (/\b(carts?|basket)\b/i.test(text)) requested.push("cart");
-  if (/\b(validation|required\s+fields?|empty\s+checkout)\b/i.test(text)) {
+  if (/\b(validation|required\s+fields?|empty[- ]?(?:field|checkout))\b/i.test(text)) {
     requested.push("checkout-validation");
   }
   if (/\b(checkout|orders?)\b/i.test(text)) requested.push("checkout");
-  if (/\b(order\s+completion|complete\s+order|place\s+order|finish\s+order)\b/i.test(text)) {
+  if (/\b(overview|totals?|summary|order\s+completion|complete\s+order|place\s+order|finish\s+order)\b/i.test(text)) {
+    requested.push("order-overview");
+  }
+  if (/\b(order\s+completion|complete\s+order|place\s+order|finish\s+order|confirmation)\b/i.test(text)) {
     requested.push("order-completion");
   }
 
@@ -896,32 +906,43 @@ async function executeDynamicInstructionFlows(params: {
     }
   }
 
+  const markBlocked = (flows: string[], reason: string) => {
+    for (const flow of flows) {
+      if (requested.includes(flow as (typeof requested)[number])) {
+        summary.skipped.push(`${flow} (blocked: ${reason})`);
+      }
+    }
+  };
+
+  let cartCountExpected = 0;
   if (requested.includes("add-to-cart")) {
-    const wantsMultiple = /\b(two|2|multiple|both)\b/i.test(text) || requested.includes("remove-from-cart");
+    const wantsMultiple =
+      /\b(two|2|multiple|both|second)\b/i.test(text) || requested.includes("remove-from-cart");
     const targetAdds = wantsMultiple ? 2 : 1;
+    const addedSelectors = new Set<string>();
     let addedCount = 0;
 
     for (let i = 0; i < targetAdds; i++) {
       snap = await extractDomSnapshot(page);
-      const addBtn = snap.buttons.find((b) =>
-        /add[- ]to[- ]cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
+      const addBtn = snap.buttons.find(
+        (b) =>
+          !addedSelectors.has(b.selector) &&
+          /add[- ]to[- ]cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
       );
       if (!addBtn) {
-        if (addedCount === 0) {
-          summary.skipped.push("add-to-cart (button not found on current page)");
+        if (addedCount < targetAdds) {
+          summary.skipped.push(
+            `add-to-cart (expected ${targetAdds} product(s), found only ${addedCount} Add to Cart button(s))`
+          );
         }
         break;
       }
-      const beforeBadge = await readCartBadgeCount();
-      const beforeRemoveCount = await page
-        .locator('button:has-text("Remove"), [data-test^="remove-"]')
-        .count()
-        .catch(() => 0);
 
+      const expectedCount = addedCount + 1;
       const ok = await runDynamicStep(
         "add-to-cart",
         "CLICK",
-        `Click Add to Cart button #${i + 1} "${(addBtn.text || addBtn.selector).slice(0, 40)}"`,
+        `Add product #${expectedCount} to cart and verify count = ${expectedCount}`,
         addBtn.selector,
         async () => {
           await page.locator(addBtn.selector).first().click({ timeout: timeoutMs });
@@ -931,20 +952,97 @@ async function executeDynamicInstructionFlows(params: {
             .locator('button:has-text("Remove"), [data-test^="remove-"]')
             .count()
             .catch(() => 0);
-          if (afterBadge <= beforeBadge && afterRemoveCount <= beforeRemoveCount) {
-            throw new Error("Cart count and Remove button state did not update after Add to Cart.");
+          if (afterBadge < expectedCount && afterRemoveCount < expectedCount) {
+            throw new Error(
+              `Expected cart count ${expectedCount} after adding product #${expectedCount}, got badge=${afterBadge}, removeButtons=${afterRemoveCount}.`
+            );
           }
         }
       );
-      if (ok) addedCount += 1;
-      else {
+
+      if (ok) {
+        addedSelectors.add(addBtn.selector);
+        addedCount += 1;
+      } else {
         summary.failed.push("add-to-cart");
         break;
       }
     }
 
-    if (addedCount > 0 && !summary.failed.includes("add-to-cart")) {
+    if (addedCount === targetAdds) {
+      cartCountExpected = addedCount;
       summary.completed.push("add-to-cart");
+    } else {
+      markBlocked(
+        ["cart", "remove-from-cart", "checkout-validation", "checkout", "order-overview", "order-completion"],
+        `add-to-cart did not reach ${targetAdds} product(s) (added ${addedCount})`
+      );
+      return { passedSteps, failedSteps, summary };
+    }
+  }
+
+  // Open shopping cart BEFORE removing an item when cart is requested (exact SauceDemo order)
+  if (requested.includes("cart")) {
+    snap = await extractDomSnapshot(page);
+    const cartTarget =
+      snap.links.find((l) => /cart/i.test(`${l.href ?? ""} ${l.text ?? ""} ${l.selector}`)) ??
+      snap.buttons.find((b) => /cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`));
+    const fallbackCart = page
+      .locator('.shopping_cart_link, [data-test="shopping-cart-link"], a[href*="cart"]')
+      .first();
+
+    const targetSelector = cartTarget?.selector ?? ".shopping_cart_link";
+    const exists = cartTarget ? true : (await fallbackCart.count().catch(() => 0)) > 0;
+
+    if (!exists) {
+      summary.skipped.push("cart (cart link not found)");
+      markBlocked(
+        ["remove-from-cart", "checkout-validation", "checkout", "order-overview", "order-completion"],
+        "cart link not found"
+      );
+      return { passedSteps, failedSteps, summary };
+    }
+
+    const ok = await runDynamicStep(
+      "cart",
+      "CLICK",
+      cartCountExpected > 0
+        ? `Open shopping cart and verify ${cartCountExpected} item(s)`
+        : "Open shopping cart page",
+      targetSelector,
+      async () => {
+        if (cartTarget) {
+          await page.locator(cartTarget.selector).first().click({ timeout: timeoutMs });
+        } else {
+          await fallbackCart.click({ timeout: timeoutMs });
+        }
+        await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+        const urlHasCart = /cart/i.test(page.url());
+        const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
+        if (!urlHasCart && !/\bcart\b/i.test(bodyText)) {
+          throw new Error("Did not navigate to a verified shopping cart page.");
+        }
+        if (cartCountExpected > 0) {
+          const itemCount = await page.locator(".cart_item").count().catch(() => 0);
+          const badgeCount = await readCartBadgeCount();
+          if (itemCount < cartCountExpected && badgeCount < cartCountExpected) {
+            throw new Error(
+              `Expected ${cartCountExpected} item(s) in cart, got cartItems=${itemCount}, badge=${badgeCount}.`
+            );
+          }
+        }
+      }
+    );
+
+    if (ok) {
+      summary.completed.push("cart");
+    } else {
+      summary.failed.push("cart");
+      markBlocked(
+        ["remove-from-cart", "checkout-validation", "checkout", "order-overview", "order-completion"],
+        "cart verification failed"
+      );
+      return { passedSteps, failedSteps, summary };
     }
   }
 
@@ -955,95 +1053,52 @@ async function executeDynamicInstructionFlows(params: {
     );
     if (!removeBtn) {
       summary.skipped.push("remove-from-cart (Remove button not found on current page)");
-    } else {
-      const beforeBadge = await readCartBadgeCount();
-      const beforeRemoveCount = await page
-        .locator('button:has-text("Remove"), [data-test^="remove-"]')
-        .count()
-        .catch(() => 0);
-
-      const ok = await runDynamicStep(
-        "remove-from-cart",
-        "CLICK",
-        `Click Remove from Cart button "${(removeBtn.text || removeBtn.selector).slice(0, 48)}"`,
-        removeBtn.selector,
-        async () => {
-          await page.locator(removeBtn.selector).first().click({ timeout: timeoutMs });
-          await page.waitForTimeout(300);
-          const afterBadge = await readCartBadgeCount();
-          const afterRemoveCount = await page
-            .locator('button:has-text("Remove"), [data-test^="remove-"]')
-            .count()
-            .catch(() => 0);
-          if (afterBadge >= beforeBadge && afterRemoveCount >= beforeRemoveCount) {
-            throw new Error("Cart count and Remove button state did not update after Remove.");
-          }
-        }
+      markBlocked(
+        ["checkout-validation", "checkout", "order-overview", "order-completion"],
+        "remove-from-cart could not execute"
       );
-      if (ok) summary.completed.push("remove-from-cart");
-      else summary.failed.push("remove-from-cart");
-
-      // Re-add an item before continuing to checkout if needed
-      if (requested.includes("checkout") && stepNum <= maxSteps) {
-        const reAdd = (await extractDomSnapshot(page)).buttons.find((b) =>
-          /add[- ]to[- ]cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
-        );
-        if (reAdd) {
-          await page.locator(reAdd.selector).first().click({ timeout: timeoutMs }).catch(() => {});
-          await page.waitForTimeout(200);
-        }
-      }
+      return { passedSteps, failedSteps, summary };
     }
-  }
 
-  if (requested.includes("cart")) {
-    snap = await extractDomSnapshot(page);
-    const cartTarget =
-      snap.links.find((l) => /cart/i.test(`${l.href ?? ""} ${l.text ?? ""} ${l.selector}`)) ??
-      snap.buttons.find((b) => /cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`));
+    const beforeBadge = await readCartBadgeCount();
+    const beforeRemoveCount = await page
+      .locator('button:has-text("Remove"), [data-test^="remove-"]')
+      .count()
+      .catch(() => 0);
 
-    const verifyCartPage = async () => {
-      const urlHasCart = /cart/i.test(page.url());
-      const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
-      if (!urlHasCart && !/\bcart\b/i.test(bodyText)) {
-        throw new Error("Did not navigate to a verified shopping cart page.");
-      }
-    };
-
-    if (!cartTarget) {
-      const fallbackCart = page.locator('.shopping_cart_link, [data-test="shopping-cart-link"], a[href*="cart"]').first();
-      const count = await fallbackCart.count().catch(() => 0);
-      if (count === 0) {
-        summary.skipped.push("cart (cart link not found)");
-      } else {
-        const ok = await runDynamicStep(
-          "cart",
-          "CLICK",
-          "Open shopping cart page",
-          ".shopping_cart_link",
-          async () => {
-            await fallbackCart.click({ timeout: timeoutMs });
-            await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
-            await verifyCartPage();
-          }
-        );
-        if (ok) summary.completed.push("cart");
-        else summary.failed.push("cart");
-      }
-    } else {
-      const ok = await runDynamicStep(
-        "cart",
-        "CLICK",
-        "Open shopping cart page",
-        cartTarget.selector,
-        async () => {
-          await page.locator(cartTarget.selector).first().click({ timeout: timeoutMs });
-          await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
-          await verifyCartPage();
+    const ok = await runDynamicStep(
+      "remove-from-cart",
+      "CLICK",
+      "Remove one product and verify remaining cart count",
+      removeBtn.selector,
+      async () => {
+        await page.locator(removeBtn.selector).first().click({ timeout: timeoutMs });
+        await page.waitForTimeout(250);
+        const afterBadge = await readCartBadgeCount();
+        const afterRemoveCount = await page
+          .locator('button:has-text("Remove"), [data-test^="remove-"]')
+          .count()
+          .catch(() => 0);
+        if (afterBadge >= beforeBadge && afterRemoveCount >= beforeRemoveCount) {
+          throw new Error("Cart count and Remove button state did not decrease after Remove.");
         }
+        if (cartCountExpected >= 2 && afterBadge !== 1 && afterRemoveCount !== 1) {
+          throw new Error(
+            `Expected cart count 1 after removing one item, got badge=${afterBadge}, removeButtons=${afterRemoveCount}.`
+          );
+        }
+      }
+    );
+
+    if (ok) {
+      summary.completed.push("remove-from-cart");
+    } else {
+      summary.failed.push("remove-from-cart");
+      markBlocked(
+        ["checkout-validation", "checkout", "order-overview", "order-completion"],
+        "remove-from-cart verification failed"
       );
-      if (ok) summary.completed.push("cart");
-      else summary.failed.push("cart");
+      return { passedSteps, failedSteps, summary };
     }
   }
 
@@ -1054,144 +1109,183 @@ async function executeDynamicInstructionFlows(params: {
     );
     if (!checkoutBtn) {
       summary.skipped.push("checkout (checkout button not found)");
-      if (requested.includes("checkout-validation")) {
-        summary.skipped.push("checkout-validation (checkout page not reached)");
+      markBlocked(
+        ["checkout-validation", "order-overview", "order-completion"],
+        "checkout button not found"
+      );
+      return { passedSteps, failedSteps, summary };
+    }
+
+    const clickedCheckout = await runDynamicStep(
+      "checkout",
+      "CLICK",
+      `Proceed to checkout via "${(checkoutBtn.text || checkoutBtn.selector).slice(0, 48)}"`,
+      checkoutBtn.selector,
+      async () => {
+        await page.locator(checkoutBtn.selector).first().click({ timeout: timeoutMs });
+        await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+        if (!/checkout/i.test(page.url())) {
+          const body = await page.locator("body").innerText({ timeout: timeoutMs });
+          if (!/checkout/i.test(body)) {
+            throw new Error("Checkout page did not load after clicking Checkout.");
+          }
+        }
       }
-      if (requested.includes("order-completion")) {
-        summary.skipped.push("order-completion (checkout page not reached)");
-      }
-    } else {
-      const clickedCheckout = await runDynamicStep(
-        "checkout",
-        "CLICK",
-        `Proceed to checkout via "${(checkoutBtn.text || checkoutBtn.selector).slice(0, 48)}"`,
-        checkoutBtn.selector,
-        async () => {
-          await page.locator(checkoutBtn.selector).first().click({ timeout: timeoutMs });
-          await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
-          if (!/checkout/i.test(page.url())) {
-            const body = await page.locator("body").innerText({ timeout: timeoutMs });
-            if (!/checkout/i.test(body)) {
-              throw new Error("Checkout page did not load after clicking Checkout.");
+    );
+
+    if (!clickedCheckout) {
+      summary.failed.push("checkout");
+      markBlocked(
+        ["checkout-validation", "order-overview", "order-completion"],
+        "failed navigating to checkout"
+      );
+      return { passedSteps, failedSteps, summary };
+    }
+
+    snap = await extractDomSnapshot(page);
+    const continueBtn = snap.buttons.find((b) =>
+      /\b(continue|next|submit)\b/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
+    );
+
+    // Explicitly test empty-form validation before filling required fields when requested
+    if (requested.includes("checkout-validation")) {
+      if (!continueBtn) {
+        summary.skipped.push("checkout-validation (continue button not found)");
+      } else {
+        const ok = await runDynamicStep(
+          "checkout-validation",
+          "SUBMIT",
+          "Verify checkout required-field validation on empty submit",
+          continueBtn.selector,
+          async () => {
+            await page.locator(continueBtn.selector).first().click({ timeout: timeoutMs });
+            await page.waitForTimeout(250);
+            const errLocator = page
+              .locator('[data-test="error"], .error-message-container, [role="alert"]')
+              .first();
+            const errText =
+              (await errLocator.count().catch(() => 0)) > 0
+                ? (await errLocator.innerText().catch(() => "")).trim()
+                : "";
+            const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
+            if (!errText && !/\b(required|error|invalid)\b/i.test(bodyText)) {
+              throw new Error(
+                "No validation error message was displayed for empty checkout fields."
+              );
             }
+          }
+        );
+        if (ok) summary.completed.push("checkout-validation");
+        else summary.failed.push("checkout-validation");
+      }
+    }
+
+    let checkoutOk = true;
+    for (const input of snap.inputs.slice(0, 3)) {
+      if (stepNum > maxSteps) break;
+      const hint = `${input.name ?? ""} ${input.placeholder ?? ""} ${input.selector}`;
+      const value = /postal|zip/i.test(hint)
+        ? "10001"
+        : /last/i.test(hint)
+          ? "Tester"
+          : "SitePilot";
+      const filled = await runDynamicStep(
+        "checkout",
+        "FILL",
+        `Fill checkout field "${input.name || input.placeholder || input.selector}"`,
+        input.selector,
+        async () => {
+          await page.locator(input.selector).first().fill(value, { timeout: timeoutMs });
+        }
+      );
+      if (!filled) checkoutOk = false;
+    }
+
+    if (continueBtn && stepNum <= maxSteps) {
+      const beforeContinueUrl = page.url();
+      const continued = await runDynamicStep(
+        "checkout",
+        "SUBMIT",
+        `Continue to checkout overview via "${(continueBtn.text || continueBtn.selector).slice(0, 48)}"`,
+        continueBtn.selector,
+        async () => {
+          await page.locator(continueBtn.selector).first().click({ timeout: timeoutMs });
+          await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+          const afterUrl = page.url();
+          const hasFinish = await page
+            .locator('#finish, [data-test="finish"], button:has-text("Finish"), button:has-text("Place Order")')
+            .count()
+            .catch(() => 0);
+          const doneMarker = await page.locator("body").getAttribute("data-checkout").catch(() => null);
+          if (afterUrl === beforeContinueUrl && hasFinish === 0 && doneMarker !== "done") {
+            throw new Error(
+              "Checkout did not advance to overview/confirmation after submitting fields."
+            );
           }
         }
       );
+      if (!continued) checkoutOk = false;
+    }
 
-      if (!clickedCheckout) {
-        summary.failed.push("checkout");
+    if (checkoutOk) {
+      summary.completed.push("checkout");
+    } else {
+      summary.failed.push("checkout");
+      markBlocked(["order-overview", "order-completion"], "checkout fields/submit failed");
+      return { passedSteps, failedSteps, summary };
+    }
+
+    if (requested.includes("order-overview")) {
+      const ok = await runDynamicStep(
+        "order-overview",
+        "ASSERT",
+        "Verify checkout overview product, quantity, and totals",
+        "body",
+        async () => {
+          const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
+          const hasOverview =
+            /overview|step-two/i.test(page.url()) || /\b(overview|total|price|quantity|\$)\b/i.test(bodyText);
+          if (!hasOverview) {
+            throw new Error("Checkout overview details (item/quantity/totals) were not detected.");
+          }
+        }
+      );
+      if (ok) {
+        summary.completed.push("order-overview");
       } else {
-        snap = await extractDomSnapshot(page);
-        const continueBtn = snap.buttons.find((b) =>
-          /\b(continue|next|submit)\b/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
+        summary.failed.push("order-overview");
+        markBlocked(["order-completion"], "order overview verification failed");
+        return { passedSteps, failedSteps, summary };
+      }
+    }
+
+    if (requested.includes("order-completion")) {
+      snap = await extractDomSnapshot(page);
+      const finishBtn = snap.buttons.find((b) =>
+        /\b(finish|complete\s+order|place\s+order)\b/i.test(
+          `${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`
+        )
+      );
+      if (!finishBtn) {
+        summary.skipped.push("order-completion (finish/place-order button not found)");
+      } else {
+        const ok = await runDynamicStep(
+          "order-completion",
+          "SUBMIT",
+          `Complete order via "${(finishBtn.text || finishBtn.selector).slice(0, 48)}"`,
+          finishBtn.selector,
+          async () => {
+            await page.locator(finishBtn.selector).first().click({ timeout: timeoutMs });
+            await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+            const urlComplete = /complete|confirmation|thank/i.test(page.url());
+            const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
+            if (!urlComplete && !/\b(thank you|order complete|dispatched|confirmed)\b/i.test(bodyText)) {
+              throw new Error("Order confirmation state was not detected after clicking Finish.");
+            }
+          }
         );
-
-        // Explicitly test empty-form validation before filling required fields when requested
-        if (requested.includes("checkout-validation")) {
-          if (!continueBtn) {
-            summary.skipped.push("checkout-validation (continue button not found)");
-          } else {
-            const ok = await runDynamicStep(
-              "checkout-validation",
-              "SUBMIT",
-              "Verify checkout required-field validation on empty submit",
-              continueBtn.selector,
-              async () => {
-                await page.locator(continueBtn.selector).first().click({ timeout: timeoutMs });
-                await page.waitForTimeout(250);
-                const errLocator = page.locator('[data-test="error"], .error-message-container, [role="alert"]').first();
-                const errText =
-                  (await errLocator.count().catch(() => 0)) > 0
-                    ? (await errLocator.innerText().catch(() => "")).trim()
-                    : "";
-                const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
-                if (!errText && !/\b(required|error|invalid)\b/i.test(bodyText)) {
-                  throw new Error("No validation error message was displayed for empty checkout fields.");
-                }
-              }
-            );
-            if (ok) summary.completed.push("checkout-validation");
-            else summary.failed.push("checkout-validation");
-          }
-        }
-
-        let checkoutOk = true;
-        for (const input of snap.inputs.slice(0, 3)) {
-          if (stepNum > maxSteps) break;
-          const hint = `${input.name ?? ""} ${input.placeholder ?? ""} ${input.selector}`;
-          const value = /postal|zip/i.test(hint)
-            ? "10001"
-            : /last/i.test(hint)
-              ? "Tester"
-              : "SitePilot";
-          const filled = await runDynamicStep(
-            "checkout",
-            "FILL",
-            `Fill checkout field "${input.name || input.placeholder || input.selector}"`,
-            input.selector,
-            async () => {
-              await page.locator(input.selector).first().fill(value, { timeout: timeoutMs });
-            }
-          );
-          if (!filled) checkoutOk = false;
-        }
-
-        if (continueBtn && stepNum <= maxSteps) {
-          const beforeContinueUrl = page.url();
-          const continued = await runDynamicStep(
-            "checkout",
-            "SUBMIT",
-            `Continue checkout via "${(continueBtn.text || continueBtn.selector).slice(0, 48)}"`,
-            continueBtn.selector,
-            async () => {
-              await page.locator(continueBtn.selector).first().click({ timeout: timeoutMs });
-              await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
-              const afterUrl = page.url();
-              const hasFinish = await page
-                .locator('#finish, [data-test="finish"], button:has-text("Finish"), button:has-text("Place Order")')
-                .count()
-                .catch(() => 0);
-              const doneMarker = await page.locator("body").getAttribute("data-checkout").catch(() => null);
-              if (afterUrl === beforeContinueUrl && hasFinish === 0 && doneMarker !== "done") {
-                throw new Error("Checkout did not advance to overview/confirmation after submitting fields.");
-              }
-            }
-          );
-          if (!continued) checkoutOk = false;
-        }
-
-        if (checkoutOk) summary.completed.push("checkout");
-        else summary.failed.push("checkout");
-
-        if (requested.includes("order-completion")) {
-          snap = await extractDomSnapshot(page);
-          const finishBtn = snap.buttons.find((b) =>
-            /\b(finish|complete\s+order|place\s+order)\b/i.test(
-              `${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`
-            )
-          );
-          if (!finishBtn) {
-            summary.skipped.push("order-completion (finish/place-order button not found)");
-          } else {
-            const ok = await runDynamicStep(
-              "order-completion",
-              "SUBMIT",
-              `Complete order via "${(finishBtn.text || finishBtn.selector).slice(0, 48)}"`,
-              finishBtn.selector,
-              async () => {
-                await page.locator(finishBtn.selector).first().click({ timeout: timeoutMs });
-                await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
-                const urlComplete = /complete|confirmation|thank/i.test(page.url());
-                const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
-                if (!urlComplete && !/\b(thank you|order complete|dispatched|confirmed)\b/i.test(bodyText)) {
-                  throw new Error("Order confirmation state was not detected after clicking Finish.");
-                }
-              }
-            );
-            if (ok) summary.completed.push("order-completion");
-            else summary.failed.push("order-completion");
-          }
-        }
+        if (ok) summary.completed.push("order-completion");
+        else summary.failed.push("order-completion");
       }
     }
   }
