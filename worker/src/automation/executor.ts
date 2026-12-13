@@ -280,6 +280,7 @@ export async function executePlaywrightRun(params: {
       logWorker("info", "Transitioned run to EXECUTE stage", {
         runId: job.runId,
         stepsCount: stepsToRun.length,
+        plannedFlows: stepsToRun.map((s) => `${s.stepNumber}:${s.actionType}`),
       });
     }
 
@@ -749,9 +750,8 @@ async function executeDynamicInstructionFlows(params: {
     requested.push("product-details");
   }
   if (
-    /\b(add[- ]to[- ]cart|add\s+(?:a|an|one|two|2|first|second|multiple|both)?\s*(?:products?|items?))\b/i.test(
-      text
-    )
+    /\b(add[- ]to[- ]cart|add\s+(?:\w+\s+)?(?:products?|items?|both))\b/i.test(text) ||
+    (/\bproducts?\b/i.test(text) && /\bcarts?\b/i.test(text) && /\b(two|2|remove|checkout)\b/i.test(text))
   ) {
     requested.push("add-to-cart");
   }
@@ -873,6 +873,7 @@ async function executeDynamicInstructionFlows(params: {
     return Number.isFinite(num) ? num : 0;
   };
 
+  const catalogUrl = page.url();
   if (requested.includes("product-details")) {
     snap = await extractDomSnapshot(page);
     const detailLink = snap.links.find((l) =>
@@ -899,7 +900,56 @@ async function executeDynamicInstructionFlows(params: {
       );
       if (ok) {
         summary.completed.push("product-details");
-        await page.goBack({ waitUntil: "domcontentloaded", timeout: 3000 }).catch(() => {});
+        // Explicitly return to products catalog and verify catalog controls are visible before adding products
+        const returned = await runDynamicStep(
+          "return-to-catalog",
+          "NAVIGATE",
+          "Return to products catalog from product details",
+          '[data-test="back-to-products"], #back-to-products',
+          async () => {
+            const backBtn = page
+              .locator(
+                '[data-test="back-to-products"], #back-to-products, button:has-text("Back to products"), a:has-text("Back to products")'
+              )
+              .first();
+            if ((await backBtn.count().catch(() => 0)) > 0) {
+              await backBtn.click({ timeout: timeoutMs });
+            } else {
+              await page.goBack({ waitUntil: "domcontentloaded", timeout: 4000 });
+            }
+            await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+            const afterSnap = await extractDomSnapshot(page);
+            const hasAddButtons = afterSnap.buttons.some((b) =>
+              /add[- ]to[- ]cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
+            );
+            if (!hasAddButtons && !page.url().includes(new URL(catalogUrl).pathname)) {
+              throw new Error(`Did not return to products catalog (${catalogUrl}).`);
+            }
+          }
+        );
+        if (!returned) {
+          summary.failed.push("return-to-catalog");
+          for (const flow of [
+            "add-to-cart",
+            "cart",
+            "remove-from-cart",
+            "checkout-validation",
+            "checkout",
+            "order-overview",
+            "order-completion",
+          ]) {
+            if (requested.includes(flow as (typeof requested)[number])) {
+              summary.skipped.push(`${flow} (blocked: failed returning to products catalog)`);
+            }
+          }
+          logWorker("info", "Workflow flow diagnostics", {
+            requestedFlows: requested,
+            executedFlows: summary.completed,
+            failedFlows: summary.failed,
+            blockedFlows: summary.skipped,
+          });
+          return { passedSteps, failedSteps, summary };
+        }
       } else {
         summary.failed.push("product-details");
       }
@@ -1289,6 +1339,13 @@ async function executeDynamicInstructionFlows(params: {
       }
     }
   }
+
+  logWorker("info", "Workflow flow diagnostics", {
+    requestedFlows: requested,
+    executedFlows: summary.completed,
+    failedFlows: summary.failed,
+    blockedFlows: summary.skipped,
+  });
 
   return { passedSteps, failedSteps, summary };
 }

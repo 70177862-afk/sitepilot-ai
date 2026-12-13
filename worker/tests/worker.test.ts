@@ -603,8 +603,10 @@ describe("Playwright worker service integration", () => {
     );
     assert.ok(stepUpdates.length >= 16);
 
-    // Assert exact workflow ordering: products -> details -> add #1 -> add #2 -> cart -> remove -> checkout -> validation -> fields -> overview -> finish
+    // Assert exact workflow ordering: products -> details -> return -> add #1 -> add #2 -> cart -> remove -> checkout -> validation -> fields -> overview -> finish
     const descriptions = stepUpdates.map((ev) => (ev.type === "step:update" ? ev.description : ""));
+    const detailsIdx = descriptions.findIndex((d) => /Open product details/i.test(d));
+    const returnIdx = descriptions.findIndex((d) => /Return to products catalog/i.test(d));
     const add1Idx = descriptions.findIndex((d) => /Add product #1/i.test(d));
     const add2Idx = descriptions.findIndex((d) => /Add product #2/i.test(d));
     const cartIdx = descriptions.findIndex((d) => /Open shopping cart/i.test(d));
@@ -614,7 +616,10 @@ describe("Playwright worker service integration", () => {
     const overviewIdx = descriptions.findIndex((d) => /checkout overview/i.test(d));
     const finishIdx = descriptions.findIndex((d) => /Complete order/i.test(d));
 
-    assert.ok(add1Idx >= 0 && add2Idx > add1Idx, "Must add two distinct products in order");
+    assert.ok(detailsIdx >= 0, "Must open product details");
+    assert.ok(returnIdx > detailsIdx, "Must explicitly return to catalog after product details");
+    assert.notEqual(cartIdx, detailsIdx + 1, "Product details must NEVER be followed directly by cart");
+    assert.ok(add1Idx > returnIdx && add2Idx > add1Idx, "Must add two distinct products in order after returning to catalog");
     assert.ok(cartIdx > add2Idx, "Cart must NOT be opened before both products are added");
     assert.ok(removeIdx > cartIdx, "Must remove one product after opening cart");
     assert.ok(checkoutIdx > removeIdx, "Must proceed to checkout after removing one product");
