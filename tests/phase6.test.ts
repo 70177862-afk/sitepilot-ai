@@ -163,6 +163,34 @@ describe("Report exporters (Markdown, JSON, PDF)", () => {
     assert.ok(Buffer.isBuffer(pdfBuffer));
     assert.ok(pdfBuffer.length > 500);
     assert.equal(pdfBuffer.subarray(0, 5).toString("ascii"), "%PDF-");
+
+    // Verify clean run (0 issues) with 21 steps still embeds representative step screenshots (including first & last)
+    const manySteps = Array.from({ length: 21 }, (_, idx) => ({
+      ...SAMPLE_RUN.steps[0],
+      id: `step-${idx + 1}`,
+      stepNumber: idx + 1,
+      description: `Step ${idx + 1}`,
+      screenshotPath: `runs/${SAMPLE_RUN.id}/step-${idx + 1}.png`,
+    }));
+    const cleanRun: SerializedTestRun = {
+      ...SAMPLE_RUN,
+      healthScore: 100,
+      issues: [],
+      steps: manySteps,
+    };
+    const requestedPaths: string[] = [];
+    const cleanPdf = await generatePdfReport(cleanRun, async (relPath) => {
+      requestedPaths.push(relPath);
+      return tinyPng;
+    });
+    assert.equal(cleanPdf.subarray(0, 5).toString("ascii"), "%PDF-");
+    assert.ok(requestedPaths.includes(`runs/${SAMPLE_RUN.id}/step-1.png`));
+    assert.ok(requestedPaths.includes(`runs/${SAMPLE_RUN.id}/step-21.png`));
+    assert.ok(cleanPdf.length > pdfBuffer.length);
+
+    // Verify missing screenshots (null artifact) do not crash PDF export
+    const missingShotPdf = await generatePdfReport(cleanRun, async () => null);
+    assert.equal(missingShotPdf.subarray(0, 5).toString("ascii"), "%PDF-");
   });
 });
 

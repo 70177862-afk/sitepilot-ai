@@ -4,19 +4,48 @@ import { formatAIProviderLabel, formatLinkAuditLabel } from "./markdown";
 
 export type ArtifactLoader = (relativePath: string) => Promise<Buffer | null>;
 
+export function selectRepresentativeStepsWithScreenshots(
+  steps: SerializedTestRun["steps"],
+  maxCount = 8
+): SerializedTestRun["steps"] {
+  const candidates = steps.filter((s) => Boolean(s.screenshotPath));
+  if (candidates.length <= maxCount) {
+    return candidates;
+  }
+
+  // Always include first and last captured steps, then evenly sample key milestones in between
+  const picked = new Map<number, SerializedTestRun["steps"][number]>();
+  picked.set(candidates[0].stepNumber, candidates[0]);
+  picked.set(candidates[candidates.length - 1].stepNumber, candidates[candidates.length - 1]);
+
+  const middle = candidates.slice(1, -1);
+  const remainingSlots = maxCount - picked.size;
+  if (remainingSlots > 0 && middle.length > 0) {
+    const step = middle.length / remainingSlots;
+    for (let i = 0; i < remainingSlots; i++) {
+      const idx = Math.min(middle.length - 1, Math.floor(i * step));
+      const item = middle[idx];
+      picked.set(item.stepNumber, item);
+    }
+  }
+
+  return Array.from(picked.values()).sort((a, b) => a.stepNumber - b.stepNumber);
+}
+
 export async function generatePdfReport(
   run: SerializedTestRun,
   loadArtifact?: ArtifactLoader
 ): Promise<Buffer> {
   // Pre-load unique PNG screenshots asynchronously before writing PDFDocument synchronously
   const screenshotBuffers = new Map<string, Buffer>();
+  const selectedSteps = selectRepresentativeStepsWithScreenshots(run.steps, 8);
   if (loadArtifact) {
     const paths = new Set<string>();
     for (const issue of run.issues) {
-      if (issue.evidence.screenshotPath) paths.add(issue.evidence.screenshotPath);
+      if (issue.evidence.screenshotPath && paths.size < 12) paths.add(issue.evidence.screenshotPath);
     }
-    for (const step of run.steps) {
-      if (step.screenshotPath && paths.size < 8) paths.add(step.screenshotPath);
+    for (const step of selectedSteps) {
+      if (step.screenshotPath && paths.size < 12) paths.add(step.screenshotPath);
     }
 
     await Promise.all(
@@ -211,6 +240,50 @@ export async function generatePdfReport(
         doc.fontSize(8.5).fillColor("#b91c1c").text(`Error: ${step.errorDetail}`);
       }
       doc.moveDown(0.25);
+    }
+
+    // Step Evidence Screenshots (deduplicated against issue screenshots)
+    const renderedPaths = new Set<string>(
+      run.issues
+        .map((i) => i.evidence.screenshotPath)
+        .filter((p): p is string => Boolean(p && screenshotBuffers.has(p)))
+    );
+    const stepShotsToRender = selectedSteps.filter(
+      (s) => s.screenshotPath && screenshotBuffers.has(s.screenshotPath) && !renderedPaths.has(s.screenshotPath)
+    );
+
+    ensureSpace(80);
+    doc.moveDown(0.5);
+    doc.fontSize(13).fillColor("#09090b").text(`Step Evidence Screenshots (${stepShotsToRender.length})`);
+    doc.moveDown(0.4);
+
+    if (stepShotsToRender.length === 0) {
+      doc
+        .fontSize(9.5)
+        .fillColor("#52525b")
+        .text("No additional step screenshot artifacts were available for this run.");
+    } else {
+      for (const step of stepShotsToRender) {
+        const buf = step.screenshotPath ? screenshotBuffers.get(step.screenshotPath) : undefined;
+        if (!buf) continue;
+        renderedPaths.add(step.screenshotPath!);
+        ensureSpace(210);
+        doc
+          .fontSize(9.5)
+          .fillColor("#18181b")
+          .text(`Step #${step.stepNumber} [${step.actionType}] ${step.description}`);
+        doc
+          .fontSize(8.5)
+          .fillColor("#52525b")
+          .text(`Captured: ${step.createdAt}${step.url ? `  |  URL: ${step.url}` : ""}`);
+        doc.moveDown(0.25);
+        try {
+          doc.image(buf, { fit: [460, 175] });
+        } catch {
+          // Skip invalid image bytes
+        }
+        doc.moveDown(0.6);
+      }
     }
 
     doc.end();

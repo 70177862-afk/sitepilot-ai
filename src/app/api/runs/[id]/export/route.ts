@@ -81,7 +81,11 @@ export async function GET(
         const pdfBuffer = await generatePdfReport(serialized, async (relPath) => {
           try {
             return await storage.readArtifact(relPath);
-          } catch {
+          } catch (err) {
+            console.warn(
+              `[export] Failed reading artifact ${relPath} (driver=${storage.driver}):`,
+              err instanceof Error ? err.message : String(err)
+            );
             return null;
           }
         });
