@@ -1,5 +1,23 @@
 import type { SerializedTestRun } from "@/lib/run-serializer";
 
+export function formatAIProviderLabel(run: SerializedTestRun): string {
+  const analysisSource = run.aiAnalysis?.source;
+  const planSource = run.aiPlan?.source;
+  const provider = run.aiProvider ?? run.aiAnalysis?.provider ?? run.aiPlan?.provider;
+  const model = run.aiModel ?? run.aiAnalysis?.model ?? run.aiPlan?.model;
+
+  if (analysisSource === "ai") {
+    return `${provider ?? "AI"}${model ? ` (${model})` : ""} — live AI`;
+  }
+  if (analysisSource === "fallback" || planSource === "fallback") {
+    return `deterministic fallback${provider ? ` (${provider} unavailable)` : ""}`;
+  }
+  if (provider) {
+    return `${provider}${model ? ` (${model})` : ""}`;
+  }
+  return "N/A";
+}
+
 export function generateMarkdownReport(run: SerializedTestRun): string {
   const lines: string[] = [];
 
@@ -11,7 +29,7 @@ export function generateMarkdownReport(run: SerializedTestRun): string {
   lines.push(`- **Health Score:** ${run.healthScore !== null ? `${run.healthScore}/100` : "N/A"}`);
   lines.push(`- **Viewport / Depth:** ${run.viewport} / ${run.depth}`);
   lines.push(`- **Duration:** ${run.durationMs !== null ? `${(run.durationMs / 1000).toFixed(2)}s` : "N/A"}`);
-  lines.push(`- **AI Provider:** ${run.aiProvider ?? "N/A"}${run.aiModel ? ` (${run.aiModel})` : ""}`);
+  lines.push(`- **AI Provider:** ${formatAIProviderLabel(run)}`);
   lines.push(`- **Created:** ${run.createdAt}`);
   if (run.completedAt) {
     lines.push(`- **Completed:** ${run.completedAt}`);

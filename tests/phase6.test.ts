@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildAnalyticsFromRecords } from "../src/lib/analytics";
 import { generateJsonReport } from "../src/lib/export/json";
-import { generateMarkdownReport } from "../src/lib/export/markdown";
+import { generateMarkdownReport, formatAIProviderLabel } from "../src/lib/export/markdown";
 import { generatePdfReport } from "../src/lib/export/pdf";
 import type { SerializedTestRun } from "../src/lib/run-serializer";
 import { buildRunsWhereClause, parseRunFilters } from "../src/lib/runs-query";
@@ -114,14 +114,25 @@ describe("Report exporters (Markdown, JSON, PDF)", () => {
     const parsed = JSON.parse(raw) as {
       schemaVersion: string;
       run: { id: string; healthScore: number };
+      aiStatus: { analysisSource: string; planSource: string };
       issues: Array<{ title: string }>;
       steps: Array<{ stepNumber: number }>;
     };
     assert.equal(parsed.schemaVersion, "1.0");
     assert.equal(parsed.run.id, SAMPLE_RUN.id);
     assert.equal(parsed.run.healthScore, 72);
+    assert.equal(parsed.aiStatus.analysisSource, "ai");
     assert.equal(parsed.issues.length, 1);
     assert.equal(parsed.steps.length, 1);
+
+    assert.equal(formatAIProviderLabel(SAMPLE_RUN), "gemini (gemini-2.5-flash) — live AI");
+    const fallbackRun: SerializedTestRun = {
+      ...SAMPLE_RUN,
+      aiPlan: { ...SAMPLE_RUN.aiPlan!, source: "fallback", degradedReason: "Gemini 403" },
+      aiAnalysis: { ...SAMPLE_RUN.aiAnalysis!, source: "fallback", degradedReason: "Gemini 403" },
+    };
+    assert.equal(formatAIProviderLabel(fallbackRun), "deterministic fallback (gemini unavailable)");
+    assert.ok(generateMarkdownReport(fallbackRun).includes("deterministic fallback (gemini unavailable)"));
   });
 
   it("generates a valid PDF binary starting with %PDF-", async () => {

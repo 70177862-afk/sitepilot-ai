@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import type { SerializedTestRun } from "@/lib/run-serializer";
+import { formatAIProviderLabel } from "./markdown";
 
 export type ArtifactLoader = (relativePath: string) => Promise<Buffer | null>;
 
@@ -64,7 +65,7 @@ export async function generatePdfReport(
         `Status: ${run.status}  |  Health Score: ${run.healthScore !== null ? `${run.healthScore}/100` : "N/A"}  |  Viewport: ${run.viewport}  |  Depth: ${run.depth}`
       )
       .text(
-        `Duration: ${run.durationMs !== null ? `${(run.durationMs / 1000).toFixed(2)}s` : "N/A"}  |  AI Provider: ${run.aiProvider ?? "N/A"}${run.aiModel ? ` (${run.aiModel})` : ""}`
+        `Duration: ${run.durationMs !== null ? `${(run.durationMs / 1000).toFixed(2)}s` : "N/A"}  |  AI Provider: ${formatAIProviderLabel(run)}`
       )
       .text(`Generated: ${new Date().toISOString()}`);
 
@@ -92,6 +93,10 @@ export async function generatePdfReport(
       }
       if (run.aiAnalysis?.overallAssessment && run.aiAnalysis.overallAssessment !== run.executiveSummary) {
         doc.fontSize(9.5).fillColor("#3f3f46").text(run.aiAnalysis.overallAssessment, { lineGap: 2 });
+        doc.moveDown(0.4);
+      }
+      if (run.aiAnalysis?.degradedReason) {
+        doc.fontSize(9).fillColor("#52525b").text(`Note: ${run.aiAnalysis.degradedReason}`);
         doc.moveDown(0.4);
       }
     }

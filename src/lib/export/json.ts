@@ -22,6 +22,13 @@ export function generateJsonReport(run: SerializedTestRun): string {
       completedAt: run.completedAt,
     },
     executiveSummary: run.executiveSummary,
+    aiStatus: {
+      provider: run.aiProvider ?? run.aiAnalysis?.provider ?? run.aiPlan?.provider ?? null,
+      model: run.aiModel ?? run.aiAnalysis?.model ?? run.aiPlan?.model ?? null,
+      planSource: run.aiPlan?.source ?? null,
+      analysisSource: run.aiAnalysis?.source ?? null,
+      degradedReason: run.aiAnalysis?.degradedReason ?? run.aiPlan?.degradedReason ?? null,
+    },
     aiPlan: run.aiPlan,
     aiAnalysis: run.aiAnalysis,
     telemetrySummary: run.telemetrySummary,

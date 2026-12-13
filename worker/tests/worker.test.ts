@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import type { WorkerCallbackEvent } from "../src/contracts.js";
 import { getWorkerEnv, type WorkerEnv } from "../src/env.js";
 import { createWorkerApp } from "../src/index.js";
-import { isThirdPartyTelemetryNoise } from "../src/automation/telemetry.js";
+import { isBrowserPolicyWarning, isThirdPartyTelemetryNoise } from "../src/automation/telemetry.js";
 import {
   resolveAndVerifyTargetUrl,
   validateTargetUrl,
@@ -102,8 +102,34 @@ describe("Playwright worker service integration", () => {
             <head><title>Products</title></head>
             <body>
               <h1>Products</h1>
-              <button type="button" data-test="add-to-cart-backpack" onclick="document.getElementById('cart-count').textContent='1'">Add to cart</button>
+              <a href="/inventory-item?id=1" data-test="item-1-title-link">Sauce Labs Backpack</a>
+              <button type="button" data-test="add-to-cart-backpack" onclick="
+                const badge = document.getElementById('cart-count');
+                if (this.dataset.added === 'true') {
+                  this.dataset.added = 'false';
+                  this.textContent = 'Add to cart';
+                  this.setAttribute('data-test', 'add-to-cart-backpack');
+                  badge.textContent = '0';
+                } else {
+                  this.dataset.added = 'true';
+                  this.textContent = 'Remove';
+                  this.setAttribute('data-test', 'remove-backpack');
+                  badge.textContent = '1';
+                }
+              ">Add to cart</button>
               <a class="shopping_cart_link" href="/cart">Cart (<span id="cart-count">0</span>)</a>
+            </body>
+          </html>`);
+        return;
+      }
+
+      if (url === "/inventory-item?id=1") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!doctype html>
+          <html>
+            <head><title>Product Details</title></head>
+            <body>
+              <h1 class="inventory_details_name">Sauce Labs Backpack</h1>
             </body>
           </html>`);
         return;
@@ -129,10 +155,42 @@ describe("Playwright worker service integration", () => {
             <head><title>Checkout</title></head>
             <body>
               <h1>Checkout Information</h1>
+              <div id="err" data-test="error"></div>
               <input id="first-name" name="firstName" type="text" />
               <input id="last-name" name="lastName" type="text" />
               <input id="postal-code" name="postalCode" type="text" />
-              <input id="continue" type="submit" value="Continue" onclick="document.body.dataset.checkout='done'" />
+              <input id="continue" type="submit" value="Continue" onclick="
+                if (!document.getElementById('first-name').value) {
+                  document.getElementById('err').textContent = 'Error: First Name is required';
+                } else {
+                  window.location.href = '/checkout-step-two';
+                }
+              " />
+            </body>
+          </html>`);
+        return;
+      }
+
+      if (url === "/checkout-step-two") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!doctype html>
+          <html>
+            <head><title>Checkout Overview</title></head>
+            <body>
+              <h1>Checkout: Overview</h1>
+              <button type="button" id="finish" onclick="window.location.href='/checkout-complete'">Finish</button>
+            </body>
+          </html>`);
+        return;
+      }
+
+      if (url === "/checkout-complete") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!doctype html>
+          <html>
+            <head><title>Complete</title></head>
+            <body>
+              <h1>Thank you for your order!</h1>
             </body>
           </html>`);
         return;
@@ -474,10 +532,11 @@ describe("Playwright worker service integration", () => {
       body: JSON.stringify({
         runId,
         targetUrl: `http://127.0.0.1:${fixturePort}/store-login`,
-        instructions: "Test login, products, add to cart, cart, and checkout",
+        instructions:
+          "Test login, products, product details, add to cart, remove from cart, cart, checkout validation, checkout fields, and order completion",
         viewport: "DESKTOP",
         depth: "STANDARD",
-        maxSteps: 15,
+        maxSteps: 20,
         callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
         plannedSteps: [
           { stepNumber: 3, actionType: "FILL", description: "Fill username", selector: "#user-name", value: "standard_user" },
@@ -503,12 +562,26 @@ describe("Playwright worker service integration", () => {
       (ev) => ev.runId === runId && ev.type === "run:completed"
     );
     assert.ok(completedEvent && completedEvent.type === "run:completed");
-    assert.match(completedEvent.executiveSummary, /Completed flows: .*products.*add-to-cart.*cart.*checkout/);
+    assert.match(
+      completedEvent.executiveSummary,
+      /Completed flows: .*products.*product-details.*add-to-cart.*remove-from-cart.*cart.*checkout-validation.*checkout.*order-completion/
+    );
 
     const stepUpdates = receivedEvents.filter(
       (ev) => ev.runId === runId && ev.type === "step:update" && ev.status === "PASSED"
     );
-    assert.ok(stepUpdates.length >= 8);
+    assert.ok(stepUpdates.length >= 12);
+  });
+
+  it("distinguishes browser unload permissions-policy warnings from application defects", () => {
+    assert.equal(
+      isBrowserPolicyWarning("Permissions policy violation: unload is not allowed in this document."),
+      true
+    );
+    assert.equal(
+      isBrowserPolicyWarning("Uncaught TypeError: Cannot read properties of undefined"),
+      false
+    );
   });
 
   it("ignores third-party telemetry 401/403 noise while keeping same-origin auth errors", () => {

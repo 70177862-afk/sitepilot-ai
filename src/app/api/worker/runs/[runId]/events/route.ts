@@ -211,6 +211,9 @@ export async function POST(
             `runs/${runId}/step-${event.stepNumber}.png`,
             buffer
           );
+          console.info(
+            `[events] Saved step screenshot run=${runId} step=${event.stepNumber} driver=${storage.driver} path=${screenshotPath}`
+          );
         } catch (err) {
           console.warn("[events] Failed saving step screenshot artifact:", err);
         }
