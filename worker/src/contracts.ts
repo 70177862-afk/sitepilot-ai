@@ -141,6 +141,7 @@ export type WorkerCallbackEvent =
       executiveSummary: string;
       telemetrySummary: TelemetrySummary;
       issues: RawDetectedIssue[];
+      incompleteFlows?: string[];
       durationMs: number;
       timestamp: string;
     }

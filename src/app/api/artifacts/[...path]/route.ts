@@ -40,8 +40,12 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  const storage = getStorageProvider();
   try {
-    const buffer = await getStorageProvider().readArtifact(`runs/${runId}/${fileName}`);
+    const buffer = await storage.readArtifact(`runs/${runId}/${fileName}`);
+    console.info(
+      `[artifacts] Served artifact run=${runId} file=${fileName} driver=${storage.driver} bytes=${buffer.length}`
+    );
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
@@ -50,7 +54,11 @@ export async function GET(
         "X-Content-Type-Options": "nosniff",
       },
     });
-  } catch {
+  } catch (err) {
+    console.error(
+      `[artifacts] Failed retrieving artifact run=${runId} file=${fileName} driver=${storage.driver}:`,
+      err instanceof Error ? err.message : String(err)
+    );
     return NextResponse.json({ error: "Artifact not found" }, { status: 404 });
   }
 }

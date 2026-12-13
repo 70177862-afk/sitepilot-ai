@@ -90,6 +90,7 @@ const workerEventSchema = z.discriminatedUnion("type", [
           .passthrough(),
       })
     ),
+    incompleteFlows: z.array(z.string()).optional(),
     durationMs: z.number().int().min(0),
     timestamp: z.string(),
   }),
@@ -212,11 +213,18 @@ export async function POST(
             buffer
           );
           console.info(
-            `[events] Saved step screenshot run=${runId} step=${event.stepNumber} driver=${storage.driver} path=${screenshotPath}`
+            `[events] Saved step screenshot run=${runId} step=${event.stepNumber} driver=${storage.driver} bytes=${buffer.length} path=${screenshotPath}`
           );
         } catch (err) {
-          console.warn("[events] Failed saving step screenshot artifact:", err);
+          console.error(
+            `[events] Failed saving step screenshot run=${runId} step=${event.stepNumber} driver=${storage.driver}:`,
+            err instanceof Error ? err.message : String(err)
+          );
         }
+      } else if (event.status === "PASSED" || event.status === "FAILED") {
+        console.warn(
+          `[events] No screenshotBase64 received for run=${runId} step=${event.stepNumber} status=${event.status}`
+        );
       }
 
       await prisma.$transaction([
@@ -361,6 +369,14 @@ export async function POST(
         })
       );
 
+      const hasIncompleteFlows = Boolean(
+        event.incompleteFlows && event.incompleteFlows.length > 0
+      );
+      const finalRunStatus = hasIncompleteFlows ? "FAILED" : "COMPLETED";
+      const incompleteMessage = hasIncompleteFlows
+        ? `Incomplete test coverage — requested flow(s) not completed: ${event.incompleteFlows!.join("; ")}`
+        : null;
+
       await prisma.$transaction(async (tx) => {
         await tx.detectedIssue.deleteMany({ where: { runId } });
         if (preparedIssues.length > 0) {
@@ -369,11 +385,12 @@ export async function POST(
         await tx.testRun.update({
           where: { id: runId },
           data: {
-            status: "COMPLETED",
+            status: finalRunStatus,
             currentStage: "REPORT",
             healthScore: event.healthScore,
             executiveSummary: aiAnalysisResult.executiveSummary,
             telemetrySummary: event.telemetrySummary as Prisma.InputJsonValue,
+            errorMessage: incompleteMessage,
             aiProvider: aiAnalysisResult.storedAnalysis.provider,
             aiModel: aiAnalysisResult.storedAnalysis.model,
             aiAnalysis: aiAnalysisResult.storedAnalysis as unknown as Prisma.InputJsonValue,
@@ -383,6 +400,9 @@ export async function POST(
           },
         });
       });
+      console.info(
+        `[events] Persisted final run run=${runId} status=${finalRunStatus} healthScore=${event.healthScore} incompleteFlows=${event.incompleteFlows?.length ?? 0} issues=${preparedIssues.length}`
+      );
       break;
     }
 

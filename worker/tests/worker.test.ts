@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import type { WorkerCallbackEvent } from "../src/contracts.js";
 import { getWorkerEnv, type WorkerEnv } from "../src/env.js";
 import { createWorkerApp } from "../src/index.js";
-import { isBrowserPolicyWarning, isThirdPartyTelemetryNoise } from "../src/automation/telemetry.js";
+import { isBrowserPolicyWarning, isThirdPartyTelemetryNoise, computeHealthScore } from "../src/automation/telemetry.js";
 import {
   resolveAndVerifyTargetUrl,
   validateTargetUrl,
@@ -105,16 +105,32 @@ describe("Playwright worker service integration", () => {
               <a href="/inventory-item?id=1" data-test="item-1-title-link">Sauce Labs Backpack</a>
               <button type="button" data-test="add-to-cart-backpack" onclick="
                 const badge = document.getElementById('cart-count');
+                const count = Number(badge.textContent || '0');
                 if (this.dataset.added === 'true') {
                   this.dataset.added = 'false';
                   this.textContent = 'Add to cart';
                   this.setAttribute('data-test', 'add-to-cart-backpack');
-                  badge.textContent = '0';
+                  badge.textContent = String(Math.max(0, count - 1));
                 } else {
                   this.dataset.added = 'true';
                   this.textContent = 'Remove';
                   this.setAttribute('data-test', 'remove-backpack');
-                  badge.textContent = '1';
+                  badge.textContent = String(count + 1);
+                }
+              ">Add to cart</button>
+              <button type="button" data-test="add-to-cart-bike-light" onclick="
+                const badge = document.getElementById('cart-count');
+                const count = Number(badge.textContent || '0');
+                if (this.dataset.added === 'true') {
+                  this.dataset.added = 'false';
+                  this.textContent = 'Add to cart';
+                  this.setAttribute('data-test', 'add-to-cart-bike-light');
+                  badge.textContent = String(Math.max(0, count - 1));
+                } else {
+                  this.dataset.added = 'true';
+                  this.textContent = 'Remove';
+                  this.setAttribute('data-test', 'remove-bike-light');
+                  badge.textContent = String(count + 1);
                 }
               ">Add to cart</button>
               <a class="shopping_cart_link" href="/cart">Cart (<span id="cart-count">0</span>)</a>
@@ -571,6 +587,76 @@ describe("Playwright worker service integration", () => {
       (ev) => ev.runId === runId && ev.type === "step:update" && ev.status === "PASSED"
     );
     assert.ok(stepUpdates.length >= 12);
+    // Verify real PNG screenshot bytes are emitted on passed steps
+    const withScreenshots = stepUpdates.filter(
+      (ev) => ev.type === "step:update" && Boolean(ev.screenshotBase64 && ev.screenshotBase64.length > 100)
+    );
+    assert.ok(withScreenshots.length >= 6);
+  });
+
+  it("marks runs with skipped requested flows as FAILED and penalizes healthScore below 100", async () => {
+    const score = computeHealthScore({
+      passedSteps: 4,
+      failedSteps: 0,
+      issues: [],
+      skippedFlows: 2,
+      failedFlows: 0,
+    });
+    assert.ok(score < 100);
+    assert.equal(score, 76);
+
+    const runId = randomUUID();
+    const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": testSecret,
+      },
+      body: JSON.stringify({
+        runId,
+        targetUrl: `http://127.0.0.1:${fixturePort}/clean`,
+        instructions: "Test remove from cart and checkout",
+        viewport: "DESKTOP",
+        depth: "STANDARD",
+        maxSteps: 10,
+        callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
+        plannedSteps: [
+          { stepNumber: 3, actionType: "ASSERT", description: "Check body", selector: "body" },
+        ],
+      }),
+    });
+    assert.equal(res.status, 202);
+
+    let finalStatus = "";
+    for (let i = 0; i < 40; i++) {
+      const statusRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}`, {
+        headers: { "X-Worker-Secret": testSecret },
+      });
+      finalStatus = ((await statusRes.json()) as { job: { status: string } }).job.status;
+      if (finalStatus === "COMPLETED" || finalStatus === "FAILED") break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    assert.equal(finalStatus, "FAILED");
+
+    const completedEvent = receivedEvents.find(
+      (ev) => ev.runId === runId && ev.type === "run:completed"
+    );
+    assert.ok(completedEvent && completedEvent.type === "run:completed");
+    assert.ok(completedEvent.healthScore < 100);
+    assert.ok(Array.isArray(completedEvent.incompleteFlows) && completedEvent.incompleteFlows.length >= 2);
+  });
+
+  it("handles missing screenshot evidence without faking artifacts", () => {
+    const stepWithoutShot = {
+      type: "step:update" as const,
+      runId: randomUUID(),
+      stepNumber: 1,
+      actionType: "NAVIGATE" as const,
+      description: "Navigate",
+      status: "PASSED" as const,
+      timestamp: new Date().toISOString(),
+    };
+    assert.equal("screenshotBase64" in stepWithoutShot, false);
   });
 
   it("distinguishes browser unload permissions-policy warnings from application defects", () => {

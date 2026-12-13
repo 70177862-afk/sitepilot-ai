@@ -135,7 +135,7 @@ describe("Storage providers (Local & S3 SigV4)", () => {
     assert.equal(signed.headers["x-amz-date"], "20261212T120000Z");
   });
 
-  it("supports Vercel Blob OIDC configuration via BLOB_STORE_ID without BLOB_READ_WRITE_TOKEN", () => {
+  it("supports Vercel Blob OIDC configuration via BLOB_STORE_ID without BLOB_READ_WRITE_TOKEN", async () => {
     const prevDriver = process.env.STORAGE_DRIVER;
     const prevStoreId = process.env.BLOB_STORE_ID;
     const prevToken = process.env.BLOB_READ_WRITE_TOKEN;
@@ -231,6 +231,14 @@ describe("Storage providers (Local & S3 SigV4)", () => {
       assert.equal(privateStorage.driver, "vercel-blob");
       assert.equal(privateStorage.storeId, "store_9fNcjyrvh45c7Yjb");
       assert.equal(privateStorage.access, "private");
+      await assert.rejects(
+        () =>
+          (privateStorage as unknown as { saveArtifact: (p: string, b: Buffer) => Promise<string> }).saveArtifact(
+            "../invalid.png",
+            Buffer.from("x")
+          ),
+        /Invalid artifact path/
+      );
       delete process.env.PRIVATE_BLOB_STORE_ID;
       delete process.env.BLOB_ACCESS;
 

@@ -196,6 +196,7 @@ export class JobManager {
         executiveSummary: result.executiveSummary,
         telemetrySummary: result.telemetrySummary,
         issues: result.issues,
+        incompleteFlows: result.incompleteFlows,
         durationMs,
         timestamp: new Date().toISOString(),
       });
@@ -214,7 +215,11 @@ export class JobManager {
         });
       }
 
-      job.record.status = "COMPLETED";
+      const hasIncomplete = Boolean(result.incompleteFlows && result.incompleteFlows.length > 0);
+      job.record.status = hasIncomplete ? "FAILED" : "COMPLETED";
+      if (hasIncomplete) {
+        job.record.errorMessage = `Incomplete test coverage: ${result.incompleteFlows!.join("; ")}`;
+      }
       job.record.completedAt = new Date().toISOString();
       job.record.healthScore = result.healthScore;
       job.record.issuesCount = result.issues.length;

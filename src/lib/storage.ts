@@ -63,29 +63,54 @@ export class VercelBlobStorageProvider implements StorageProvider {
 
   public async saveArtifact(relativePath: string, data: Buffer): Promise<string> {
     const key = normalizeRelativeKey(relativePath);
-    await putBlob(key, data, {
-      access: this.access,
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: key.endsWith(".png") ? "image/png" : "application/octet-stream",
-      ...(this.storeId ? { storeId: this.storeId } : {}),
-      ...(this.token ? { token: this.token } : {}),
-    });
-    return key;
+    try {
+      await putBlob(key, data, {
+        access: this.access,
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        contentType: key.endsWith(".png") ? "image/png" : "application/octet-stream",
+        ...(this.storeId ? { storeId: this.storeId } : {}),
+        ...(this.token ? { token: this.token } : {}),
+      });
+      console.info(
+        `[storage:blob] Uploaded artifact key=${key} bytes=${data.length} access=${this.access} storeId=${this.storeId ?? "env"} auth=${this.token ? "token" : "oidc"}`
+      );
+      return key;
+    } catch (err) {
+      console.error(
+        `[storage:blob] Upload failed key=${key} bytes=${data.length} access=${this.access} storeId=${this.storeId ?? "env"} auth=${this.token ? "token" : "oidc"}:`,
+        err instanceof Error ? err.message : String(err)
+      );
+      throw err;
+    }
   }
 
   public async readArtifact(relativePath: string): Promise<Buffer> {
     const key = normalizeRelativeKey(relativePath);
-    const result = await getBlob(key, {
-      access: this.access,
-      ...(this.storeId ? { storeId: this.storeId } : {}),
-      ...(this.token ? { token: this.token } : {}),
-    });
-    if (!result || result.statusCode !== 200 || !result.stream) {
-      throw new Error(`Artifact not found in Vercel Blob: ${key}`);
+    try {
+      const result = await getBlob(key, {
+        access: this.access,
+        ...(this.storeId ? { storeId: this.storeId } : {}),
+        ...(this.token ? { token: this.token } : {}),
+      });
+      if (!result || result.statusCode !== 200 || !result.stream) {
+        throw new Error(
+          `Artifact not found in Vercel Blob: ${key} (status=${result?.statusCode ?? "null"})`
+        );
+      }
+      const arrayBuf = await new Response(result.stream).arrayBuffer();
+      const buffer = Buffer.from(arrayBuf);
+      console.info(
+        `[storage:blob] Read artifact key=${key} bytes=${buffer.length} access=${this.access} storeId=${this.storeId ?? "env"}`
+      );
+      return buffer;
+    } catch (err) {
+      console.error(
+        `[storage:blob] Read failed key=${key} access=${this.access} storeId=${this.storeId ?? "env"}:`,
+        err instanceof Error ? err.message : String(err)
+      );
+      throw err;
     }
-    const arrayBuf = await new Response(result.stream).arrayBuffer();
-    return Buffer.from(arrayBuf);
   }
 }
 

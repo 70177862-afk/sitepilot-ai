@@ -39,16 +39,31 @@ export interface ExecutionOutput {
   domSnapshot?: DomSnapshot;
   passedSteps: number;
   failedSteps: number;
+  incompleteFlows?: string[];
 }
 
 const DESTRUCTIVE_TEXT_PATTERN =
   /\b(delete|remove|destroy|drop|logout|log out|sign out|purchase|buy now|pay now|checkout|unsubscribe|deactivate)\b/i;
 
-async function captureScreenshotBase64(page: Page): Promise<string | undefined> {
+async function captureScreenshotBase64(
+  page: Page,
+  runId?: string,
+  stepNumber?: number
+): Promise<string | undefined> {
   try {
-    const buffer = await page.screenshot({ type: "png", fullPage: false, timeout: 5000 });
+    const buffer = await page.screenshot({ type: "png", fullPage: false, timeout: 8000 });
+    logWorker("info", "Captured step screenshot", {
+      runId,
+      stepNumber,
+      bytes: buffer.length,
+    });
     return buffer.toString("base64");
-  } catch {
+  } catch (err) {
+    logWorker("warn", "Failed capturing step screenshot", {
+      runId,
+      stepNumber,
+      error: err instanceof Error ? err.message : String(err),
+    });
     return undefined;
   }
 }
@@ -157,7 +172,7 @@ export async function executePlaywrightRun(params: {
 
       const loadTimeMs = Date.now() - navStart;
       collector.setLoadTime(loadTimeMs);
-      baselineScreenshot = await captureScreenshotBase64(page);
+      baselineScreenshot = await captureScreenshotBase64(page, job.runId, 1);
 
       const status = response?.status();
       if (status && status >= 400) {
@@ -183,7 +198,7 @@ export async function executePlaywrightRun(params: {
     } catch (err) {
       throwIfAborted(signal);
       const errorDetail = err instanceof Error ? err.message : String(err);
-      const screenshot = await captureScreenshotBase64(page);
+      const screenshot = await captureScreenshotBase64(page, job.runId, 1);
       failedSteps += 1;
       await emitStep(1, "NAVIGATE", `Navigate to ${urlCheck.url}`, "FAILED", {
         url: urlCheck.url,
@@ -317,7 +332,7 @@ export async function executePlaywrightRun(params: {
             timeoutMs: env.ACTION_TIMEOUT_MS,
             allowLocalhost: env.ALLOW_LOCALHOST_TARGETS,
           });
-          const screenshot = await captureScreenshotBase64(page);
+          const screenshot = await captureScreenshotBase64(page, job.runId, 1);
           if (screenshot) {
             collector.attachScreenshotToStepSignals(stepNum, screenshot);
           }
@@ -332,7 +347,7 @@ export async function executePlaywrightRun(params: {
       } catch (err) {
         throwIfAborted(signal);
         const errorDetail = err instanceof Error ? err.message : String(err);
-        const failureScreenshot = (await captureScreenshotBase64(page)) ?? baselineScreenshot;
+        const failureScreenshot = (await captureScreenshotBase64(page, job.runId, stepNum)) ?? baselineScreenshot;
         collector.recordStepFailure({
           category:
             action.actionType === "FILL" || action.actionType === "SUBMIT"
@@ -387,7 +402,14 @@ export async function executePlaywrightRun(params: {
 
     const issues = collector.toDetectedIssues(baselineScreenshot);
     const telemetrySummary = collector.getSummary();
-    const healthScore = computeHealthScore({ passedSteps, failedSteps, issues });
+    const incompleteFlows = [...flowReport.summary.failed, ...flowReport.summary.skipped];
+    const healthScore = computeHealthScore({
+      passedSteps,
+      failedSteps,
+      issues,
+      skippedFlows: flowReport.summary.skipped.length,
+      failedFlows: flowReport.summary.failed.length,
+    });
     const executiveSummary = buildExecutiveSummary({
       targetUrl: urlCheck.url,
       passedSteps,
@@ -402,6 +424,7 @@ export async function executePlaywrightRun(params: {
       passedSteps,
       failedSteps,
       issuesCount: issues.length,
+      incompleteFlowsCount: incompleteFlows.length,
       healthScore,
     });
 
@@ -413,6 +436,7 @@ export async function executePlaywrightRun(params: {
       domSnapshot,
       passedSteps,
       failedSteps,
+      incompleteFlows,
     };
   } finally {
     signal.removeEventListener("abort", onAbort);
@@ -767,7 +791,7 @@ async function executeDynamicInstructionFlows(params: {
 
     try {
       await fn();
-      const shot = await captureScreenshotBase64(page);
+      const shot = await captureScreenshotBase64(page, undefined, currentStep);
       if (shot) collector.attachScreenshotToStepSignals(currentStep, shot);
       passedSteps += 1;
       await emitStep(currentStep, actionType, description, "PASSED", {
@@ -780,7 +804,7 @@ async function executeDynamicInstructionFlows(params: {
     } catch (err) {
       throwIfAborted(signal);
       const errorDetail = err instanceof Error ? err.message : String(err);
-      const failureShot = (await captureScreenshotBase64(page)) ?? baselineScreenshot;
+      const failureShot = (await captureScreenshotBase64(page, undefined, currentStep)) ?? baselineScreenshot;
       collector.recordStepFailure({
         category: actionType === "FILL" || actionType === "SUBMIT" ? "FORM_ERROR" : "INTERACTION_FAILURE",
         pageUrl: page.url(),
@@ -873,13 +897,21 @@ async function executeDynamicInstructionFlows(params: {
   }
 
   if (requested.includes("add-to-cart")) {
-    snap = await extractDomSnapshot(page);
-    const addBtn = snap.buttons.find((b) =>
-      /add[- ]to[- ]cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
-    );
-    if (!addBtn) {
-      summary.skipped.push("add-to-cart (button not found on current page)");
-    } else {
+    const wantsMultiple = /\b(two|2|multiple|both)\b/i.test(text) || requested.includes("remove-from-cart");
+    const targetAdds = wantsMultiple ? 2 : 1;
+    let addedCount = 0;
+
+    for (let i = 0; i < targetAdds; i++) {
+      snap = await extractDomSnapshot(page);
+      const addBtn = snap.buttons.find((b) =>
+        /add[- ]to[- ]cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
+      );
+      if (!addBtn) {
+        if (addedCount === 0) {
+          summary.skipped.push("add-to-cart (button not found on current page)");
+        }
+        break;
+      }
       const beforeBadge = await readCartBadgeCount();
       const beforeRemoveCount = await page
         .locator('button:has-text("Remove"), [data-test^="remove-"]')
@@ -889,11 +921,11 @@ async function executeDynamicInstructionFlows(params: {
       const ok = await runDynamicStep(
         "add-to-cart",
         "CLICK",
-        `Click Add to Cart button "${(addBtn.text || addBtn.selector).slice(0, 48)}"`,
+        `Click Add to Cart button #${i + 1} "${(addBtn.text || addBtn.selector).slice(0, 40)}"`,
         addBtn.selector,
         async () => {
           await page.locator(addBtn.selector).first().click({ timeout: timeoutMs });
-          await page.waitForTimeout(300);
+          await page.waitForTimeout(250);
           const afterBadge = await readCartBadgeCount();
           const afterRemoveCount = await page
             .locator('button:has-text("Remove"), [data-test^="remove-"]')
@@ -904,8 +936,15 @@ async function executeDynamicInstructionFlows(params: {
           }
         }
       );
-      if (ok) summary.completed.push("add-to-cart");
-      else summary.failed.push("add-to-cart");
+      if (ok) addedCount += 1;
+      else {
+        summary.failed.push("add-to-cart");
+        break;
+      }
+    }
+
+    if (addedCount > 0 && !summary.failed.includes("add-to-cart")) {
+      summary.completed.push("add-to-cart");
     }
   }
 

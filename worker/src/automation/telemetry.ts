@@ -308,9 +308,11 @@ export function computeHealthScore(params: {
   passedSteps: number;
   failedSteps: number;
   issues: RawDetectedIssue[];
+  skippedFlows?: number;
+  failedFlows?: number;
 }): number {
-  const { passedSteps, failedSteps, issues } = params;
-  if (issues.length === 0 && failedSteps === 0) {
+  const { passedSteps, failedSteps, issues, skippedFlows = 0, failedFlows = 0 } = params;
+  if (issues.length === 0 && failedSteps === 0 && skippedFlows === 0 && failedFlows === 0) {
     return 100;
   }
 
@@ -336,6 +338,10 @@ export function computeHealthScore(params: {
   if (total > 0 && failedSteps > 0) {
     penalty += Math.round((failedSteps / total) * 20);
   }
+
+  // Penalize incomplete coverage so skipped or failed requested flows can never score 100
+  penalty += skippedFlows * 12;
+  penalty += failedFlows * 15;
 
   return Math.max(0, Math.min(100, 100 - penalty));
 }
