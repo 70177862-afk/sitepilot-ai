@@ -14,7 +14,7 @@ const createRunSchema = z.object({
   instructions: z.string().max(4000).optional(),
   viewport: z.enum(["DESKTOP", "MOBILE"]).default("DESKTOP"),
   depth: z.enum(["SMOKE", "STANDARD"]).default("STANDARD"),
-  maxSteps: z.number().int().min(1).max(20).default(12),
+  maxSteps: z.number().int().min(1).max(40).default(25),
 });
 
 export async function GET(request: Request) {

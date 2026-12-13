@@ -35,7 +35,7 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
           instructions: instructions.trim() || undefined,
           viewport,
           depth,
-          maxSteps: depth === "SMOKE" ? 6 : 12,
+          maxSteps: depth === "SMOKE" ? 6 : 25,
         }),
       });
 

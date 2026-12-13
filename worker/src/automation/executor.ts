@@ -787,7 +787,7 @@ async function executeDynamicInstructionFlows(params: {
     fn: () => Promise<void>
   ): Promise<boolean> => {
     if (stepNum > maxSteps) {
-      summary.skipped.push(`${flowName} (step budget reached)`);
+      summary.skipped.push(`${flowName} (step budget reached: ${maxSteps} max)`);
       return false;
     }
     throwIfAborted(signal);
@@ -1232,7 +1232,11 @@ async function executeDynamicInstructionFlows(params: {
 
     let checkoutOk = true;
     for (const input of snap.inputs.slice(0, 3)) {
-      if (stepNum > maxSteps) break;
+      if (stepNum > maxSteps) {
+        summary.skipped.push(`checkout (step budget reached: ${maxSteps} max)`);
+        checkoutOk = false;
+        break;
+      }
       const hint = `${input.name ?? ""} ${input.placeholder ?? ""} ${input.selector}`;
       const value = /postal|zip/i.test(hint)
         ? "10001"
@@ -1251,30 +1255,35 @@ async function executeDynamicInstructionFlows(params: {
       if (!filled) checkoutOk = false;
     }
 
-    if (continueBtn && stepNum <= maxSteps) {
-      const beforeContinueUrl = page.url();
-      const continued = await runDynamicStep(
-        "checkout",
-        "SUBMIT",
-        `Continue to checkout overview via "${(continueBtn.text || continueBtn.selector).slice(0, 48)}"`,
-        continueBtn.selector,
-        async () => {
-          await page.locator(continueBtn.selector).first().click({ timeout: timeoutMs });
-          await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
-          const afterUrl = page.url();
-          const hasFinish = await page
-            .locator('#finish, [data-test="finish"], button:has-text("Finish"), button:has-text("Place Order")')
-            .count()
-            .catch(() => 0);
-          const doneMarker = await page.locator("body").getAttribute("data-checkout").catch(() => null);
-          if (afterUrl === beforeContinueUrl && hasFinish === 0 && doneMarker !== "done") {
-            throw new Error(
-              "Checkout did not advance to overview/confirmation after submitting fields."
-            );
+    if (continueBtn && checkoutOk) {
+      if (stepNum > maxSteps) {
+        summary.skipped.push(`checkout (step budget reached: ${maxSteps} max)`);
+        checkoutOk = false;
+      } else {
+        const beforeContinueUrl = page.url();
+        const continued = await runDynamicStep(
+          "checkout",
+          "SUBMIT",
+          `Continue to checkout overview via "${(continueBtn.text || continueBtn.selector).slice(0, 48)}"`,
+          continueBtn.selector,
+          async () => {
+            await page.locator(continueBtn.selector).first().click({ timeout: timeoutMs });
+            await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+            const afterUrl = page.url();
+            const hasFinish = await page
+              .locator('#finish, [data-test="finish"], button:has-text("Finish"), button:has-text("Place Order")')
+              .count()
+              .catch(() => 0);
+            const doneMarker = await page.locator("body").getAttribute("data-checkout").catch(() => null);
+            if (afterUrl === beforeContinueUrl && hasFinish === 0 && doneMarker !== "done") {
+              throw new Error(
+                "Checkout did not advance to overview/confirmation after submitting fields."
+              );
+            }
           }
-        }
-      );
-      if (!continued) checkoutOk = false;
+        );
+        if (!continued) checkoutOk = false;
+      }
     }
 
     if (checkoutOk) {

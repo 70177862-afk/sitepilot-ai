@@ -567,7 +567,7 @@ describe("Playwright worker service integration", () => {
           "Test login, products, product details, add two products to cart, open cart, remove one product, checkout validation, checkout fields, order overview totals, and order completion",
         viewport: "DESKTOP",
         depth: "STANDARD",
-        maxSteps: 20,
+        maxSteps: 25,
         callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
         plannedSteps: [
           { stepNumber: 3, actionType: "FILL", description: "Fill username", selector: "#user-name", value: "standard_user" },
@@ -601,7 +601,7 @@ describe("Playwright worker service integration", () => {
     const stepUpdates = receivedEvents.filter(
       (ev) => ev.runId === runId && ev.type === "step:update" && ev.status === "PASSED"
     );
-    assert.ok(stepUpdates.length >= 16);
+    assert.ok(stepUpdates.length >= 20);
 
     // Assert exact workflow ordering: products -> details -> return -> add #1 -> add #2 -> cart -> remove -> checkout -> validation -> fields -> overview -> finish
     const descriptions = stepUpdates.map((ev) => (ev.type === "step:update" ? ev.description : ""));
@@ -684,6 +684,54 @@ describe("Playwright worker service integration", () => {
     assert.ok(completedEvent && completedEvent.type === "run:completed");
     assert.ok(completedEvent.healthScore < 100);
     assert.ok(Array.isArray(completedEvent.incompleteFlows) && completedEvent.incompleteFlows.length >= 2);
+  });
+
+  it("reports exhausted step budget accurately as FAILED instead of silently truncating", async () => {
+    const runId = randomUUID();
+    const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": testSecret,
+      },
+      body: JSON.stringify({
+        runId,
+        targetUrl: `http://127.0.0.1:${fixturePort}/store-login`,
+        instructions:
+          "Test login, products, product details, add two products to cart, open cart, remove one product, checkout validation, checkout fields, order overview totals, and order completion",
+        viewport: "DESKTOP",
+        depth: "STANDARD",
+        maxSteps: 12,
+        callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
+        plannedSteps: [
+          { stepNumber: 3, actionType: "FILL", description: "Fill username", selector: "#user-name", value: "standard_user" },
+          { stepNumber: 4, actionType: "FILL", description: "Fill password", selector: "#password", value: "secret_sauce" },
+          { stepNumber: 5, actionType: "SUBMIT", description: "Submit login", selector: "#login-button" },
+        ],
+      }),
+    });
+    assert.equal(res.status, 202);
+
+    let finalStatus = "";
+    for (let i = 0; i < 60; i++) {
+      const statusRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}`, {
+        headers: { "X-Worker-Secret": testSecret },
+      });
+      finalStatus = ((await statusRes.json()) as { job: { status: string } }).job.status;
+      if (finalStatus === "COMPLETED" || finalStatus === "FAILED") break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    assert.equal(finalStatus, "FAILED");
+
+    const completedEvent = receivedEvents.find(
+      (ev) => ev.runId === runId && ev.type === "run:completed"
+    );
+    assert.ok(completedEvent && completedEvent.type === "run:completed");
+    assert.ok(completedEvent.healthScore < 100);
+    assert.ok(
+      completedEvent.incompleteFlows?.some((f) => /step budget reached: 12 max/i.test(f)),
+      `Expected step budget exhaustion message, got: ${JSON.stringify(completedEvent.incompleteFlows)}`
+    );
   });
 
   it("handles missing screenshot evidence without faking artifacts", () => {
