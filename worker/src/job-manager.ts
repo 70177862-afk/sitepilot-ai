@@ -176,9 +176,7 @@ export class JobManager {
         env: this.env,
         browserManager: this.browserManager,
         signal: job.abortController.signal,
-        emit: async (ev) => {
-          await emit(ev);
-        },
+        emit,
       });
 
       if (job.abortController.signal.aborted) {
@@ -311,12 +309,13 @@ export class JobManager {
           return false;
         }
       } catch (err) {
+        logWorker(attempt === maxAttempts ? "error" : "warn", "Worker callback request error", {
+          runId: event.runId,
+          eventType: event.type,
+          attempt,
+          error: err instanceof Error ? err.message : String(err),
+        });
         if (attempt === maxAttempts) {
-          logWorker("error", "Failed delivering worker callback after retries", {
-            runId: event.runId,
-            eventType: event.type,
-            error: err instanceof Error ? err.message : String(err),
-          });
           return false;
         }
       }

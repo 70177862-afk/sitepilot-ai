@@ -105,6 +105,10 @@ export async function POST(request: Request) {
   const callbackUrl = `${appBaseUrl}/api/worker/runs/${run.id}/events`;
   const planCallbackUrl = `${appBaseUrl}/api/worker/runs/${run.id}/plan`;
 
+  console.info(
+    `[runs] Dispatching run=${run.id} target=${run.targetUrl} appBaseUrl=${appBaseUrl}`
+  );
+
   try {
     const dispatch = await dispatchWorkerJob({
       runId: run.id,
@@ -124,9 +128,14 @@ export async function POST(request: Request) {
       },
     });
 
+    console.info(
+      `[runs] Enqueued run=${run.id} workerJobId=${dispatch.job?.workerJobId ?? "unknown"}`
+    );
+
     return NextResponse.json({ run: updatedRun }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to dispatch job to worker.";
+    console.error(`[runs] Dispatch failed for run=${run.id}: ${message}`);
     await prisma.testRun.update({
       where: { id: run.id },
       data: {

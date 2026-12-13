@@ -27,10 +27,12 @@ export async function generateValidatedPlanForRun(params: {
   plannedSteps: PlannedAction[];
   storedPlan: StoredAIPlan;
 }> {
+  const startMs = Date.now();
   const provider = getAIProvider();
   const { userId, targetUrl, instructions, viewport, depth, maxSteps, domSnapshot } = params;
 
   if (!provider.isConfigured()) {
+    console.info(`[ai:plan] Provider ${provider.name} not configured; using deterministic fallback`);
     const fallback = buildFallbackTestPlan({ domSnapshot, depth, maxSteps, instructions });
     return {
       plannedSteps: fallback.steps,
@@ -48,6 +50,9 @@ export async function generateValidatedPlanForRun(params: {
 
   const quota = await checkUserAIQuota(userId);
   if (!quota.allowed) {
+    console.warn(
+      `[ai:plan] Daily AI quota reached (${quota.usedLast24h}/${quota.limit}) for user=${userId}; using deterministic fallback`
+    );
     const fallback = buildFallbackTestPlan({ domSnapshot, depth, maxSteps, instructions });
     return {
       plannedSteps: fallback.steps,
@@ -64,6 +69,9 @@ export async function generateValidatedPlanForRun(params: {
   }
 
   try {
+    console.info(
+      `[ai:plan] Generating plan via ${provider.name} (${provider.model}) for ${targetUrl} (links=${domSnapshot.links.length}, buttons=${domSnapshot.buttons.length}, inputs=${domSnapshot.inputs.length})`
+    );
     const rawPlan = await provider.generateTestPlan({
       targetUrl,
       instructions,
@@ -82,6 +90,10 @@ export async function generateValidatedPlanForRun(params: {
       depth,
     });
 
+    console.info(
+      `[ai:plan] Completed in ${Date.now() - startMs}ms (source=${validated.valid ? "ai" : "fallback"}, steps=${validated.steps.length})`
+    );
+
     return {
       plannedSteps: validated.steps,
       storedPlan: {
@@ -97,6 +109,8 @@ export async function generateValidatedPlanForRun(params: {
       },
     };
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[ai:plan] Failed after ${Date.now() - startMs}ms; falling back to deterministic plan: ${message}`);
     const fallback = buildFallbackTestPlan({ domSnapshot, depth, maxSteps, instructions });
     return {
       plannedSteps: fallback.steps,

@@ -161,21 +161,70 @@ export class GeminiAIProvider implements AIProvider {
     return new GoogleGenAI({ apiKey: this.apiKey.trim() });
   }
 
-  private async withRetries<T>(operation: () => Promise<T>): Promise<T> {
-    const deadline = Date.now() + 40000;
+  private async runWithTimeout<T>(
+    label: string,
+    attemptTimeoutMs: number,
+    operation: (signal: AbortSignal) => Promise<T>
+  ): Promise<T> {
+    const controller = new AbortController();
+    const timeoutError = new Error(`Gemini ${label} timed out after ${attemptTimeoutMs}ms.`);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const timeoutPromise = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        controller.abort(timeoutError);
+        reject(timeoutError);
+      }, attemptTimeoutMs);
+    });
+
+    try {
+      return await Promise.race([operation(controller.signal), timeoutPromise]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  private async withRetries<T>(
+    label: string,
+    operation: (signal: AbortSignal) => Promise<T>,
+    options?: { totalBudgetMs?: number; attemptTimeoutMs?: number }
+  ): Promise<T> {
+    const totalBudgetMs = options?.totalBudgetMs ?? 40000;
+    const baseAttemptTimeoutMs = options?.attemptTimeoutMs ?? this.timeoutMs;
+    const deadline = Date.now() + totalBudgetMs;
     let lastError: unknown;
+
     for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
-      if (Date.now() >= deadline) {
-        throw lastError ?? new Error("Gemini request exceeded overall time budget.");
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 500) {
+        throw lastError ?? new Error(`Gemini ${label} exceeded ${totalBudgetMs}ms time budget.`);
       }
+
+      const attemptTimeoutMs = Math.max(1000, Math.min(baseAttemptTimeoutMs, remainingMs));
+      const attemptStart = Date.now();
+
       try {
-        return await operation();
+        const result = await this.runWithTimeout(label, attemptTimeoutMs, operation);
+        console.info(
+          `[ai:gemini] ${label} succeeded on attempt ${attempt + 1} in ${Date.now() - attemptStart}ms (model=${this.model})`
+        );
+        return result;
       } catch (err) {
         lastError = err;
-        if (attempt === this.maxRetries || !isRetryableError(err) || Date.now() >= deadline) {
+        const durationMs = Date.now() - attemptStart;
+        const message = err instanceof Error ? err.message : String(err);
+        const retryable = isRetryableError(err);
+        const willRetry =
+          attempt < this.maxRetries && retryable && deadline - Date.now() > 1000;
+
+        console.warn(
+          `[ai:gemini] ${label} failed on attempt ${attempt + 1} in ${durationMs}ms (retryable=${retryable}, willRetry=${willRetry}): ${message}`
+        );
+
+        if (!willRetry) {
           throw err;
         }
-        const delayMs = Math.min(1500, 400 * Math.pow(2, attempt));
+        const delayMs = Math.min(1200, 350 * Math.pow(2, attempt));
         await new Promise((resolve) => setTimeout(resolve, delayMs));
       }
     }
@@ -205,26 +254,36 @@ export class GeminiAIProvider implements AIProvider {
       "- Every CLICK, FILL, or SUBMIT action must include a valid selector.",
     ].join("\n");
 
-    const rawText = await this.withRetries(async () => {
-      const response = await client.models.generateContent({
-        model: this.model,
-        contents: prompt,
-        config: {
-          systemInstruction:
-            "You are SitePilot AI, an expert QA automation planner. Generate concise, deterministic Playwright action steps strictly grounded in the provided DOM snapshot.",
-          temperature: 0.15,
-          maxOutputTokens: 1600,
-          responseMimeType: "application/json",
-          responseSchema: TEST_PLAN_RESPONSE_SCHEMA,
-          abortSignal: AbortSignal.timeout(this.timeoutMs),
-        },
-      });
+    const planAttemptTimeoutMs = Math.min(12000, this.timeoutMs);
+    const planBudgetMs = Math.min(20000, Math.max(planAttemptTimeoutMs, this.timeoutMs));
 
-      if (!response.text) {
-        throw new Error("Gemini returned an empty test plan response.");
-      }
-      return response.text;
-    });
+    const rawText = await this.withRetries(
+      "generateTestPlan",
+      async (signal) => {
+        const response = await client.models.generateContent({
+          model: this.model,
+          contents: prompt,
+          config: {
+            systemInstruction:
+              "You are SitePilot AI, an expert QA automation planner. Generate concise, deterministic Playwright action steps strictly grounded in the provided DOM snapshot.",
+            temperature: 0.15,
+            maxOutputTokens: 1600,
+            responseMimeType: "application/json",
+            responseSchema: TEST_PLAN_RESPONSE_SCHEMA,
+            ...(this.model.startsWith("gemini-2.5")
+              ? { thinkingConfig: { thinkingBudget: 0 } }
+              : {}),
+            abortSignal: signal,
+          },
+        });
+
+        if (!response.text) {
+          throw new Error("Gemini returned an empty test plan response.");
+        }
+        return response.text;
+      },
+      { totalBudgetMs: planBudgetMs, attemptTimeoutMs: planAttemptTimeoutMs }
+    );
 
     const parsedJson = JSON.parse(rawText) as unknown;
     return testPlanSchema.parse(parsedJson);
@@ -274,7 +333,7 @@ export class GeminiAIProvider implements AIProvider {
       });
     }
 
-    const rawText = await this.withRetries(async () => {
+    const rawText = await this.withRetries("analyzeWebsiteRun", async (signal) => {
       const response = await client.models.generateContent({
         model: this.model,
         contents: [{ role: "user", parts }],
@@ -285,7 +344,10 @@ export class GeminiAIProvider implements AIProvider {
           maxOutputTokens: 3000,
           responseMimeType: "application/json",
           responseSchema: WEBSITE_ANALYSIS_RESPONSE_SCHEMA,
-          abortSignal: AbortSignal.timeout(this.timeoutMs),
+          ...(this.model.startsWith("gemini-2.5")
+            ? { thinkingConfig: { thinkingBudget: 0 } }
+            : {}),
+          abortSignal: signal,
         },
       });
 
@@ -310,7 +372,7 @@ export class GeminiAIProvider implements AIProvider {
       "Explain the root cause and suggest a concrete fix strictly based on this evidence.",
     ].join("\n");
 
-    const rawText = await this.withRetries(async () => {
+    const rawText = await this.withRetries("analyzeFailure", async (signal) => {
       const response = await client.models.generateContent({
         model: this.model,
         contents: prompt,
@@ -321,7 +383,10 @@ export class GeminiAIProvider implements AIProvider {
           maxOutputTokens: 1000,
           responseMimeType: "application/json",
           responseSchema: BUG_ANALYSIS_RESPONSE_SCHEMA,
-          abortSignal: AbortSignal.timeout(this.timeoutMs),
+          ...(this.model.startsWith("gemini-2.5")
+            ? { thinkingConfig: { thinkingBudget: 0 } }
+            : {}),
+          abortSignal: signal,
         },
       });
 
@@ -351,14 +416,14 @@ export class GeminiAIProvider implements AIProvider {
       "Write a concise 2-3 sentence executive summary strictly reflecting these facts.",
     ].join("\n");
 
-    return this.withRetries(async () => {
+    return this.withRetries("generateExecutiveSummary", async (signal) => {
       const response = await client.models.generateContent({
         model: this.model,
         contents: prompt,
         config: {
           temperature: 0.2,
           maxOutputTokens: 300,
-          abortSignal: AbortSignal.timeout(this.timeoutMs),
+          abortSignal: signal,
         },
       });
 

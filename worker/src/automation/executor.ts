@@ -70,7 +70,7 @@ export async function executePlaywrightRun(params: {
   env: WorkerEnv;
   browserManager: BrowserManager;
   signal: AbortSignal;
-  emit: (event: WorkerCallbackEvent) => Promise<void>;
+  emit: (event: WorkerCallbackEvent) => Promise<boolean>;
 }): Promise<ExecutionOutput> {
   const { job, env, browserManager, signal, emit } = params;
   const collector = new TelemetryCollector();
@@ -224,14 +224,21 @@ export async function executePlaywrightRun(params: {
     let stepsToRun: PlannedAction[];
     if (job.plannedSteps && job.plannedSteps.length > 0) {
       stepsToRun = job.plannedSteps.slice(0, job.maxSteps);
+      logWorker("info", "Using pre-supplied plannedSteps", {
+        runId: job.runId,
+        stepsCount: stepsToRun.length,
+      });
     } else if (job.planCallbackUrl) {
-      await emit({
+      const planStageDelivered = await emit({
         type: "run:stage",
         runId: job.runId,
         stage: "PLAN",
         domSnapshot,
         timestamp: new Date().toISOString(),
       });
+      if (!planStageDelivered) {
+        logWorker("warn", "Failed delivering PLAN stage callback", { runId: job.runId });
+      }
       stepsToRun = await requestPlannedSteps({
         planCallbackUrl: job.planCallbackUrl,
         sharedSecret: env.WORKER_SHARED_SECRET,
@@ -245,12 +252,20 @@ export async function executePlaywrightRun(params: {
       stepsToRun = buildDeterministicSteps(domSnapshot, job.depth, job.maxSteps);
     }
 
-    await emit({
+    const executeStageDelivered = await emit({
       type: "run:stage",
       runId: job.runId,
       stage: "EXECUTE",
       timestamp: new Date().toISOString(),
     });
+    if (!executeStageDelivered) {
+      logWorker("warn", "Failed delivering EXECUTE stage callback", { runId: job.runId });
+    } else {
+      logWorker("info", "Transitioned run to EXECUTE stage", {
+        runId: job.runId,
+        stepsCount: stepsToRun.length,
+      });
+    }
 
     let stepNum = 3;
     for (const action of stepsToRun) {
@@ -514,6 +529,15 @@ async function requestPlannedSteps(params: {
   signal: AbortSignal;
 }): Promise<PlannedAction[]> {
   const { planCallbackUrl, sharedSecret, domSnapshot, depth, maxSteps, runId, signal } = params;
+  const startMs = Date.now();
+  logWorker("info", "Requesting AI test plan", {
+    runId,
+    planCallbackUrl,
+    linksCount: domSnapshot.links.length,
+    buttonsCount: domSnapshot.buttons.length,
+    inputsCount: domSnapshot.inputs.length,
+  });
+
   try {
     const response = await fetch(planCallbackUrl, {
       method: "POST",
@@ -522,31 +546,40 @@ async function requestPlannedSteps(params: {
         "X-Worker-Secret": sharedSecret,
       },
       body: JSON.stringify({ domSnapshot }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(28000)]),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(25000)]),
     });
 
     if (!response.ok) {
       logWorker("warn", "Plan callback returned non-OK status; using deterministic steps", {
         runId,
         status: response.status,
+        durationMs: Date.now() - startMs,
       });
       return buildDeterministicSteps(domSnapshot, depth, maxSteps);
     }
 
-    const payload = (await response.json()) as { plannedSteps?: unknown };
+    const payload = (await response.json()) as { plannedSteps?: unknown; planSource?: string };
     const parsed = z.array(plannedActionSchema).min(1).max(20).safeParse(payload.plannedSteps);
     if (!parsed.success) {
       logWorker("warn", "Plan callback returned invalid steps; using deterministic steps", {
         runId,
+        durationMs: Date.now() - startMs,
       });
       return buildDeterministicSteps(domSnapshot, depth, maxSteps);
     }
 
+    logWorker("info", "Received AI test plan", {
+      runId,
+      planSource: payload.planSource ?? "unknown",
+      stepsCount: parsed.data.length,
+      durationMs: Date.now() - startMs,
+    });
     return parsed.data.slice(0, maxSteps);
   } catch (err) {
     throwIfAborted(signal);
     logWorker("warn", "Plan callback failed; falling back to deterministic steps", {
       runId,
+      durationMs: Date.now() - startMs,
       error: err instanceof Error ? err.message : String(err),
     });
     return buildDeterministicSteps(domSnapshot, depth, maxSteps);
