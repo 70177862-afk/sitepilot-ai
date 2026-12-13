@@ -76,23 +76,31 @@ export async function GET(
     }
 
     case "pdf": {
-      const storage = getStorageProvider();
-      const pdfBuffer = await generatePdfReport(serialized, async (relPath) => {
-        try {
-          return await storage.readArtifact(relPath);
-        } catch {
-          return null;
-        }
-      });
+      try {
+        const storage = getStorageProvider();
+        const pdfBuffer = await generatePdfReport(serialized, async (relPath) => {
+          try {
+            return await storage.readArtifact(relPath);
+          } catch {
+            return null;
+          }
+        });
 
-      return new NextResponse(new Uint8Array(pdfBuffer), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/pdf",
-          "Content-Disposition": `attachment; filename="${baseFilename}.pdf"`,
-          "Cache-Control": "private, no-store",
-        },
-      });
+        return new NextResponse(new Uint8Array(pdfBuffer), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": `attachment; filename="${baseFilename}.pdf"`,
+            "Cache-Control": "private, no-store",
+          },
+        });
+      } catch (err) {
+        console.error(`[export] PDF generation failed for run=${serialized.id}:`, err);
+        return NextResponse.json(
+          { error: err instanceof Error ? err.message : "Failed to generate PDF report" },
+          { status: 500 }
+        );
+      }
     }
   }
 }

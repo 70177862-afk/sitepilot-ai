@@ -67,8 +67,10 @@ describe("Production environment readiness", () => {
       WORKER_SHARED_SECRET: "short",
       STORAGE_DRIVER: "vercel-blob",
       LOCAL_STORAGE_DIR: "./storage/artifacts",
+      PRIVATE_BLOB_STORE_ID: undefined,
       BLOB_STORE_ID: undefined,
       BLOB_READ_WRITE_TOKEN: undefined,
+      BLOB_ACCESS: "private",
       S3_BUCKET: undefined,
       S3_REGION: "auto",
       S3_ENDPOINT: undefined,
@@ -164,8 +166,10 @@ describe("Storage providers (Local & S3 SigV4)", () => {
         WORKER_SHARED_SECRET: "a-very-strong-worker-shared-secret",
         STORAGE_DRIVER: "vercel-blob",
         LOCAL_STORAGE_DIR: "./storage/artifacts",
+        PRIVATE_BLOB_STORE_ID: undefined,
         BLOB_STORE_ID: "store_sitepilot_123",
         BLOB_READ_WRITE_TOKEN: undefined,
+        BLOB_ACCESS: "private",
         S3_BUCKET: undefined,
         S3_REGION: "auto",
         S3_ENDPOINT: undefined,
@@ -178,10 +182,61 @@ describe("Storage providers (Local & S3 SigV4)", () => {
 
       const storage = getStorageProvider();
       assert.equal(storage.driver, "vercel-blob");
+      assert.equal((storage as { access?: string }).access, "private");
+
+      const publicWarning = validateProductionReadiness({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://user:pass@db.example.com/sitepilot",
+        DATABASE_URL_UNPOOLED: undefined,
+        DIRECT_URL: undefined,
+        BETTER_AUTH_SECRET: "a-very-strong-better-auth-secret-value",
+        BETTER_AUTH_URL: "https://sitepilot.example.com",
+        AUTH_SECRET: undefined,
+        NEXT_PUBLIC_APP_URL: "https://sitepilot.example.com",
+        AI_PROVIDER: "gemini",
+        GEMINI_API_KEY: "test-key",
+        GEMINI_MODEL: "gemini-2.5-flash",
+        AI_REQUEST_TIMEOUT_MS: 25000,
+        AI_MAX_RETRIES: 2,
+        AI_DAILY_RUN_LIMIT: 50,
+        MAX_ACTIVE_RUNS_PER_USER: 3,
+        WORKER_URL: "https://worker.example.com",
+        WORKER_SHARED_SECRET: "a-very-strong-worker-shared-secret",
+        STORAGE_DRIVER: "vercel-blob",
+        LOCAL_STORAGE_DIR: "./storage/artifacts",
+        PRIVATE_BLOB_STORE_ID: undefined,
+        BLOB_STORE_ID: "store_sitepilot_123",
+        BLOB_READ_WRITE_TOKEN: undefined,
+        BLOB_ACCESS: "public",
+        S3_BUCKET: undefined,
+        S3_REGION: "auto",
+        S3_ENDPOINT: undefined,
+        S3_ACCESS_KEY_ID: undefined,
+        S3_SECRET_ACCESS_KEY: undefined,
+        ALLOW_LOCALHOST_TARGETS: false,
+      });
+      assert.equal(publicWarning.ready, false);
+      assert.ok(publicWarning.warnings.some((w) => w.includes("BLOB_ACCESS is set to 'public'")));
+
+      // PRIVATE_BLOB_STORE_ID takes precedence with access="private" and requires no token
+      process.env.PRIVATE_BLOB_STORE_ID = "store_9fNcjyrvh45c7Yjb";
+      process.env.BLOB_STORE_ID = "store_old_public_123";
+      process.env.BLOB_ACCESS = "public";
+      resetEnvCache();
+      const privateStorage = getStorageProvider() as {
+        driver: string;
+        storeId?: string;
+        access?: string;
+      };
+      assert.equal(privateStorage.driver, "vercel-blob");
+      assert.equal(privateStorage.storeId, "store_9fNcjyrvh45c7Yjb");
+      assert.equal(privateStorage.access, "private");
+      delete process.env.PRIVATE_BLOB_STORE_ID;
+      delete process.env.BLOB_ACCESS;
 
       delete process.env.BLOB_STORE_ID;
       resetEnvCache();
-      assert.throws(() => getStorageProvider(), /BLOB_STORE_ID.*BLOB_READ_WRITE_TOKEN/);
+      assert.throws(() => getStorageProvider(), /PRIVATE_BLOB_STORE_ID.*BLOB_STORE_ID.*BLOB_READ_WRITE_TOKEN/);
     } finally {
       if (prevDriver === undefined) delete process.env.STORAGE_DRIVER;
       else process.env.STORAGE_DRIVER = prevDriver;

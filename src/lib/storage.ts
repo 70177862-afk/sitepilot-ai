@@ -51,18 +51,20 @@ class LocalStorageProvider implements StorageProvider {
 
 export class VercelBlobStorageProvider implements StorageProvider {
   public readonly driver = "vercel-blob";
+  public readonly access: "private" | "public";
+  public readonly storeId?: string;
   private readonly token?: string;
-  private readonly storeId?: string;
 
-  constructor(options?: { token?: string; storeId?: string }) {
+  constructor(options?: { token?: string; storeId?: string; access?: "private" | "public" }) {
     this.token = options?.token;
     this.storeId = options?.storeId;
+    this.access = options?.access ?? "private";
   }
 
   public async saveArtifact(relativePath: string, data: Buffer): Promise<string> {
     const key = normalizeRelativeKey(relativePath);
     await putBlob(key, data, {
-      access: "private",
+      access: this.access,
       addRandomSuffix: false,
       allowOverwrite: true,
       contentType: key.endsWith(".png") ? "image/png" : "application/octet-stream",
@@ -75,7 +77,7 @@ export class VercelBlobStorageProvider implements StorageProvider {
   public async readArtifact(relativePath: string): Promise<Buffer> {
     const key = normalizeRelativeKey(relativePath);
     const result = await getBlob(key, {
-      access: "private",
+      access: this.access,
       ...(this.storeId ? { storeId: this.storeId } : {}),
       ...(this.token ? { token: this.token } : {}),
     });
@@ -234,14 +236,22 @@ export function getStorageProvider(): StorageProvider {
     case "local":
       return new LocalStorageProvider(env.LOCAL_STORAGE_DIR);
     case "vercel-blob": {
+      if (env.PRIVATE_BLOB_STORE_ID) {
+        return new VercelBlobStorageProvider({
+          token: env.BLOB_READ_WRITE_TOKEN,
+          storeId: env.PRIVATE_BLOB_STORE_ID,
+          access: "private",
+        });
+      }
       if (!env.BLOB_STORE_ID && !env.BLOB_READ_WRITE_TOKEN) {
         throw new Error(
-          "Vercel Blob storage requires BLOB_STORE_ID (for Vercel OIDC) or BLOB_READ_WRITE_TOKEN."
+          "Vercel Blob storage requires PRIVATE_BLOB_STORE_ID, BLOB_STORE_ID (for Vercel OIDC), or BLOB_READ_WRITE_TOKEN."
         );
       }
       return new VercelBlobStorageProvider({
         token: env.BLOB_READ_WRITE_TOKEN,
         storeId: env.BLOB_STORE_ID,
+        access: env.BLOB_ACCESS,
       });
     }
     case "s3":

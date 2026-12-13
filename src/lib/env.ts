@@ -20,8 +20,10 @@ const serverEnvSchema = z.object({
   WORKER_SHARED_SECRET: z.string().optional(),
   STORAGE_DRIVER: z.enum(["local", "vercel-blob", "s3"]).default("local"),
   LOCAL_STORAGE_DIR: z.string().default("./storage/artifacts"),
+  PRIVATE_BLOB_STORE_ID: z.string().optional(),
   BLOB_STORE_ID: z.string().optional(),
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
+  BLOB_ACCESS: z.enum(["private", "public"]).default("private"),
   S3_BUCKET: z.string().optional(),
   S3_REGION: z.string().default("auto"),
   S3_ENDPOINT: z.string().url().optional(),
@@ -80,9 +82,23 @@ export function validateProductionReadiness(env: ServerEnv = getEnv()): {
   if (env.NODE_ENV === "production" && env.ALLOW_LOCALHOST_TARGETS) {
     warnings.push("ALLOW_LOCALHOST_TARGETS should be false in production.");
   }
-  if (env.STORAGE_DRIVER === "vercel-blob" && !env.BLOB_STORE_ID && !env.BLOB_READ_WRITE_TOKEN) {
+  if (
+    env.STORAGE_DRIVER === "vercel-blob" &&
+    !env.PRIVATE_BLOB_STORE_ID &&
+    !env.BLOB_STORE_ID &&
+    !env.BLOB_READ_WRITE_TOKEN
+  ) {
     warnings.push(
-      "BLOB_STORE_ID (with Vercel OIDC) or BLOB_READ_WRITE_TOKEN is required when STORAGE_DRIVER=vercel-blob."
+      "PRIVATE_BLOB_STORE_ID (or BLOB_STORE_ID with Vercel OIDC) or BLOB_READ_WRITE_TOKEN is required when STORAGE_DRIVER=vercel-blob."
+    );
+  }
+  if (
+    env.STORAGE_DRIVER === "vercel-blob" &&
+    !env.PRIVATE_BLOB_STORE_ID &&
+    env.BLOB_ACCESS === "public"
+  ) {
+    warnings.push(
+      "BLOB_ACCESS is set to 'public'. For confidential screenshots, connect a private Vercel Blob store and use BLOB_ACCESS=private."
     );
   }
   if (
