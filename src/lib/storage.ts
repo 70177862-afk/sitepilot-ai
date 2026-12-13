@@ -49,12 +49,14 @@ class LocalStorageProvider implements StorageProvider {
   }
 }
 
-class VercelBlobStorageProvider implements StorageProvider {
+export class VercelBlobStorageProvider implements StorageProvider {
   public readonly driver = "vercel-blob";
-  private readonly token: string;
+  private readonly token?: string;
+  private readonly storeId?: string;
 
-  constructor(token: string) {
-    this.token = token;
+  constructor(options?: { token?: string; storeId?: string }) {
+    this.token = options?.token;
+    this.storeId = options?.storeId;
   }
 
   public async saveArtifact(relativePath: string, data: Buffer): Promise<string> {
@@ -64,7 +66,8 @@ class VercelBlobStorageProvider implements StorageProvider {
       addRandomSuffix: false,
       allowOverwrite: true,
       contentType: key.endsWith(".png") ? "image/png" : "application/octet-stream",
-      token: this.token,
+      ...(this.storeId ? { storeId: this.storeId } : {}),
+      ...(this.token ? { token: this.token } : {}),
     });
     return key;
   }
@@ -73,7 +76,8 @@ class VercelBlobStorageProvider implements StorageProvider {
     const key = normalizeRelativeKey(relativePath);
     const result = await getBlob(key, {
       access: "private",
-      token: this.token,
+      ...(this.storeId ? { storeId: this.storeId } : {}),
+      ...(this.token ? { token: this.token } : {}),
     });
     if (!result || result.statusCode !== 200 || !result.stream) {
       throw new Error(`Artifact not found in Vercel Blob: ${key}`);
@@ -229,8 +233,17 @@ export function getStorageProvider(): StorageProvider {
   switch (env.STORAGE_DRIVER) {
     case "local":
       return new LocalStorageProvider(env.LOCAL_STORAGE_DIR);
-    case "vercel-blob":
-      return new VercelBlobStorageProvider(requireEnv("BLOB_READ_WRITE_TOKEN"));
+    case "vercel-blob": {
+      if (!env.BLOB_STORE_ID && !env.BLOB_READ_WRITE_TOKEN) {
+        throw new Error(
+          "Vercel Blob storage requires BLOB_STORE_ID (for Vercel OIDC) or BLOB_READ_WRITE_TOKEN."
+        );
+      }
+      return new VercelBlobStorageProvider({
+        token: env.BLOB_READ_WRITE_TOKEN,
+        storeId: env.BLOB_STORE_ID,
+      });
+    }
     case "s3":
       return new S3StorageProvider({
         bucket: requireEnv("S3_BUCKET"),

@@ -20,6 +20,7 @@ const serverEnvSchema = z.object({
   WORKER_SHARED_SECRET: z.string().optional(),
   STORAGE_DRIVER: z.enum(["local", "vercel-blob", "s3"]).default("local"),
   LOCAL_STORAGE_DIR: z.string().default("./storage/artifacts"),
+  BLOB_STORE_ID: z.string().optional(),
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
   S3_BUCKET: z.string().optional(),
   S3_REGION: z.string().default("auto"),
@@ -79,8 +80,10 @@ export function validateProductionReadiness(env: ServerEnv = getEnv()): {
   if (env.NODE_ENV === "production" && env.ALLOW_LOCALHOST_TARGETS) {
     warnings.push("ALLOW_LOCALHOST_TARGETS should be false in production.");
   }
-  if (env.STORAGE_DRIVER === "vercel-blob" && !env.BLOB_READ_WRITE_TOKEN) {
-    warnings.push("BLOB_READ_WRITE_TOKEN is required when STORAGE_DRIVER=vercel-blob.");
+  if (env.STORAGE_DRIVER === "vercel-blob" && !env.BLOB_STORE_ID && !env.BLOB_READ_WRITE_TOKEN) {
+    warnings.push(
+      "BLOB_STORE_ID (with Vercel OIDC) or BLOB_READ_WRITE_TOKEN is required when STORAGE_DRIVER=vercel-blob."
+    );
   }
   if (
     env.STORAGE_DRIVER === "s3" &&

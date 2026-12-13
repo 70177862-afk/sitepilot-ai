@@ -67,6 +67,7 @@ describe("Production environment readiness", () => {
       WORKER_SHARED_SECRET: "short",
       STORAGE_DRIVER: "vercel-blob",
       LOCAL_STORAGE_DIR: "./storage/artifacts",
+      BLOB_STORE_ID: undefined,
       BLOB_READ_WRITE_TOKEN: undefined,
       S3_BUCKET: undefined,
       S3_REGION: "auto",
@@ -130,5 +131,65 @@ describe("Storage providers (Local & S3 SigV4)", () => {
     );
     assert.ok(signed.headers.Authorization.startsWith("AWS4-HMAC-SHA256 Credential=AKIAEXAMPLE/20261212/auto/s3/aws4_request"));
     assert.equal(signed.headers["x-amz-date"], "20261212T120000Z");
+  });
+
+  it("supports Vercel Blob OIDC configuration via BLOB_STORE_ID without BLOB_READ_WRITE_TOKEN", () => {
+    const prevDriver = process.env.STORAGE_DRIVER;
+    const prevStoreId = process.env.BLOB_STORE_ID;
+    const prevToken = process.env.BLOB_READ_WRITE_TOKEN;
+
+    process.env.STORAGE_DRIVER = "vercel-blob";
+    process.env.BLOB_STORE_ID = "store_sitepilot_123";
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    resetEnvCache();
+
+    try {
+      const readiness = validateProductionReadiness({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://user:pass@db.example.com/sitepilot",
+        DATABASE_URL_UNPOOLED: undefined,
+        DIRECT_URL: undefined,
+        BETTER_AUTH_SECRET: "a-very-strong-better-auth-secret-value",
+        BETTER_AUTH_URL: "https://sitepilot.example.com",
+        AUTH_SECRET: undefined,
+        NEXT_PUBLIC_APP_URL: "https://sitepilot.example.com",
+        AI_PROVIDER: "gemini",
+        GEMINI_API_KEY: "test-key",
+        GEMINI_MODEL: "gemini-2.5-flash",
+        AI_REQUEST_TIMEOUT_MS: 25000,
+        AI_MAX_RETRIES: 2,
+        AI_DAILY_RUN_LIMIT: 50,
+        MAX_ACTIVE_RUNS_PER_USER: 3,
+        WORKER_URL: "https://worker.example.com",
+        WORKER_SHARED_SECRET: "a-very-strong-worker-shared-secret",
+        STORAGE_DRIVER: "vercel-blob",
+        LOCAL_STORAGE_DIR: "./storage/artifacts",
+        BLOB_STORE_ID: "store_sitepilot_123",
+        BLOB_READ_WRITE_TOKEN: undefined,
+        S3_BUCKET: undefined,
+        S3_REGION: "auto",
+        S3_ENDPOINT: undefined,
+        S3_ACCESS_KEY_ID: undefined,
+        S3_SECRET_ACCESS_KEY: undefined,
+        ALLOW_LOCALHOST_TARGETS: false,
+      });
+      assert.equal(readiness.ready, true);
+      assert.deepEqual(readiness.warnings, []);
+
+      const storage = getStorageProvider();
+      assert.equal(storage.driver, "vercel-blob");
+
+      delete process.env.BLOB_STORE_ID;
+      resetEnvCache();
+      assert.throws(() => getStorageProvider(), /BLOB_STORE_ID.*BLOB_READ_WRITE_TOKEN/);
+    } finally {
+      if (prevDriver === undefined) delete process.env.STORAGE_DRIVER;
+      else process.env.STORAGE_DRIVER = prevDriver;
+      if (prevStoreId === undefined) delete process.env.BLOB_STORE_ID;
+      else process.env.BLOB_STORE_ID = prevStoreId;
+      if (prevToken === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+      else process.env.BLOB_READ_WRITE_TOKEN = prevToken;
+      resetEnvCache();
+    }
   });
 });
