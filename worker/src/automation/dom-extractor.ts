@@ -17,9 +17,13 @@ const DOM_EXTRACT_SCRIPT = `(() => {
     if (el.id) {
       return "#" + CSS.escape(el.id);
     }
-    const testId = el.getAttribute("data-testid") || el.getAttribute("data-test");
+    const testId = el.getAttribute("data-testid");
     if (testId) {
       return '[data-testid="' + testId.replace(/"/g, '\\\\"') + '"]';
+    }
+    const dataTest = el.getAttribute("data-test");
+    if (dataTest) {
+      return '[data-test="' + dataTest.replace(/"/g, '\\\\"') + '"]';
     }
     const name = el.getAttribute("name");
     if (name) {
@@ -104,6 +108,8 @@ const DOM_EXTRACT_SCRIPT = `(() => {
       selector: buildSelector(el),
     }));
 
+  const visibleTextExcerpt = trimText(document.body ? document.body.innerText : "", 1200);
+
   return {
     url: window.location.href,
     title: document.title || "",
@@ -112,6 +118,7 @@ const DOM_EXTRACT_SCRIPT = `(() => {
     buttons,
     inputs,
     formsCount: document.querySelectorAll("form").length,
+    visibleTextExcerpt,
   };
 })()`;
 

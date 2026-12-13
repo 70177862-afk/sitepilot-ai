@@ -27,8 +27,13 @@ export class TelemetryCollector {
   private linksChecked = 0;
   private loadTimeMs: number | null = null;
   private currentStepNumber: number | undefined;
+  private targetOrigin: string | undefined;
   private signals = new Map<string, TelemetrySignal>();
   private unattached = false;
+
+  public setTargetOrigin(origin: string): void {
+    this.targetOrigin = origin;
+  }
 
   public setCurrentStep(stepNumber?: number): void {
     this.currentStepNumber = stepNumber;
@@ -121,8 +126,13 @@ export class TelemetryCollector {
 
       const req = res.request();
       const requestUrl = res.url();
-      // Ignore favicon 404 noise unless it's a document/api error? Keep 5xx always, 4xx for API/doc/script
+      // Ignore favicon 404 noise unless it's a document/api error
       if (status === 404 && requestUrl.endsWith("/favicon.ico")) {
+        return;
+      }
+
+      // Do not treat third-party telemetry/analytics 401/403 responses as website functional bugs
+      if (isThirdPartyTelemetryNoise(requestUrl, status, this.targetOrigin)) {
         return;
       }
 
@@ -358,5 +368,35 @@ function buildDeterministicFix(signal: TelemetrySignal): string {
       return "Verify form field names, client/server validation handlers, and submit button accessibility/visibility.";
     case "INTERACTION_FAILURE":
       return "Ensure the target element is visible, enabled, and not obscured by overlays or hydration delays.";
+  }
+}
+
+const THIRD_PARTY_TELEMETRY_HOST_PATTERN =
+  /(backtrace\.io|sentry\.io|google-analytics\.com|googletagmanager\.com|segment\.io|segment\.com|mixpanel\.com|amplitude\.com|datadoghq\.com|newrelic\.com|hotjar\.com|clarity\.ms)$/i;
+
+const TELEMETRY_PATH_PATTERN = /\/(telemetry|analytics|metrics|beacon|collect|ingest)\b/i;
+
+export function isThirdPartyTelemetryNoise(
+  requestUrl: string,
+  status: number,
+  targetOrigin?: string
+): boolean {
+  if (status !== 401 && status !== 403) {
+    return false;
+  }
+  if (!targetOrigin) {
+    return false;
+  }
+  try {
+    const parsed = new URL(requestUrl);
+    if (parsed.origin === targetOrigin) {
+      return false;
+    }
+    return (
+      THIRD_PARTY_TELEMETRY_HOST_PATTERN.test(parsed.hostname) ||
+      TELEMETRY_PATH_PATTERN.test(parsed.pathname)
+    );
+  } catch {
+    return false;
   }
 }

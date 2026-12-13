@@ -51,6 +51,9 @@ export function compactDomSnapshotForPrompt(snapshot: DomSnapshot) {
       ariaLabel: i.ariaLabel?.slice(0, 60),
       selector: i.selector.slice(0, 120),
     })),
+    ...(snapshot.visibleTextExcerpt
+      ? { visibleTextExcerpt: snapshot.visibleTextExcerpt.slice(0, 600) }
+      : {}),
   };
 }
 

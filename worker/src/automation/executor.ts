@@ -79,6 +79,7 @@ export async function executePlaywrightRun(params: {
   if (!urlCheck.valid) {
     throw new Error(urlCheck.error);
   }
+  collector.setTargetOrigin(new URL(urlCheck.url).origin);
 
   const session = await browserManager.createIsolatedSession(
     job.viewport,
@@ -359,6 +360,24 @@ export async function executePlaywrightRun(params: {
 
     throwIfAborted(signal);
 
+    // Execute dynamic post-login/multi-page instruction flows (products, add-to-cart, cart, checkout)
+    // only when observed in the live DOM after initial steps.
+    const flowReport = await executeDynamicInstructionFlows({
+      page,
+      instructions: job.instructions,
+      startStepNum: stepNum,
+      maxSteps: job.maxSteps,
+      timeoutMs: env.ACTION_TIMEOUT_MS,
+      signal,
+      collector,
+      baselineScreenshot,
+      emitStep,
+    });
+    passedSteps += flowReport.passedSteps;
+    failedSteps += flowReport.failedSteps;
+
+    throwIfAborted(signal);
+
     await emit({
       type: "run:stage",
       runId: job.runId,
@@ -375,6 +394,7 @@ export async function executePlaywrightRun(params: {
       failedSteps,
       issues,
       telemetrySummary,
+      flowReport: flowReport.summary,
     });
 
     logWorker("info", "Playwright run finished", {
@@ -647,17 +667,306 @@ async function executeSingleAction(params: {
   }
 }
 
+interface FlowStatusSummary {
+  completed: string[];
+  failed: string[];
+  skipped: string[];
+}
+
+async function executeDynamicInstructionFlows(params: {
+  page: Page;
+  instructions?: string;
+  startStepNum: number;
+  maxSteps: number;
+  timeoutMs: number;
+  signal: AbortSignal;
+  collector: TelemetryCollector;
+  baselineScreenshot?: string;
+  emitStep: (
+    stepNumber: number,
+    actionType: StepActionType,
+    description: string,
+    status: "RUNNING" | "PASSED" | "FAILED" | "SKIPPED",
+    extra?: {
+      selector?: string;
+      url?: string;
+      durationMs?: number;
+      errorDetail?: string;
+      screenshotBase64?: string;
+    }
+  ) => Promise<void>;
+}): Promise<{ passedSteps: number; failedSteps: number; summary: FlowStatusSummary }> {
+  const {
+    page,
+    instructions,
+    startStepNum,
+    maxSteps,
+    timeoutMs,
+    signal,
+    collector,
+    baselineScreenshot,
+    emitStep,
+  } = params;
+
+  const text = instructions?.trim() || "";
+  const requested: Array<"products" | "add-to-cart" | "cart" | "checkout"> = [];
+  if (/\b(products?|inventory|catalog|items?)\b/i.test(text)) requested.push("products");
+  if (/\b(add[- ]to[- ]cart|add items?)\b/i.test(text)) requested.push("add-to-cart");
+  if (/\b(carts?|basket)\b/i.test(text)) requested.push("cart");
+  if (/\b(checkout|orders?)\b/i.test(text)) requested.push("checkout");
+
+  const summary: FlowStatusSummary = { completed: [], failed: [], skipped: [] };
+  if (requested.length === 0) {
+    return { passedSteps: 0, failedSteps: 0, summary };
+  }
+
+  let stepNum = startStepNum;
+  let passedSteps = 0;
+  let failedSteps = 0;
+
+  const runDynamicStep = async (
+    flowName: string,
+    actionType: StepActionType,
+    description: string,
+    selector: string | undefined,
+    fn: () => Promise<void>
+  ): Promise<boolean> => {
+    if (stepNum > maxSteps) {
+      summary.skipped.push(`${flowName} (step budget reached)`);
+      return false;
+    }
+    throwIfAborted(signal);
+    const currentStep = stepNum++;
+    const stepStart = Date.now();
+    collector.setCurrentStep(currentStep);
+    await emitStep(currentStep, actionType, description, "RUNNING", {
+      selector,
+      url: page.url(),
+    });
+
+    try {
+      await fn();
+      const shot = await captureScreenshotBase64(page);
+      if (shot) collector.attachScreenshotToStepSignals(currentStep, shot);
+      passedSteps += 1;
+      await emitStep(currentStep, actionType, description, "PASSED", {
+        selector,
+        url: page.url(),
+        durationMs: Date.now() - stepStart,
+        screenshotBase64: shot,
+      });
+      return true;
+    } catch (err) {
+      throwIfAborted(signal);
+      const errorDetail = err instanceof Error ? err.message : String(err);
+      const failureShot = (await captureScreenshotBase64(page)) ?? baselineScreenshot;
+      collector.recordStepFailure({
+        category: actionType === "FILL" || actionType === "SUBMIT" ? "FORM_ERROR" : "INTERACTION_FAILURE",
+        pageUrl: page.url(),
+        selector,
+        description,
+        errorDetail,
+        stepNumber: currentStep,
+        screenshotBase64: failureShot,
+      });
+      failedSteps += 1;
+      await emitStep(currentStep, actionType, description, "FAILED", {
+        selector,
+        url: page.url(),
+        durationMs: Date.now() - stepStart,
+        errorDetail,
+        screenshotBase64: failureShot,
+      });
+      return false;
+    }
+  };
+
+  let snap = await extractDomSnapshot(page);
+
+  if (requested.includes("products")) {
+    const hasProductsContext =
+      /(inventory|product|catalog)/i.test(page.url()) ||
+      snap.headings.some((h) => /(product|inventory|catalog)/i.test(h)) ||
+      snap.buttons.some((b) => /add to cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""}`));
+
+    if (!hasProductsContext) {
+      summary.skipped.push("products (page not reached)");
+    } else {
+      const ok = await runDynamicStep(
+        "products",
+        "ASSERT",
+        "Verify products catalog page is visible",
+        "body",
+        async () => {
+          const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
+          if (!bodyText.trim()) throw new Error("Products page body was empty.");
+        }
+      );
+      if (ok) summary.completed.push("products");
+      else summary.failed.push("products");
+    }
+  }
+
+  if (requested.includes("add-to-cart")) {
+    snap = await extractDomSnapshot(page);
+    const addBtn = snap.buttons.find((b) =>
+      /add[- ]to[- ]cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
+    );
+    if (!addBtn) {
+      summary.skipped.push("add-to-cart (button not found on current page)");
+    } else {
+      const ok = await runDynamicStep(
+        "add-to-cart",
+        "CLICK",
+        `Click Add to Cart button "${(addBtn.text || addBtn.selector).slice(0, 48)}"`,
+        addBtn.selector,
+        async () => {
+          await page.locator(addBtn.selector).first().click({ timeout: timeoutMs });
+          await page.waitForTimeout(300);
+        }
+      );
+      if (ok) summary.completed.push("add-to-cart");
+      else summary.failed.push("add-to-cart");
+    }
+  }
+
+  if (requested.includes("cart")) {
+    snap = await extractDomSnapshot(page);
+    const cartTarget =
+      snap.links.find((l) => /cart/i.test(`${l.href ?? ""} ${l.text ?? ""} ${l.selector}`)) ??
+      snap.buttons.find((b) => /cart/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`));
+
+    if (!cartTarget) {
+      const fallbackCart = page.locator('.shopping_cart_link, [data-test="shopping-cart-link"], a[href*="cart"]').first();
+      const count = await fallbackCart.count().catch(() => 0);
+      if (count === 0) {
+        summary.skipped.push("cart (cart link not found)");
+      } else {
+        const ok = await runDynamicStep(
+          "cart",
+          "CLICK",
+          "Open shopping cart page",
+          ".shopping_cart_link",
+          async () => {
+            await fallbackCart.click({ timeout: timeoutMs });
+            await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+          }
+        );
+        if (ok) summary.completed.push("cart");
+        else summary.failed.push("cart");
+      }
+    } else {
+      const ok = await runDynamicStep(
+        "cart",
+        "CLICK",
+        "Open shopping cart page",
+        cartTarget.selector,
+        async () => {
+          await page.locator(cartTarget.selector).first().click({ timeout: timeoutMs });
+          await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+        }
+      );
+      if (ok) summary.completed.push("cart");
+      else summary.failed.push("cart");
+    }
+  }
+
+  if (requested.includes("checkout")) {
+    snap = await extractDomSnapshot(page);
+    const checkoutBtn = snap.buttons.find((b) =>
+      /\bcheckout\b/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
+    );
+    if (!checkoutBtn) {
+      summary.skipped.push("checkout (checkout button not found)");
+    } else {
+      const clickedCheckout = await runDynamicStep(
+        "checkout",
+        "CLICK",
+        `Proceed to checkout via "${(checkoutBtn.text || checkoutBtn.selector).slice(0, 48)}"`,
+        checkoutBtn.selector,
+        async () => {
+          await page.locator(checkoutBtn.selector).first().click({ timeout: timeoutMs });
+          await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+        }
+      );
+
+      if (!clickedCheckout) {
+        summary.failed.push("checkout");
+      } else {
+        snap = await extractDomSnapshot(page);
+        let checkoutOk = true;
+        for (const input of snap.inputs.slice(0, 3)) {
+          if (stepNum > maxSteps) break;
+          const hint = `${input.name ?? ""} ${input.placeholder ?? ""} ${input.selector}`;
+          const value = /postal|zip/i.test(hint)
+            ? "10001"
+            : /last/i.test(hint)
+              ? "Tester"
+              : "SitePilot";
+          const filled = await runDynamicStep(
+            "checkout",
+            "FILL",
+            `Fill checkout field "${input.name || input.placeholder || input.selector}"`,
+            input.selector,
+            async () => {
+              await page.locator(input.selector).first().fill(value, { timeout: timeoutMs });
+            }
+          );
+          if (!filled) checkoutOk = false;
+        }
+
+        const continueBtn = snap.buttons.find((b) =>
+          /\b(continue|next|submit)\b/i.test(`${b.text ?? ""} ${b.ariaLabel ?? ""} ${b.selector}`)
+        );
+        if (continueBtn && stepNum <= maxSteps) {
+          const continued = await runDynamicStep(
+            "checkout",
+            "SUBMIT",
+            `Continue checkout via "${(continueBtn.text || continueBtn.selector).slice(0, 48)}"`,
+            continueBtn.selector,
+            async () => {
+              await page.locator(continueBtn.selector).first().click({ timeout: timeoutMs });
+              await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
+            }
+          );
+          if (!continued) checkoutOk = false;
+        }
+
+        if (checkoutOk) summary.completed.push("checkout");
+        else summary.failed.push("checkout");
+      }
+    }
+  }
+
+  return { passedSteps, failedSteps, summary };
+}
+
 function buildExecutiveSummary(params: {
   targetUrl: string;
   passedSteps: number;
   failedSteps: number;
   issues: RawDetectedIssue[];
   telemetrySummary: TelemetrySummary;
+  flowReport?: FlowStatusSummary;
 }): string {
-  const { targetUrl, passedSteps, failedSteps, issues, telemetrySummary } = params;
+  const { targetUrl, passedSteps, failedSteps, issues, telemetrySummary, flowReport } = params;
+  const flowParts: string[] = [];
+  if (flowReport) {
+    if (flowReport.completed.length > 0) {
+      flowParts.push(`Completed flows: ${flowReport.completed.join(", ")}.`);
+    }
+    if (flowReport.failed.length > 0) {
+      flowParts.push(`Failed/blocked flows: ${flowReport.failed.join(", ")}.`);
+    }
+    if (flowReport.skipped.length > 0) {
+      flowParts.push(`Skipped/not reached: ${flowReport.skipped.join(", ")}.`);
+    }
+  }
+  const flowSentence = flowParts.length > 0 ? ` ${flowParts.join(" ")}` : "";
+
   if (issues.length === 0 && failedSteps === 0) {
-    return `Completed automated browser check of ${targetUrl}. All ${passedSteps} step(s) passed with ${telemetrySummary.linksChecked} link(s) verified and no console, script, or HTTP errors detected.`;
+    return `Completed automated browser check of ${targetUrl}. All ${passedSteps} step(s) passed with ${telemetrySummary.linksChecked} link(s) verified and no console, script, or HTTP errors detected.${flowSentence}`;
   }
 
-  return `Completed automated browser check of ${targetUrl} (${passedSteps} step(s) passed, ${failedSteps} failed). Detected ${issues.length} verified issue(s) across ${telemetrySummary.linksChecked} checked link(s), ${telemetrySummary.consoleErrors} console error(s), ${telemetrySummary.pageErrors} page exception(s), and ${telemetrySummary.httpErrors + telemetrySummary.failedRequests} network error(s).`;
+  return `Completed automated browser check of ${targetUrl} (${passedSteps} step(s) passed, ${failedSteps} failed). Detected ${issues.length} verified issue(s) across ${telemetrySummary.linksChecked} checked link(s), ${telemetrySummary.consoleErrors} console error(s), ${telemetrySummary.pageErrors} page exception(s), and ${telemetrySummary.httpErrors + telemetrySummary.failedRequests} network error(s).${flowSentence}`;
 }

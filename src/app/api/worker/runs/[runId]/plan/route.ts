@@ -17,6 +17,7 @@ const domSnapshotSchema = z.object({
   buttons: z.array(z.record(z.unknown())),
   inputs: z.array(z.record(z.unknown())),
   formsCount: z.number().int().min(0),
+  visibleTextExcerpt: z.string().optional(),
   capturedAt: z.string(),
 });
 

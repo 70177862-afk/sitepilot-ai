@@ -147,6 +147,44 @@ export function validateAndSanitizeTestPlan(params: {
   };
 }
 
+function extractDocumentedDemoCredentials(params: {
+  instructions?: string;
+  visibleTextExcerpt?: string;
+}): { username?: string; password?: string } {
+  const sources = [params.instructions ?? "", params.visibleTextExcerpt ?? ""].filter(Boolean);
+  let username: string | undefined;
+  let password: string | undefined;
+
+  for (const text of sources) {
+    if (!username) {
+      const explicitUser = text.match(
+        /(?:username|user(?:\s*name)?|login)\s*[:=]\s*["']?([A-Za-z0-9_.-]{3,64})["']?/i
+      );
+      if (explicitUser?.[1]) {
+        username = explicitUser[1];
+      } else {
+        const acceptedUsers = text.match(
+          /accepted\s+usernames?\s*(?:are)?\s*:\s*([A-Za-z0-9_.-]{3,64})/i
+        );
+        if (acceptedUsers?.[1]) {
+          username = acceptedUsers[1];
+        }
+      }
+    }
+
+    if (!password) {
+      const explicitPass = text.match(
+        /(?:password\s+for\s+all\s+users|password|pass)\s*[:=]\s*["']?([^\s"']{3,64})["']?/i
+      );
+      if (explicitPass?.[1]) {
+        password = explicitPass[1];
+      }
+    }
+  }
+
+  return { username, password };
+}
+
 export function buildFallbackTestPlan(params: {
   domSnapshot: DomSnapshot;
   depth: TestDepth;
@@ -157,6 +195,83 @@ export function buildFallbackTestPlan(params: {
   const steps: PlannedAction[] = [];
   let nextStep = 3;
   const budget = Math.max(1, maxSteps - 2);
+  const instructionText = instructions?.trim() || "";
+  const wantsFormOrLogin = /\b(login|sign\s*in|auth|form|submit|checkout|cart|product)\b/i.test(
+    instructionText
+  );
+  const creds = extractDocumentedDemoCredentials({
+    instructions: instructionText,
+    visibleTextExcerpt: domSnapshot.visibleTextExcerpt,
+  });
+
+  const passwordInput = domSnapshot.inputs.find(
+    (input) => input.type?.toLowerCase() === "password"
+  );
+  const textInputs = domSnapshot.inputs.filter(
+    (input) => !input.type || ["text", "search", "email"].includes(input.type.toLowerCase())
+  );
+
+  // If this looks like a login/form page and we should test forms (or standard depth), fill all relevant fields & submit
+  if (depth === "STANDARD" || wantsFormOrLogin) {
+    for (const input of textInputs.slice(0, 3)) {
+      if (steps.length >= budget) break;
+      const hint = `${input.name ?? ""} ${input.placeholder ?? ""} ${input.ariaLabel ?? ""} ${input.selector}`;
+      const isUserField = /\b(user|username|login|email)\b/i.test(hint);
+      const value =
+        input.type?.toLowerCase() === "email"
+          ? creds.username && creds.username.includes("@")
+            ? creds.username
+            : "qa-probe@example.com"
+          : isUserField && creds.username
+            ? creds.username
+            : "SitePilot probe";
+
+      steps.push({
+        stepNumber: nextStep++,
+        actionType: "FILL",
+        description: `Fill input field "${input.name || input.placeholder || input.selector}"`,
+        selector: input.selector,
+        value,
+      });
+    }
+
+    if (passwordInput && steps.length < budget) {
+      if (creds.password) {
+        steps.push({
+          stepNumber: nextStep++,
+          actionType: "FILL",
+          description: `Fill password field "${passwordInput.name || passwordInput.placeholder || passwordInput.selector}"`,
+          selector: passwordInput.selector,
+          value: creds.password,
+        });
+      }
+    }
+
+    const submitButton = domSnapshot.buttons.find((btn) => {
+      const label = `${btn.text ?? ""} ${btn.ariaLabel ?? ""} ${btn.selector}`.trim();
+      if (DESTRUCTIVE_ACTION_PATTERN.test(label) && !wantsFormOrLogin) return false;
+      return btn.type === "submit" || /\b(login|log in|sign in|submit|continue)\b/i.test(label);
+    });
+
+    if (submitButton && steps.length < budget && (wantsFormOrLogin || Boolean(creds.username && creds.password))) {
+      const label = submitButton.text || submitButton.ariaLabel || submitButton.selector;
+      steps.push({
+        stepNumber: nextStep++,
+        actionType: "SUBMIT",
+        description: `Submit form via "${label.slice(0, 48)}"`,
+        selector: submitButton.selector,
+      });
+
+      if (steps.length < budget) {
+        steps.push({
+          stepNumber: nextStep++,
+          actionType: "ASSERT",
+          description: "Observe resulting page after form submission",
+          selector: "body",
+        });
+      }
+    }
+  }
 
   if (domSnapshot.links.length > 0 && steps.length < budget) {
     steps.push({
@@ -182,19 +297,6 @@ export function buildFallbackTestPlan(params: {
         actionType: "CLICK",
         description: `Click interactive control "${label.slice(0, 48)}"`,
         selector: btn.selector,
-      });
-    }
-
-    const textInput = domSnapshot.inputs.find(
-      (input) => !input.type || ["text", "search", "email"].includes(input.type.toLowerCase())
-    );
-    if (textInput && steps.length < budget) {
-      steps.push({
-        stepNumber: nextStep++,
-        actionType: "FILL",
-        description: `Test input field "${textInput.name || textInput.placeholder || textInput.selector}"`,
-        selector: textInput.selector,
-        value: textInput.type?.toLowerCase() === "email" ? "qa-probe@example.com" : "SitePilot probe",
       });
     }
   }

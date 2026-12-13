@@ -108,6 +108,43 @@ describe("AI test plan validation & safety", () => {
     assert.equal(selectors.includes("#delete-btn"), false);
     assert.ok(fallback.steps.some((s) => s.actionType === "CHECK_LINKS"));
   });
+
+  it("generates multi-step login + submit fallback plans using documented demo credentials", () => {
+    const loginDom = {
+      url: "https://www.saucedemo.com/",
+      title: "Swag Labs",
+      headings: ["Swag Labs"],
+      links: [],
+      buttons: [
+        { tag: "input", type: "submit", text: "Login", selector: "#login-button" },
+      ],
+      inputs: [
+        { tag: "input", type: "text", name: "user-name", placeholder: "Username", selector: "#user-name" },
+        { tag: "input", type: "password", name: "password", placeholder: "Password", selector: "#password" },
+      ],
+      formsCount: 1,
+      visibleTextExcerpt: "Accepted usernames are: standard_user locked_out_user Password for all users: secret_sauce",
+      capturedAt: new Date().toISOString(),
+    };
+
+    const fallback = buildFallbackTestPlan({
+      domSnapshot: loginDom,
+      depth: "STANDARD",
+      maxSteps: 12,
+      instructions: "Test login, products, add to cart, cart, and checkout",
+    });
+
+    assert.equal(fallback.steps.length, 4);
+    assert.deepEqual(
+      fallback.steps.map((s) => [s.actionType, s.selector, s.value]),
+      [
+        ["FILL", "#user-name", "standard_user"],
+        ["FILL", "#password", "secret_sauce"],
+        ["SUBMIT", "#login-button", undefined],
+        ["ASSERT", "body", undefined],
+      ]
+    );
+  });
 });
 
 describe("GeminiAIProvider behavior & retries", () => {

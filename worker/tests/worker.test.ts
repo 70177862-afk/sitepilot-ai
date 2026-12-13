@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import type { WorkerCallbackEvent } from "../src/contracts.js";
 import { getWorkerEnv, type WorkerEnv } from "../src/env.js";
 import { createWorkerApp } from "../src/index.js";
+import { isThirdPartyTelemetryNoise } from "../src/automation/telemetry.js";
 import {
   resolveAndVerifyTargetUrl,
   validateTargetUrl,
@@ -76,6 +77,64 @@ describe("Playwright worker service integration", () => {
       if (url === "/clean-about") {
         res.writeHead(200, { "Content-Type": "text/html" });
         res.end("<html><body><h1>About</h1></body></html>");
+        return;
+      }
+
+      if (url === "/store-login") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!doctype html>
+          <html>
+            <head><title>Demo Store</title></head>
+            <body>
+              <h1>Demo Store</h1>
+              <input id="user-name" name="user-name" type="text" placeholder="Username" />
+              <input id="password" name="password" type="password" placeholder="Password" />
+              <input id="login-button" type="submit" value="Login" onclick="window.location.href='/inventory'" />
+            </body>
+          </html>`);
+        return;
+      }
+
+      if (url === "/inventory") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!doctype html>
+          <html>
+            <head><title>Products</title></head>
+            <body>
+              <h1>Products</h1>
+              <button type="button" data-test="add-to-cart-backpack" onclick="document.getElementById('cart-count').textContent='1'">Add to cart</button>
+              <a class="shopping_cart_link" href="/cart">Cart (<span id="cart-count">0</span>)</a>
+            </body>
+          </html>`);
+        return;
+      }
+
+      if (url === "/cart") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!doctype html>
+          <html>
+            <head><title>Your Cart</title></head>
+            <body>
+              <h1>Your Cart</h1>
+              <button type="button" id="checkout" onclick="window.location.href='/checkout'">Checkout</button>
+            </body>
+          </html>`);
+        return;
+      }
+
+      if (url === "/checkout") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!doctype html>
+          <html>
+            <head><title>Checkout</title></head>
+            <body>
+              <h1>Checkout Information</h1>
+              <input id="first-name" name="firstName" type="text" />
+              <input id="last-name" name="lastName" type="text" />
+              <input id="postal-code" name="postalCode" type="text" />
+              <input id="continue" type="submit" value="Continue" onclick="document.body.dataset.checkout='done'" />
+            </body>
+          </html>`);
         return;
       }
 
@@ -402,5 +461,80 @@ describe("Playwright worker service integration", () => {
     assert.equal(repeatPayload.cancelled, true);
     assert.equal(repeatPayload.status, "CANCELLED");
     assert.equal(repeatPayload.alreadyFinished, false);
+  });
+
+  it("executes multi-page login, products, add-to-cart, cart, and checkout flows with accurate completion reporting", async () => {
+    const runId = randomUUID();
+    const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": testSecret,
+      },
+      body: JSON.stringify({
+        runId,
+        targetUrl: `http://127.0.0.1:${fixturePort}/store-login`,
+        instructions: "Test login, products, add to cart, cart, and checkout",
+        viewport: "DESKTOP",
+        depth: "STANDARD",
+        maxSteps: 15,
+        callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
+        plannedSteps: [
+          { stepNumber: 3, actionType: "FILL", description: "Fill username", selector: "#user-name", value: "standard_user" },
+          { stepNumber: 4, actionType: "FILL", description: "Fill password", selector: "#password", value: "secret_sauce" },
+          { stepNumber: 5, actionType: "SUBMIT", description: "Submit login", selector: "#login-button" },
+        ],
+      }),
+    });
+    assert.equal(res.status, 202);
+
+    let finalStatus = "";
+    for (let i = 0; i < 60; i++) {
+      const statusRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}`, {
+        headers: { "X-Worker-Secret": testSecret },
+      });
+      finalStatus = ((await statusRes.json()) as { job: { status: string } }).job.status;
+      if (finalStatus === "COMPLETED" || finalStatus === "FAILED") break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    assert.equal(finalStatus, "COMPLETED");
+
+    const completedEvent = receivedEvents.find(
+      (ev) => ev.runId === runId && ev.type === "run:completed"
+    );
+    assert.ok(completedEvent && completedEvent.type === "run:completed");
+    assert.match(completedEvent.executiveSummary, /Completed flows: .*products.*add-to-cart.*cart.*checkout/);
+
+    const stepUpdates = receivedEvents.filter(
+      (ev) => ev.runId === runId && ev.type === "step:update" && ev.status === "PASSED"
+    );
+    assert.ok(stepUpdates.length >= 8);
+  });
+
+  it("ignores third-party telemetry 401/403 noise while keeping same-origin auth errors", () => {
+    assert.equal(
+      isThirdPartyTelemetryNoise(
+        "https://events.backtrace.io/api/unique-events/submit?token=abc",
+        401,
+        "https://www.saucedemo.com"
+      ),
+      true
+    );
+    assert.equal(
+      isThirdPartyTelemetryNoise(
+        "https://www.saucedemo.com/api/auth",
+        401,
+        "https://www.saucedemo.com"
+      ),
+      false
+    );
+    assert.equal(
+      isThirdPartyTelemetryNoise(
+        "https://events.backtrace.io/api/unique-events/submit",
+        500,
+        "https://www.saucedemo.com"
+      ),
+      false
+    );
   });
 });

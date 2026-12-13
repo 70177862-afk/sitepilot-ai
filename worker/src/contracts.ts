@@ -68,6 +68,7 @@ export interface DomSnapshot {
   buttons: InteractiveElementSnapshot[];
   inputs: InteractiveElementSnapshot[];
   formsCount: number;
+  visibleTextExcerpt?: string;
   capturedAt: string;
 }
 
