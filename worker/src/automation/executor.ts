@@ -51,7 +51,12 @@ async function captureScreenshotBase64(
   stepNumber?: number
 ): Promise<string | undefined> {
   try {
-    const buffer = await page.screenshot({ type: "png", fullPage: false, timeout: 8000 });
+    const buffer = await page.screenshot({
+      type: "png",
+      fullPage: false,
+      animations: "disabled",
+      timeout: 5000,
+    });
     logWorker("info", "Captured step screenshot", {
       runId,
       stepNumber,
@@ -114,6 +119,7 @@ export async function executePlaywrightRun(params: {
   let baselineScreenshot: string | undefined;
   let domSnapshot: DomSnapshot | undefined;
 
+  const pendingRunningEmits: Array<Promise<unknown>> = [];
   const emitStep = async (
     stepNumber: number,
     actionType: StepActionType,
@@ -127,7 +133,7 @@ export async function executePlaywrightRun(params: {
       screenshotBase64?: string;
     }
   ) => {
-    await emit({
+    const promise = emit({
       type: "step:update",
       runId: job.runId,
       stepNumber,
@@ -142,6 +148,12 @@ export async function executePlaywrightRun(params: {
       telemetrySummary: collector.getSummary(),
       timestamp: new Date().toISOString(),
     });
+    if (status === "RUNNING") {
+      // Do not block the next Playwright action on live RUNNING status HTTP round-trips
+      pendingRunningEmits.push(promise);
+      return;
+    }
+    await promise;
   };
 
   try {
@@ -219,6 +231,7 @@ export async function executePlaywrightRun(params: {
     });
 
     domSnapshot = await extractDomSnapshot(page);
+    collector.setDiscoveredLinksIfUnchecked(domSnapshot.links.length);
     passedSteps += 1;
 
     await emit({
@@ -398,6 +411,9 @@ export async function executePlaywrightRun(params: {
     failedSteps += flowReport.failedSteps;
 
     throwIfAborted(signal);
+    if (pendingRunningEmits.length > 0) {
+      await Promise.allSettled(pendingRunningEmits);
+    }
 
     await emit({
       type: "run:stage",

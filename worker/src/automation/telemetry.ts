@@ -65,6 +65,13 @@ export class TelemetryCollector {
     this.externalLinksChecked += stats.externalChecked;
   }
 
+  public setDiscoveredLinksIfUnchecked(discovered: number): void {
+    if (this.linksChecked === 0 && this.linksDiscovered === 0 && discovered > 0) {
+      this.linksDiscovered = discovered;
+      this.linksSkipped = discovered;
+    }
+  }
+
   public attach(page: Page): () => void {
     const onConsole = (msg: import("playwright").ConsoleMessage) => {
       const type = msg.type();

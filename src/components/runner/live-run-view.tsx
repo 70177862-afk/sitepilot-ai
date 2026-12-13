@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+import { formatLinkAuditLabel } from "@/lib/export/markdown";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -539,7 +540,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
             },
             {
               label: "Broken links",
-              value: telemetry ? `${telemetry.brokenLinks} / ${telemetry.linksChecked}` : "0 / 0",
+              value: formatLinkAuditLabel(telemetry, true),
             },
             {
               label: "Initial load",

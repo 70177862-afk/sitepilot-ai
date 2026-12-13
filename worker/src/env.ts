@@ -7,7 +7,7 @@ const workerEnvSchema = z.object({
   WEB_APP_CALLBACK_URL: z.string().url().default("http://localhost:3000"),
   MAX_CONCURRENT_RUNS: z.coerce.number().int().min(1).max(10).default(2),
   MAX_QUEUED_RUNS: z.coerce.number().int().min(1).max(100).default(25),
-  RUN_TIMEOUT_MS: z.coerce.number().int().min(5000).max(300000).default(90000),
+  RUN_TIMEOUT_MS: z.coerce.number().int().min(5000).max(360000).default(240000),
   NAVIGATION_TIMEOUT_MS: z.coerce.number().int().min(2000).max(60000).default(20000),
   ACTION_TIMEOUT_MS: z.coerce.number().int().min(1000).max(30000).default(8000),
   LINK_CHECK_TIMEOUT_MS: z.coerce.number().int().min(1000).max(20000).default(6000),

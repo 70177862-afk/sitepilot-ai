@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildAnalyticsFromRecords } from "../src/lib/analytics";
 import { generateJsonReport } from "../src/lib/export/json";
-import { generateMarkdownReport, formatAIProviderLabel } from "../src/lib/export/markdown";
+import {
+  generateMarkdownReport,
+  formatAIProviderLabel,
+  formatLinkAuditLabel,
+} from "../src/lib/export/markdown";
 import { generatePdfReport } from "../src/lib/export/pdf";
 import type { SerializedTestRun } from "../src/lib/run-serializer";
 import { buildRunsWhereClause, parseRunFilters } from "../src/lib/runs-query";
@@ -145,6 +149,8 @@ describe("Report exporters (Markdown, JSON, PDF)", () => {
       },
     };
     assert.ok(generateMarkdownReport(zeroLinksRun).includes("Not checked (3 discovered, 3 skipped)"));
+    assert.equal(formatLinkAuditLabel(zeroLinksRun.telemetrySummary, true), "Not checked (3 disc., 3 skip.)");
+    assert.equal(formatLinkAuditLabel(null, true), "Not checked (0 disc., 0 skip.)");
   });
 
   it("generates a valid PDF binary starting with %PDF-", async () => {

@@ -1,4 +1,23 @@
 import type { SerializedTestRun } from "@/lib/run-serializer";
+import type { TelemetrySummary } from "@/types/testing";
+
+export function formatLinkAuditLabel(
+  telemetry: TelemetrySummary | null | undefined,
+  compact = false
+): string {
+  if (!telemetry || telemetry.linksChecked === 0) {
+    const discovered = telemetry?.linksDiscovered ?? 0;
+    const skipped = telemetry?.linksSkipped ?? 0;
+    return compact
+      ? `Not checked (${discovered} disc., ${skipped} skip.)`
+      : `Not checked (${discovered} discovered, ${skipped} skipped)`;
+  }
+  const discovered = telemetry.linksDiscovered ?? telemetry.linksChecked;
+  const skipped = telemetry.linksSkipped ?? 0;
+  return compact
+    ? `${telemetry.brokenLinks} / ${telemetry.linksChecked}`
+    : `${telemetry.brokenLinks} broken / ${telemetry.linksChecked} checked (${discovered} discovered, ${skipped} skipped)`;
+}
 
 export function formatAIProviderLabel(run: SerializedTestRun): string {
   const analysisSource = run.aiAnalysis?.source;
@@ -67,13 +86,7 @@ export function generateMarkdownReport(run: SerializedTestRun): string {
     lines.push(`| Uncaught Page Exceptions | ${t.pageErrors} |`);
     lines.push(`| Failed Network Requests | ${t.failedRequests} |`);
     lines.push(`| HTTP >= 400 Responses | ${t.httpErrors} |`);
-    lines.push(
-      `| Broken Links | ${
-        t.linksChecked === 0
-          ? `Not checked (${t.linksDiscovered ?? 0} discovered, ${t.linksSkipped ?? 0} skipped)`
-          : `${t.brokenLinks} broken / ${t.linksChecked} checked (${t.linksDiscovered ?? t.linksChecked} discovered, ${t.linksSkipped ?? 0} skipped)`
-      } |`
-    );
+    lines.push(`| Broken Links | ${formatLinkAuditLabel(t)} |`);
     lines.push(`| Initial Load Time | ${t.loadTimeMs !== null ? `${t.loadTimeMs}ms` : "N/A"} |`);
     lines.push("");
   }

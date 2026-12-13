@@ -38,6 +38,15 @@ describe("Worker security helpers", () => {
       })
     );
   });
+
+  it("defaults RUN_TIMEOUT_MS to 240000ms (above 90s) for complete multi-step workflows", () => {
+    const env = getWorkerEnv({
+      NODE_ENV: "test",
+      WORKER_SHARED_SECRET: "test-secret-12345678",
+    });
+    assert.equal(env.RUN_TIMEOUT_MS, 240000);
+    assert.ok(env.RUN_TIMEOUT_MS >= 180000);
+  });
 });
 
 describe("Playwright worker service integration", () => {

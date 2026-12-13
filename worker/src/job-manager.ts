@@ -153,11 +153,16 @@ export class JobManager {
     job.record.status = "RUNNING";
     job.record.startedAt = new Date().toISOString();
 
+    const effectiveTimeoutMs =
+      job.request.depth === "SMOKE"
+        ? Math.min(this.env.RUN_TIMEOUT_MS, 120000)
+        : this.env.RUN_TIMEOUT_MS;
+
     const timeoutHandle = setTimeout(() => {
       job.abortController.abort(
-        new JobTimeoutError(`Run timed out after ${this.env.RUN_TIMEOUT_MS}ms.`)
+        new JobTimeoutError(`Run timed out after ${effectiveTimeoutMs}ms.`)
       );
-    }, this.env.RUN_TIMEOUT_MS);
+    }, effectiveTimeoutMs);
 
     const emit = async (event: WorkerCallbackEvent) => {
       return this.postCallback(job.request.callbackUrl, event);

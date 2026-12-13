@@ -1,6 +1,6 @@
 import PDFDocument from "pdfkit";
 import type { SerializedTestRun } from "@/lib/run-serializer";
-import { formatAIProviderLabel } from "./markdown";
+import { formatAIProviderLabel, formatLinkAuditLabel } from "./markdown";
 
 export type ArtifactLoader = (relativePath: string) => Promise<Buffer | null>;
 
@@ -114,11 +114,7 @@ export async function generatePdfReport(
           `Console Errors: ${t.consoleErrors}   |   Page Exceptions: ${t.pageErrors}   |   HTTP >= 400: ${t.httpErrors}   |   Failed Requests: ${t.failedRequests}`
         )
         .text(
-          `Links: ${
-            t.linksChecked === 0
-              ? `Not checked (${t.linksDiscovered ?? 0} discovered, ${t.linksSkipped ?? 0} skipped)`
-              : `${t.brokenLinks} broken / ${t.linksChecked} checked (${t.linksDiscovered ?? t.linksChecked} discovered, ${t.linksSkipped ?? 0} skipped)`
-          }   |   Initial Load Time: ${t.loadTimeMs !== null ? `${t.loadTimeMs}ms` : "N/A"}`
+          `Links: ${formatLinkAuditLabel(t)}   |   Initial Load Time: ${t.loadTimeMs !== null ? `${t.loadTimeMs}ms` : "N/A"}`
         );
       doc.moveDown(0.8);
     }
