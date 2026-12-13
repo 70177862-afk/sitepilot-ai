@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/db/prisma";
 import { getServerSession } from "@/lib/auth";
+import { cancelRunForUser } from "@/lib/run-cancellation";
 import { notifyRunUpdated } from "@/lib/run-events";
 import { cancelWorkerJob } from "@/lib/worker-client";
 
@@ -21,46 +22,63 @@ export async function POST(
     return NextResponse.json({ error: "Invalid run ID" }, { status: 400 });
   }
 
-  const run = await prisma.testRun.findFirst({
-    where: {
-      id,
-      userId: session.user.id,
-    },
-    select: { id: true, status: true },
-  });
-
-  if (!run) {
-    return NextResponse.json({ error: "Test run not found" }, { status: 404 });
-  }
-
-  if (run.status !== "QUEUED" && run.status !== "RUNNING") {
-    return NextResponse.json({ error: `Run is already ${run.status}` }, { status: 409 });
-  }
-
-  try {
-    const workerResult = await cancelWorkerJob(run.id);
-    if (!workerResult.cancelled) {
-      await prisma.$transaction([
-        prisma.testStep.updateMany({
-          where: { runId: run.id, status: { in: ["PENDING", "RUNNING"] } },
-          data: { status: "SKIPPED" },
-        }),
-        prisma.testRun.update({
-          where: { id: run.id },
+  const outcome = await cancelRunForUser(id, session.user.id, {
+    findRun: (runId, userId) =>
+      prisma.testRun.findFirst({
+        where: { id: runId, userId },
+        select: { id: true, status: true },
+      }),
+    cancelWorker: (runId) => cancelWorkerJob(runId),
+    markCancelledInDb: async (runId, now) => {
+      const updatedCount = await prisma.$transaction(async (tx) => {
+        const res = await tx.testRun.updateMany({
+          where: {
+            id: runId,
+            status: { in: ["QUEUED", "RUNNING"] },
+          },
           data: {
             status: "CANCELLED",
-            completedAt: new Date(),
-            lastEventAt: new Date(),
+            completedAt: now,
+            lastEventAt: now,
           },
-        }),
-      ]);
-    }
-    notifyRunUpdated(run.id);
-    return NextResponse.json({ cancelled: true, workerStatus: workerResult.status ?? "CANCELLED" });
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to cancel worker job" },
-      { status: 502 }
-    );
+        });
+
+        if (res.count > 0) {
+          await tx.testStep.updateMany({
+            where: { runId, status: { in: ["PENDING", "RUNNING"] } },
+            data: { status: "SKIPPED" },
+          });
+        }
+
+        return res.count;
+      });
+
+      if (updatedCount > 0) {
+        return "CANCELLED";
+      }
+
+      const latest = await prisma.testRun.findUnique({
+        where: { id: runId },
+        select: { status: true },
+      });
+      return latest?.status ?? "CANCELLED";
+    },
+    notifyUpdated: notifyRunUpdated,
+    warn: (message, err) => console.warn(message, err),
+  });
+
+  if (!outcome.ok) {
+    return NextResponse.json({ error: outcome.error }, { status: outcome.httpStatus });
   }
+
+  return NextResponse.json(
+    {
+      cancelled: outcome.cancelled,
+      status: outcome.status,
+      alreadyCancelled: outcome.alreadyCancelled ?? false,
+      alreadyFinished: outcome.alreadyFinished ?? false,
+      workerStatus: outcome.workerStatus,
+    },
+    { status: outcome.httpStatus }
+  );
 }

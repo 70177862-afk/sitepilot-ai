@@ -159,6 +159,18 @@ export async function POST(
     return NextResponse.json({ error: "Run not found" }, { status: 404 });
   }
 
+  if (
+    existingRun.status === "CANCELLED" ||
+    existingRun.status === "COMPLETED" ||
+    existingRun.status === "FAILED"
+  ) {
+    return NextResponse.json({
+      ok: true,
+      ignored: true,
+      status: existingRun.status,
+    });
+  }
+
   const now = new Date();
   const storage = getStorageProvider();
 

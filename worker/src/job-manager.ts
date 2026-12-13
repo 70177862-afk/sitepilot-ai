@@ -181,6 +181,15 @@ export class JobManager {
         },
       });
 
+      if (job.abortController.signal.aborted) {
+        const reason = job.abortController.signal.reason;
+        throw reason instanceof JobTimeoutError
+          ? reason
+          : new JobCancelledError(
+              reason instanceof Error ? reason.message : "Test run was cancelled."
+            );
+      }
+
       const durationMs = Date.now() - startMs;
       const delivered = await emit({
         type: "run:completed",
@@ -194,6 +203,9 @@ export class JobManager {
       });
 
       if (!delivered) {
+        if (job.abortController.signal.aborted) {
+          throw new JobCancelledError("Cancelled by user request.");
+        }
         await emit({
           type: "run:failed",
           runId: job.request.runId,

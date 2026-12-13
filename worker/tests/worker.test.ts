@@ -387,5 +387,20 @@ describe("Playwright worker service integration", () => {
       await new Promise((r) => setTimeout(r, 150));
     }
     assert.equal(finalStatus, "CANCELLED");
+
+    // Idempotent second cancel on already-cancelled run
+    const repeatCancelRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}/cancel`, {
+      method: "POST",
+      headers: { "X-Worker-Secret": testSecret },
+    });
+    assert.equal(repeatCancelRes.status, 200);
+    const repeatPayload = (await repeatCancelRes.json()) as {
+      cancelled: boolean;
+      status: string;
+      alreadyFinished?: boolean;
+    };
+    assert.equal(repeatPayload.cancelled, true);
+    assert.equal(repeatPayload.status, "CANCELLED");
+    assert.equal(repeatPayload.alreadyFinished, false);
   });
 });

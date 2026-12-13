@@ -111,7 +111,12 @@ export function createWorkerApp(customEnv?: WorkerEnv) {
       if (!result.found) {
         return sendJson(res, 404, { error: "Job not found." });
       }
-      return sendJson(res, 200, { cancelled: true, status: result.status });
+      const alreadyFinished = result.status === "COMPLETED" || result.status === "FAILED";
+      return sendJson(res, 200, {
+        cancelled: !alreadyFinished,
+        status: result.status,
+        alreadyFinished,
+      });
     }
 
     return sendJson(res, 404, { error: "Not found." });

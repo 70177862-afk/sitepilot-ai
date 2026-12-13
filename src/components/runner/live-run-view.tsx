@@ -254,17 +254,37 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
     try {
       const response = await fetch(`/api/runs/${run.id}/cancel`, {
         method: "POST",
+        signal: AbortSignal.timeout(10000),
       });
-      const data = (await response.json()) as { error?: string };
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        status?: SerializedTestRun["status"];
+        cancelled?: boolean;
+        alreadyFinished?: boolean;
+      };
       if (!response.ok) {
         setCancelError(data.error || "Unable to cancel run.");
         return;
       }
-      const latestRes = await fetch(`/api/runs/${run.id}`, { cache: "no-store" });
-      if (latestRes.ok) {
-        const latest = (await latestRes.json()) as { run?: SerializedTestRun };
-        if (latest.run) setRun(latest.run);
+
+      const latestRes = await fetch(`/api/runs/${run.id}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      }).catch(() => null);
+      if (latestRes?.ok) {
+        const latest = (await latestRes.json().catch(() => ({}))) as { run?: SerializedTestRun };
+        if (latest.run) {
+          setRun(latest.run);
+        }
+      } else if (data.status) {
+        const fallbackStatus = data.status;
+        setRun((prev) => ({
+          ...prev,
+          status: fallbackStatus,
+          completedAt: prev.completedAt ?? new Date().toISOString(),
+        }));
       }
+      router.refresh();
     } catch {
       setCancelError("Network error while cancelling run.");
     } finally {

@@ -88,6 +88,10 @@ export async function executePlaywrightRun(params: {
   );
   const { page } = session;
   const detachTelemetry = collector.attach(page);
+  const onAbort = () => {
+    void session.close().catch(() => {});
+  };
+  signal.addEventListener("abort", onAbort, { once: true });
 
   let passedSteps = 0;
   let failedSteps = 0;
@@ -176,6 +180,7 @@ export async function executePlaywrightRun(params: {
         });
       }
     } catch (err) {
+      throwIfAborted(signal);
       const errorDetail = err instanceof Error ? err.message : String(err);
       const screenshot = await captureScreenshotBase64(page);
       failedSteps += 1;
@@ -234,6 +239,7 @@ export async function executePlaywrightRun(params: {
         depth: job.depth,
         maxSteps: job.maxSteps,
         runId: job.runId,
+        signal,
       });
     } else {
       stepsToRun = buildDeterministicSteps(domSnapshot, job.depth, job.maxSteps);
@@ -270,6 +276,7 @@ export async function executePlaywrightRun(params: {
             collector,
             stepNumber: stepNum,
             baselineScreenshot,
+            signal,
           });
 
           if (linkResult.brokenCount > 0) {
@@ -307,6 +314,7 @@ export async function executePlaywrightRun(params: {
           });
         }
       } catch (err) {
+        throwIfAborted(signal);
         const errorDetail = err instanceof Error ? err.message : String(err);
         const failureScreenshot = (await captureScreenshotBase64(page)) ?? baselineScreenshot;
         collector.recordStepFailure({
@@ -372,6 +380,7 @@ export async function executePlaywrightRun(params: {
       failedSteps,
     };
   } finally {
+    signal.removeEventListener("abort", onAbort);
     collector.setCurrentStep(undefined);
     detachTelemetry();
     await session.close();
@@ -440,8 +449,9 @@ async function checkDiscoveredLinks(params: {
   collector: TelemetryCollector;
   stepNumber: number;
   baselineScreenshot?: string;
+  signal: AbortSignal;
 }): Promise<{ checkedCount: number; brokenCount: number }> {
-  const { page, links, allowLocalhost, timeoutMs, collector, stepNumber, baselineScreenshot } =
+  const { page, links, allowLocalhost, timeoutMs, collector, stepNumber, baselineScreenshot, signal } =
     params;
   const seen = new Set<string>();
   const targets: Array<{ url: string; selector: string }> = [];
@@ -457,6 +467,7 @@ async function checkDiscoveredLinks(params: {
 
   let brokenCount = 0;
   for (const target of targets) {
+    throwIfAborted(signal);
     try {
       const response = await page.context().request.get(target.url, {
         timeout: timeoutMs,
@@ -500,8 +511,9 @@ async function requestPlannedSteps(params: {
   depth: "SMOKE" | "STANDARD";
   maxSteps: number;
   runId: string;
+  signal: AbortSignal;
 }): Promise<PlannedAction[]> {
-  const { planCallbackUrl, sharedSecret, domSnapshot, depth, maxSteps, runId } = params;
+  const { planCallbackUrl, sharedSecret, domSnapshot, depth, maxSteps, runId, signal } = params;
   try {
     const response = await fetch(planCallbackUrl, {
       method: "POST",
@@ -510,7 +522,7 @@ async function requestPlannedSteps(params: {
         "X-Worker-Secret": sharedSecret,
       },
       body: JSON.stringify({ domSnapshot }),
-      signal: AbortSignal.timeout(28000),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(28000)]),
     });
 
     if (!response.ok) {
@@ -532,6 +544,7 @@ async function requestPlannedSteps(params: {
 
     return parsed.data.slice(0, maxSteps);
   } catch (err) {
+    throwIfAborted(signal);
     logWorker("warn", "Plan callback failed; falling back to deterministic steps", {
       runId,
       error: err instanceof Error ? err.message : String(err),
