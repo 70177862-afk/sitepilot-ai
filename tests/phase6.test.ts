@@ -133,6 +133,18 @@ describe("Report exporters (Markdown, JSON, PDF)", () => {
     };
     assert.equal(formatAIProviderLabel(fallbackRun), "deterministic fallback (gemini unavailable)");
     assert.ok(generateMarkdownReport(fallbackRun).includes("deterministic fallback (gemini unavailable)"));
+
+    const zeroLinksRun: SerializedTestRun = {
+      ...SAMPLE_RUN,
+      telemetrySummary: {
+        ...SAMPLE_RUN.telemetrySummary!,
+        brokenLinks: 0,
+        linksChecked: 0,
+        linksDiscovered: 3,
+        linksSkipped: 3,
+      },
+    };
+    assert.ok(generateMarkdownReport(zeroLinksRun).includes("Not checked (3 discovered, 3 skipped)"));
   });
 
   it("generates a valid PDF binary starting with %PDF-", async () => {

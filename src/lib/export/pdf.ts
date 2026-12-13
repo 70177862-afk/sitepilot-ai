@@ -114,7 +114,11 @@ export async function generatePdfReport(
           `Console Errors: ${t.consoleErrors}   |   Page Exceptions: ${t.pageErrors}   |   HTTP >= 400: ${t.httpErrors}   |   Failed Requests: ${t.failedRequests}`
         )
         .text(
-          `Broken Links: ${t.brokenLinks} / ${t.linksChecked} checked   |   Initial Load Time: ${t.loadTimeMs !== null ? `${t.loadTimeMs}ms` : "N/A"}`
+          `Links: ${
+            t.linksChecked === 0
+              ? `Not checked (${t.linksDiscovered ?? 0} discovered, ${t.linksSkipped ?? 0} skipped)`
+              : `${t.brokenLinks} broken / ${t.linksChecked} checked (${t.linksDiscovered ?? t.linksChecked} discovered, ${t.linksSkipped ?? 0} skipped)`
+          }   |   Initial Load Time: ${t.loadTimeMs !== null ? `${t.loadTimeMs}ms` : "N/A"}`
         );
       doc.moveDown(0.8);
     }

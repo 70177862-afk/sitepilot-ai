@@ -25,6 +25,10 @@ export class TelemetryCollector {
   private httpErrors = 0;
   private brokenLinks = 0;
   private linksChecked = 0;
+  private linksDiscovered = 0;
+  private linksSkipped = 0;
+  private internalLinksChecked = 0;
+  private externalLinksChecked = 0;
   private loadTimeMs: number | null = null;
   private currentStepNumber: number | undefined;
   private targetOrigin: string | undefined;
@@ -45,6 +49,20 @@ export class TelemetryCollector {
 
   public recordLinksChecked(count: number): void {
     this.linksChecked += count;
+  }
+
+  public recordLinkAudit(stats: {
+    discovered: number;
+    checked: number;
+    skipped: number;
+    internalChecked: number;
+    externalChecked: number;
+  }): void {
+    this.linksDiscovered += stats.discovered;
+    this.linksChecked += stats.checked;
+    this.linksSkipped += stats.skipped;
+    this.internalLinksChecked += stats.internalChecked;
+    this.externalLinksChecked += stats.externalChecked;
   }
 
   public attach(page: Page): () => void {
@@ -265,6 +283,10 @@ export class TelemetryCollector {
       httpErrors: this.httpErrors,
       brokenLinks: this.brokenLinks,
       linksChecked: this.linksChecked,
+      linksDiscovered: this.linksDiscovered,
+      linksSkipped: this.linksSkipped,
+      internalLinksChecked: this.internalLinksChecked,
+      externalLinksChecked: this.externalLinksChecked,
       loadTimeMs: this.loadTimeMs,
     };
   }

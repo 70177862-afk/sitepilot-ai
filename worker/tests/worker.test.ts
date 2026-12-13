@@ -80,6 +80,12 @@ describe("Playwright worker service integration", () => {
         return;
       }
 
+      if (url === "/captcha-gate") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end("<html><head><title>Just a moment...</title></head><body><h1>Verify you are human</h1></body></html>");
+        return;
+      }
+
       if (url === "/store-login") {
         res.writeHead(200, { "Content-Type": "text/html" });
         res.end(`<!doctype html>
@@ -745,6 +751,40 @@ describe("Playwright worker service integration", () => {
       timestamp: new Date().toISOString(),
     };
     assert.equal("screenshotBase64" in stepWithoutShot, false);
+  });
+
+  it("stops safely when CAPTCHA or anti-bot verification blocks the target page", async () => {
+    const runId = randomUUID();
+    const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": testSecret,
+      },
+      body: JSON.stringify({
+        runId,
+        targetUrl: `http://127.0.0.1:${fixturePort}/captcha-gate`,
+        viewport: "DESKTOP",
+        depth: "STANDARD",
+        maxSteps: 10,
+        callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
+      }),
+    });
+    assert.equal(res.status, 202);
+
+    let finalStatus = "";
+    for (let i = 0; i < 40; i++) {
+      const statusRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}`, {
+        headers: { "X-Worker-Secret": testSecret },
+      });
+      finalStatus = ((await statusRes.json()) as { job: { status: string } }).job.status;
+      if (finalStatus === "COMPLETED" || finalStatus === "FAILED") break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    assert.equal(finalStatus, "FAILED");
+    const failedEvent = receivedEvents.find((ev) => ev.runId === runId && ev.type === "run:failed");
+    assert.ok(failedEvent && failedEvent.type === "run:failed");
+    assert.match(failedEvent.errorMessage, /anti-bot\/CAPTCHA/i);
   });
 
   it("distinguishes browser unload permissions-policy warnings from application defects", () => {

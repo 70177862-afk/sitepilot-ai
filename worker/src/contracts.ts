@@ -91,6 +91,10 @@ export interface TelemetrySummary {
   httpErrors: number;
   brokenLinks: number;
   linksChecked: number;
+  linksDiscovered?: number;
+  linksSkipped?: number;
+  internalLinksChecked?: number;
+  externalLinksChecked?: number;
   loadTimeMs: number | null;
 }
 

@@ -67,7 +67,13 @@ export function generateMarkdownReport(run: SerializedTestRun): string {
     lines.push(`| Uncaught Page Exceptions | ${t.pageErrors} |`);
     lines.push(`| Failed Network Requests | ${t.failedRequests} |`);
     lines.push(`| HTTP >= 400 Responses | ${t.httpErrors} |`);
-    lines.push(`| Broken Links | ${t.brokenLinks} / ${t.linksChecked} checked |`);
+    lines.push(
+      `| Broken Links | ${
+        t.linksChecked === 0
+          ? `Not checked (${t.linksDiscovered ?? 0} discovered, ${t.linksSkipped ?? 0} skipped)`
+          : `${t.brokenLinks} broken / ${t.linksChecked} checked (${t.linksDiscovered ?? t.linksChecked} discovered, ${t.linksSkipped ?? 0} skipped)`
+      } |`
+    );
     lines.push(`| Initial Load Time | ${t.loadTimeMs !== null ? `${t.loadTimeMs}ms` : "N/A"} |`);
     lines.push("");
   }

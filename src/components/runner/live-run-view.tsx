@@ -111,6 +111,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
   const [rerunning, setRerunning] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [inspectedIssue, setInspectedIssue] = useState<SerializedDetectedIssue | null>(null);
+  const [brokenArtifactPaths, setBrokenArtifactPaths] = useState<Record<string, true>>({});
   const [elapsedMs, setElapsedMs] = useState<number>(() => {
     if (initialRun.durationMs !== null) return initialRun.durationMs;
     const base = initialRun.startedAt ?? initialRun.createdAt;
@@ -666,7 +667,8 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
 
           <div className="relative flex min-h-[280px] flex-1 items-center justify-center bg-zinc-100 p-3 dark:bg-zinc-950">
             <AnimatePresence mode="wait">
-              {activeScreenshotStep?.screenshotPath ? (
+              {activeScreenshotStep?.screenshotPath &&
+              !brokenArtifactPaths[activeScreenshotStep.screenshotPath] ? (
                 <motion.img
                   key={`${activeScreenshotStep.screenshotPath}-${run.lastEventAt ?? activeScreenshotStep.stepNumber}`}
                   initial={{ opacity: 0 }}
@@ -677,6 +679,13 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                     run.lastEventAt ?? String(activeScreenshotStep.stepNumber)
                   )}`}
                   alt={`Browser preview for step ${activeScreenshotStep.stepNumber}`}
+                  onError={() => {
+                    const failedPath = activeScreenshotStep.screenshotPath;
+                    if (!failedPath) return;
+                    setBrokenArtifactPaths((prev) =>
+                      prev[failedPath] ? prev : { ...prev, [failedPath]: true }
+                    );
+                  }}
                   className="max-h-[380px] w-full rounded-md border border-zinc-200 object-contain shadow-xs dark:border-zinc-800"
                 />
               ) : (

@@ -234,6 +234,11 @@ export async function executePlaywrightRun(params: {
       durationMs: Date.now() - inspectStart,
     });
 
+    const accessBlockReason = detectAccessBlock(domSnapshot);
+    if (accessBlockReason) {
+      throw new Error(`Testing blocked by anti-bot/CAPTCHA or access protection: ${accessBlockReason}`);
+    }
+
     throwIfAborted(signal);
 
     // Build action steps: use explicit plannedSteps, request AI plan via planCallbackUrl, or fall back to deterministic checks
@@ -513,21 +518,32 @@ async function checkDiscoveredLinks(params: {
 }): Promise<{ checkedCount: number; brokenCount: number }> {
   const { page, links, allowLocalhost, timeoutMs, collector, stepNumber, baselineScreenshot, signal } =
     params;
+  const pageOrigin = new URL(page.url()).origin;
   const seen = new Set<string>();
-  const targets: Array<{ url: string; selector: string }> = [];
+  const targets: Array<{ url: string; selector: string; isExternal: boolean }> = [];
+  let discovered = 0;
+  let skipped = 0;
 
   for (const link of links) {
     if (!link.href || seen.has(link.href)) continue;
-    const check = validateTargetUrl(link.href, allowLocalhost);
-    if (!check.valid) continue;
     seen.add(link.href);
-    targets.push({ url: check.url, selector: link.selector });
-    if (targets.length >= 10) break;
+    discovered += 1;
+    const check = validateTargetUrl(link.href, allowLocalhost);
+    if (!check.valid || targets.length >= 10) {
+      skipped += 1;
+      continue;
+    }
+    const isExternal = new URL(check.url).origin !== pageOrigin;
+    targets.push({ url: check.url, selector: link.selector, isExternal });
   }
 
   let brokenCount = 0;
+  let internalChecked = 0;
+  let externalChecked = 0;
   for (const target of targets) {
     throwIfAborted(signal);
+    if (target.isExternal) externalChecked += 1;
+    else internalChecked += 1;
     try {
       const response = await page.context().request.get(target.url, {
         timeout: timeoutMs,
@@ -560,7 +576,13 @@ async function checkDiscoveredLinks(params: {
     }
   }
 
-  collector.recordLinksChecked(targets.length);
+  collector.recordLinkAudit({
+    discovered,
+    checked: targets.length,
+    skipped,
+    internalChecked,
+    externalChecked,
+  });
   return { checkedCount: targets.length, brokenCount };
 }
 
@@ -1338,8 +1360,11 @@ async function executeDynamicInstructionFlows(params: {
             await page.waitForLoadState("domcontentloaded", { timeout: 3000 }).catch(() => {});
             const urlComplete = /complete|confirmation|thank/i.test(page.url());
             const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
-            if (!urlComplete && !/\b(thank you|order complete|dispatched|confirmed)\b/i.test(bodyText)) {
-              throw new Error("Order confirmation state was not detected after clicking Finish.");
+            const msgComplete = /\b(thank you|order complete|dispatched|confirmed)\b/i.test(bodyText);
+            if (!urlComplete || !msgComplete) {
+              throw new Error(
+                `Order confirmation assertion failed (urlComplete=${urlComplete}, msgComplete=${msgComplete}).`
+              );
             }
           }
         );
@@ -1357,6 +1382,18 @@ async function executeDynamicInstructionFlows(params: {
   });
 
   return { passedSteps, failedSteps, summary };
+}
+
+function detectAccessBlock(snapshot: DomSnapshot): string | null {
+  const haystack = `${snapshot.title} ${snapshot.headings.join(" ")} ${snapshot.visibleTextExcerpt ?? ""}`.trim();
+  if (!haystack) return null;
+  if (/\b(verify you are human|checking your browser before accessing|just a moment\.\.\.|attention required!\s*\|\s*cloudflare)\b/i.test(haystack)) {
+    return "Detected Cloudflare/anti-bot verification challenge.";
+  }
+  if (/\b(g-recaptcha|h-captcha|cf-turnstile|captcha)\b/i.test(haystack) && snapshot.inputs.length === 0) {
+    return "Detected CAPTCHA gate preventing automated interaction.";
+  }
+  return null;
 }
 
 function buildExecutiveSummary(params: {
@@ -1382,9 +1419,14 @@ function buildExecutiveSummary(params: {
   }
   const flowSentence = flowParts.length > 0 ? ` ${flowParts.join(" ")}` : "";
 
+  const linkPhrase =
+    telemetrySummary.linksChecked > 0
+      ? `${telemetrySummary.linksChecked} link(s) verified`
+      : `no link checks executed (${telemetrySummary.linksDiscovered ?? 0} discovered)`;
+
   if (issues.length === 0 && failedSteps === 0) {
-    return `Completed automated browser check of ${targetUrl}. All ${passedSteps} step(s) passed with ${telemetrySummary.linksChecked} link(s) verified and no console, script, or HTTP errors detected.${flowSentence}`;
+    return `Completed automated browser check of ${targetUrl}. All ${passedSteps} step(s) passed with ${linkPhrase} and no console, script, or HTTP errors detected.${flowSentence}`;
   }
 
-  return `Completed automated browser check of ${targetUrl} (${passedSteps} step(s) passed, ${failedSteps} failed). Detected ${issues.length} verified issue(s) across ${telemetrySummary.linksChecked} checked link(s), ${telemetrySummary.consoleErrors} console error(s), ${telemetrySummary.pageErrors} page exception(s), and ${telemetrySummary.httpErrors + telemetrySummary.failedRequests} network error(s).${flowSentence}`;
+  return `Completed automated browser check of ${targetUrl} (${passedSteps} step(s) passed, ${failedSteps} failed). Detected ${issues.length} verified issue(s) across ${telemetrySummary.linksChecked} checked link(s) (${telemetrySummary.linksDiscovered ?? telemetrySummary.linksChecked} discovered), ${telemetrySummary.consoleErrors} console error(s), ${telemetrySummary.pageErrors} page exception(s), and ${telemetrySummary.httpErrors + telemetrySummary.failedRequests} network error(s).${flowSentence}`;
 }
