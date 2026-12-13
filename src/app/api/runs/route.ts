@@ -96,7 +96,12 @@ export async function POST(request: Request) {
   });
 
   const requestOrigin = new URL(request.url).origin;
-  const appBaseUrl = (env.BETTER_AUTH_URL || env.NEXT_PUBLIC_APP_URL || requestOrigin).replace(/\/$/, "");
+  const configuredAppUrl =
+    env.BETTER_AUTH_URL ||
+    (env.NEXT_PUBLIC_APP_URL && env.NEXT_PUBLIC_APP_URL !== "http://localhost:3000"
+      ? env.NEXT_PUBLIC_APP_URL
+      : undefined);
+  const appBaseUrl = (configuredAppUrl || requestOrigin).replace(/\/$/, "");
   const callbackUrl = `${appBaseUrl}/api/worker/runs/${run.id}/events`;
   const planCallbackUrl = `${appBaseUrl}/api/worker/runs/${run.id}/plan`;
 

@@ -193,11 +193,15 @@ export async function POST(
     case "step:update": {
       let screenshotPath: string | undefined;
       if (event.screenshotBase64) {
-        const buffer = Buffer.from(event.screenshotBase64, "base64");
-        screenshotPath = await storage.saveArtifact(
-          `runs/${runId}/step-${event.stepNumber}.png`,
-          buffer
-        );
+        try {
+          const buffer = Buffer.from(event.screenshotBase64, "base64");
+          screenshotPath = await storage.saveArtifact(
+            `runs/${runId}/step-${event.stepNumber}.png`,
+            buffer
+          );
+        } catch (err) {
+          console.warn("[events] Failed saving step screenshot artifact:", err);
+        }
       }
 
       await prisma.$transaction([
@@ -311,11 +315,15 @@ export async function POST(
           let screenshotPath = matchedStep?.screenshotPath ?? undefined;
 
           if (issue.evidence.screenshotBase64) {
-            const buffer = Buffer.from(issue.evidence.screenshotBase64, "base64");
-            screenshotPath = await storage.saveArtifact(
-              `runs/${runId}/issue-${index + 1}.png`,
-              buffer
-            );
+            try {
+              const buffer = Buffer.from(issue.evidence.screenshotBase64, "base64");
+              screenshotPath = await storage.saveArtifact(
+                `runs/${runId}/issue-${index + 1}.png`,
+                buffer
+              );
+            } catch (err) {
+              console.warn("[events] Failed saving issue screenshot artifact:", err);
+            }
           }
 
           const { screenshotBase64: _discardBase64, ...restEvidence } = issue.evidence;

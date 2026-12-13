@@ -138,7 +138,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
 
   // SSE subscription with automatic reconnection + REST fallback
   useEffect(() => {
-    if (isTerminalStatus(run.status)) {
+    if (terminal) {
       setConnectionState("closed");
       return;
     }
@@ -146,7 +146,19 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
     let disposed = false;
     let source: EventSource | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let fallbackSyncTimer: ReturnType<typeof setInterval> | null = null;
     let retryAttempt = 0;
+
+    const stopTimers = () => {
+      if (fallbackSyncTimer) {
+        clearInterval(fallbackSyncTimer);
+        fallbackSyncTimer = null;
+      }
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    };
 
     const fetchFallbackSnapshot = async () => {
       try {
@@ -156,7 +168,9 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
         if (data.run && !disposed) {
           setRun(data.run);
           if (isTerminalStatus(data.run.status)) {
+            stopTimers();
             setConnectionState("closed");
+            source?.close();
             router.refresh();
           }
         }
@@ -196,6 +210,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
 
       source.addEventListener("done", () => {
         if (disposed) return;
+        stopTimers();
         setConnectionState("closed");
         source?.close();
         router.refresh();
@@ -219,12 +234,19 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
 
     connect();
 
+    // Safety-net periodic sync while active in case an upstream proxy buffers SSE frames
+    fallbackSyncTimer = setInterval(() => {
+      if (!disposed) {
+        void fetchFallbackSnapshot();
+      }
+    }, 4000);
+
     return () => {
       disposed = true;
-      if (reconnectTimer) clearTimeout(reconnectTimer);
+      stopTimers();
       source?.close();
     };
-  }, [run.id, run.status, router]);
+  }, [run.id, terminal, router]);
 
   async function handleCancelRun() {
     setCancelError(null);

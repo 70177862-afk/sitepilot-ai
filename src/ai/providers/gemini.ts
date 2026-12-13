@@ -162,16 +162,20 @@ export class GeminiAIProvider implements AIProvider {
   }
 
   private async withRetries<T>(operation: () => Promise<T>): Promise<T> {
+    const deadline = Date.now() + 40000;
     let lastError: unknown;
     for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+      if (Date.now() >= deadline) {
+        throw lastError ?? new Error("Gemini request exceeded overall time budget.");
+      }
       try {
         return await operation();
       } catch (err) {
         lastError = err;
-        if (attempt === this.maxRetries || !isRetryableError(err)) {
+        if (attempt === this.maxRetries || !isRetryableError(err) || Date.now() >= deadline) {
           throw err;
         }
-        const delayMs = 400 * Math.pow(2, attempt);
+        const delayMs = Math.min(1500, 400 * Math.pow(2, attempt));
         await new Promise((resolve) => setTimeout(resolve, delayMs));
       }
     }

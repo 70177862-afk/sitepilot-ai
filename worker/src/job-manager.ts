@@ -160,7 +160,7 @@ export class JobManager {
     }, this.env.RUN_TIMEOUT_MS);
 
     const emit = async (event: WorkerCallbackEvent) => {
-      await this.postCallback(job.request.callbackUrl, event);
+      return this.postCallback(job.request.callbackUrl, event);
     };
 
     try {
@@ -176,11 +176,13 @@ export class JobManager {
         env: this.env,
         browserManager: this.browserManager,
         signal: job.abortController.signal,
-        emit,
+        emit: async (ev) => {
+          await emit(ev);
+        },
       });
 
       const durationMs = Date.now() - startMs;
-      await emit({
+      const delivered = await emit({
         type: "run:completed",
         runId: job.request.runId,
         healthScore: result.healthScore,
@@ -190,6 +192,17 @@ export class JobManager {
         durationMs,
         timestamp: new Date().toISOString(),
       });
+
+      if (!delivered) {
+        await emit({
+          type: "run:failed",
+          runId: job.request.runId,
+          errorMessage:
+            "Playwright run finished, but final report delivery to the web API failed or timed out.",
+          durationMs,
+          timestamp: new Date().toISOString(),
+        });
+      }
 
       job.record.status = "COMPLETED";
       job.record.completedAt = new Date().toISOString();
@@ -235,8 +248,11 @@ export class JobManager {
     }
   }
 
-  private async postCallback(callbackUrl: string, event: WorkerCallbackEvent): Promise<void> {
+  private async postCallback(callbackUrl: string, event: WorkerCallbackEvent): Promise<boolean> {
     const maxAttempts = 3;
+    // `run:completed` triggers AI analysis + artifact reads on the web server and needs a longer timeout
+    const timeoutMs = event.type === "run:completed" ? 55000 : 15000;
+
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         const response = await fetch(callbackUrl, {
@@ -246,12 +262,14 @@ export class JobManager {
             "X-Worker-Secret": this.env.WORKER_SHARED_SECRET,
           },
           body: JSON.stringify(event),
-          signal: AbortSignal.timeout(10000),
+          signal: AbortSignal.timeout(timeoutMs),
         });
 
         if (response.ok) {
-          return;
+          return true;
         }
+
+        const errorBody = await response.text().catch(() => "");
 
         // Do not retry 4xx errors
         if (response.status >= 400 && response.status < 500) {
@@ -259,8 +277,26 @@ export class JobManager {
             runId: event.runId,
             eventType: event.type,
             status: response.status,
+            errorBody: errorBody.slice(0, 300),
           });
-          return;
+          return false;
+        }
+
+        logWorker("warn", "Web app callback returned 5xx; retrying", {
+          runId: event.runId,
+          eventType: event.type,
+          status: response.status,
+          attempt,
+          errorBody: errorBody.slice(0, 300),
+        });
+
+        if (attempt === maxAttempts) {
+          logWorker("error", "Callback failed with 5xx after retries", {
+            runId: event.runId,
+            eventType: event.type,
+            status: response.status,
+          });
+          return false;
         }
       } catch (err) {
         if (attempt === maxAttempts) {
@@ -269,12 +305,14 @@ export class JobManager {
             eventType: event.type,
             error: err instanceof Error ? err.message : String(err),
           });
-          return;
+          return false;
         }
       }
 
-      await new Promise((resolve) => setTimeout(resolve, attempt * 300));
+      await new Promise((resolve) => setTimeout(resolve, attempt * 400));
     }
+
+    return false;
   }
 
   private evictOldCompletedJobs(): void {
