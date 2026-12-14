@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { getTrustedOrigins, isOriginTrusted } from "../src/lib/auth-origins";
 import { resetEnvCache, validateProductionReadiness } from "../src/lib/env";
 import { getStorageProvider, S3StorageProvider } from "../src/lib/storage";
 import {
@@ -54,6 +55,7 @@ describe("Production environment readiness", () => {
       DIRECT_URL: undefined,
       BETTER_AUTH_SECRET: undefined,
       BETTER_AUTH_URL: undefined,
+      BETTER_AUTH_TRUSTED_ORIGINS: undefined,
       AUTH_SECRET: undefined,
       NEXT_PUBLIC_APP_URL: "https://sitepilot.example.com",
       AI_PROVIDER: "gemini",
@@ -153,6 +155,7 @@ describe("Storage providers (Local & S3 SigV4)", () => {
         DIRECT_URL: undefined,
         BETTER_AUTH_SECRET: "a-very-strong-better-auth-secret-value",
         BETTER_AUTH_URL: "https://sitepilot.example.com",
+        BETTER_AUTH_TRUSTED_ORIGINS: undefined,
         AUTH_SECRET: undefined,
         NEXT_PUBLIC_APP_URL: "https://sitepilot.example.com",
         AI_PROVIDER: "gemini",
@@ -191,6 +194,7 @@ describe("Storage providers (Local & S3 SigV4)", () => {
         DIRECT_URL: undefined,
         BETTER_AUTH_SECRET: "a-very-strong-better-auth-secret-value",
         BETTER_AUTH_URL: "https://sitepilot.example.com",
+        BETTER_AUTH_TRUSTED_ORIGINS: undefined,
         AUTH_SECRET: undefined,
         NEXT_PUBLIC_APP_URL: "https://sitepilot.example.com",
         AI_PROVIDER: "gemini",
@@ -254,5 +258,51 @@ describe("Storage providers (Local & S3 SigV4)", () => {
       else process.env.BLOB_READ_WRITE_TOKEN = prevToken;
       resetEnvCache();
     }
+  });
+});
+
+describe("Better Auth trustedOrigins security", () => {
+  it("trusts canonical production domain and exact Vercel deployment/branch URLs without wildcards", () => {
+    const prodEnv: NodeJS.ProcessEnv = {
+      NODE_ENV: "production",
+      BETTER_AUTH_URL: "https://sitepilot-ai-beta.vercel.app",
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+      VERCEL_URL: "sitepilot-xawyangq5-students-fc40.vercel.app",
+      VERCEL_PROJECT_PRODUCTION_URL: "sitepilot-ai-beta.vercel.app",
+      VERCEL_BRANCH_URL: "sitepilot-ai-git-main-students-fc40.vercel.app",
+    };
+
+    const origins = getTrustedOrigins(prodEnv);
+    assert.ok(origins.includes("https://sitepilot-ai-beta.vercel.app"));
+    assert.ok(origins.includes("https://sitepilot-xawyangq5-students-fc40.vercel.app"));
+    assert.ok(origins.includes("https://sitepilot-ai-git-main-students-fc40.vercel.app"));
+    assert.equal(origins.some((o) => o.includes("*")), false);
+
+    // Allowed origins
+    assert.equal(isOriginTrusted("https://sitepilot-ai-beta.vercel.app", prodEnv), true);
+    assert.equal(
+      isOriginTrusted("https://sitepilot-xawyangq5-students-fc40.vercel.app", prodEnv),
+      true
+    );
+
+    // Rejected origins
+    assert.equal(isOriginTrusted("https://evil.example.com", prodEnv), false);
+    assert.equal(isOriginTrusted("https://unrelated-app.vercel.app", prodEnv), false);
+    assert.equal(isOriginTrusted("http://sitepilot-ai-beta.vercel.app", prodEnv), false);
+    assert.equal(isOriginTrusted("http://localhost:3000", prodEnv), false);
+    assert.equal(isOriginTrusted("https://*.vercel.app", prodEnv), false);
+  });
+
+  it("preserves localhost authentication in development and supports explicit BETTER_AUTH_TRUSTED_ORIGINS", () => {
+    const devEnv: NodeJS.ProcessEnv = {
+      NODE_ENV: "development",
+      BETTER_AUTH_URL: "http://localhost:3000",
+      BETTER_AUTH_TRUSTED_ORIGINS: "https://custom.sitepilot.dev, https://*.wildcard-rejected.com",
+    };
+
+    assert.equal(isOriginTrusted("http://localhost:3000", devEnv), true);
+    assert.equal(isOriginTrusted("http://127.0.0.1:3000", devEnv), true);
+    assert.equal(isOriginTrusted("https://custom.sitepilot.dev", devEnv), true);
+    assert.equal(isOriginTrusted("https://sub.wildcard-rejected.com", devEnv), false);
   });
 });

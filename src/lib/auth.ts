@@ -3,11 +3,13 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { prisma } from "@/db/prisma";
+import { getTrustedOrigins } from "@/lib/auth-origins";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  trustedOrigins: getTrustedOrigins(),
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

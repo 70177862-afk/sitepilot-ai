@@ -7,6 +7,7 @@ const serverEnvSchema = z.object({
   DIRECT_URL: z.string().min(1).optional(),
   BETTER_AUTH_SECRET: z.string().min(16, "BETTER_AUTH_SECRET must be at least 16 characters").optional(),
   BETTER_AUTH_URL: z.string().url().optional(),
+  BETTER_AUTH_TRUSTED_ORIGINS: z.string().optional(),
   AUTH_SECRET: z.string().min(16, "AUTH_SECRET must be at least 16 characters").optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
   AI_PROVIDER: z.enum(["gemini"]).default("gemini"),
