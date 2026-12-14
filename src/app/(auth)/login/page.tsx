@@ -59,11 +59,11 @@ function LoginForm() {
   return (
     <PageTransition>
       <div className="space-y-1.5">
-        <h1 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+        <h1 className="text-xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
           Sign in to SitePilot AI
         </h1>
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Access your autonomous testing workspace and run history.
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Access your autonomous testing workspace and audit history.
         </p>
       </div>
 
@@ -104,11 +104,11 @@ function LoginForm() {
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
         Don&apos;t have an account?{" "}
         <Link
           href="/signup"
-          className="font-medium text-zinc-950 underline-offset-4 hover:underline dark:text-zinc-50"
+          className="font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-400"
         >
           Create one
         </Link>

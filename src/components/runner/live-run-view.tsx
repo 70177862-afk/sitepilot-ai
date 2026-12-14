@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { formatLinkAuditLabel } from "@/lib/export/markdown";
+import { extractQualityFindings } from "@/lib/quality-findings";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -90,12 +91,12 @@ function StepStatusIcon({ status }: { status: SerializedTestStep["status"] }) {
       return <XCircle className="h-4 w-4 shrink-0 text-rose-500" aria-hidden="true" />;
     case "RUNNING":
       return (
-        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-500" aria-hidden="true" />
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-blue-600" aria-hidden="true" />
       );
     case "SKIPPED":
-      return <Ban className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />;
+      return <Ban className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />;
     default:
-      return <Circle className="h-3.5 w-3.5 shrink-0 text-zinc-300 dark:text-zinc-600" aria-hidden="true" />;
+      return <Circle className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" aria-hidden="true" />;
   }
 }
 
@@ -361,6 +362,11 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
   const passedCount = run.steps.filter((s) => s.status === "PASSED").length;
   const failedCount = run.steps.filter((s) => s.status === "FAILED").length;
   const telemetry = run.telemetrySummary;
+  const qualityFindings = useMemo(
+    () => extractQualityFindings(telemetry, run.targetUrl),
+    [telemetry, run.targetUrl]
+  );
+  const totalDetectedIssues = run.issues.length + qualityFindings.length;
 
   return (
     <div className="space-y-6">
@@ -369,7 +375,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/runs"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Back to test history
@@ -381,21 +387,21 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                 <div className="flex items-center gap-1.5">
                   <a
                     href={`/api/runs/${run.id}/export?format=md`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     MD
                   </a>
                   <a
                     href={`/api/runs/${run.id}/export?format=json`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     JSON
                   </a>
                   <a
                     href={`/api/runs/${run.id}/export?format=pdf`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     PDF
@@ -450,15 +456,15 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900/40">
+        <div className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-[#111622]">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Globe className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+              <Globe className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               <h1 className="truncate text-base font-semibold tracking-tight">{run.targetUrl}</h1>
               <Badge tone={statusTone(run.status)}>{run.status}</Badge>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
               <span className="inline-flex items-center gap-1">
                 {run.viewport === "MOBILE" ? (
                   <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -498,8 +504,8 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
             </div>
 
             {run.instructions && (
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                <span className="font-medium text-zinc-800 dark:text-zinc-200">Instructions:</span>{" "}
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                <span className="font-medium text-slate-800 dark:text-slate-200">Instructions:</span>{" "}
                 {run.instructions}
               </p>
             )}
@@ -510,9 +516,9 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.25 }}
-              className="shrink-0 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-center dark:border-zinc-800 dark:bg-zinc-950"
+              className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-center dark:border-slate-800 dark:bg-[#0b0e14]"
             >
-              <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                 Health Score
               </p>
               <p className="font-mono text-2xl font-semibold tabular-nums">{run.healthScore}</p>
@@ -536,7 +542,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
       {run.errorMessage && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/80 dark:bg-rose-950/40 dark:text-rose-200"
+          className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/80 dark:bg-rose-950/40 dark:text-rose-200"
         >
           <p className="font-semibold">Run failed</p>
           <p className="mt-1 text-xs">{run.errorMessage}</p>
@@ -565,9 +571,9 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded-xl border border-zinc-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40"
+              className="rounded-lg border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-[#111622]"
             >
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{item.label}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{item.label}</p>
               <p className="mt-1 font-mono text-lg font-semibold tabular-nums">{item.value}</p>
             </div>
           ))}
@@ -577,28 +583,28 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
           <div className="grid gap-3 pt-1 md:grid-cols-2">
             {/* Multi-Viewport Responsiveness */}
             {telemetry.auditMetrics && (
-              <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+              <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111622]">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                     Responsive Viewports
                   </h3>
-                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     Viewport meta: {telemetry.auditMetrics.hasViewportMeta ? "Present" : "Missing"}
                   </span>
                 </div>
                 {telemetry.auditMetrics.responsiveChecks &&
                 telemetry.auditMetrics.responsiveChecks.length > 0 ? (
-                  <div className="divide-y divide-zinc-200 text-xs dark:divide-zinc-800">
+                  <div className="divide-y divide-slate-200 text-xs dark:divide-slate-800">
                     {telemetry.auditMetrics.responsiveChecks.map((vp) => (
                       <div
                         key={vp.preset}
                         className="flex flex-wrap items-center justify-between gap-2 py-1.5"
                       >
-                        <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                        <span className="font-mono text-slate-700 dark:text-slate-300">
                           {vp.preset} ({vp.width}×{vp.height})
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                             Overflow: {vp.horizontalOverflowPx}px · Broken imgs:{" "}
                             {vp.brokenImagesCount}
                           </span>
@@ -610,7 +616,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                     ))}
                   </div>
                 ) : (
-                  <p className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                  <p className="font-mono text-xs text-slate-600 dark:text-slate-400">
                     Viewport: {telemetry.auditMetrics.viewportWidth}px · Horizontal overflow:{" "}
                     {telemetry.auditMetrics.horizontalOverflowPx}px · Broken images:{" "}
                     {telemetry.auditMetrics.brokenImagesCount ?? 0}
@@ -621,29 +627,29 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
 
             {/* SEO Metadata */}
             {telemetry.auditMetrics && (
-              <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
-                <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+              <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111622]">
+                <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                   SEO Metadata
                 </h3>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Title length</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Title length</dt>
                     <dd className="font-mono">{telemetry.auditMetrics.titleLength} chars</dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Meta description</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Meta description</dt>
                     <dd className="font-mono">
                       {telemetry.auditMetrics.hasMetaDescription ? "Present" : "Missing"}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Canonical</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Canonical</dt>
                     <dd className="font-mono">
                       {telemetry.auditMetrics.hasCanonical ? "Present" : "Missing"}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Headings</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Headings</dt>
                     <dd className="font-mono">
                       H1: {telemetry.auditMetrics.h1Count} (
                       {telemetry.auditMetrics.headingOrderValid === false
@@ -653,13 +659,13 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Robots</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Robots</dt>
                     <dd className="truncate font-mono">
                       {telemetry.auditMetrics.robotsMeta ?? "None"}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Structured data</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Structured data</dt>
                     <dd className="font-mono">
                       {telemetry.auditMetrics.structuredDataCount ?? 0} JSON-LD
                     </dd>
@@ -670,42 +676,42 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
 
             {/* Accessibility Basics */}
             {telemetry.auditMetrics && (
-              <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+              <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111622]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                     Accessibility Basics
                   </h3>
-                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     Automated checks — not full WCAG
                   </span>
                 </div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">HTML lang</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">HTML lang</dt>
                     <dd className="font-mono">{telemetry.auditMetrics.htmlLang ?? "Missing"}</dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Main landmark</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Main landmark</dt>
                     <dd className="font-mono">
                       {telemetry.auditMetrics.hasMainLandmark === false ? "Missing" : "Present"}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Images missing alt</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Images missing alt</dt>
                     <dd className="font-mono">
                       {telemetry.auditMetrics.imagesMissingAlt}/{telemetry.auditMetrics.totalImages}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Unlabeled buttons</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Unlabeled buttons</dt>
                     <dd className="font-mono">{telemetry.auditMetrics.unlabeledButtons}</dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Unlabeled inputs</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Unlabeled inputs</dt>
                     <dd className="font-mono">{telemetry.auditMetrics.unlabeledInputs ?? 0}</dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Focusable controls</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Focusable controls</dt>
                     <dd className="font-mono">
                       {telemetry.auditMetrics.focusableInteractiveCount ?? "—"}
                     </dd>
@@ -715,14 +721,14 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
             )}
 
             {/* Performance & Audit Coverage */}
-            <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
-              <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111622]">
+              <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                 Performance &amp; Audit Coverage
               </h3>
               {telemetry.auditMetrics && (
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">DOM Content Loaded</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">DOM Content Loaded</dt>
                     <dd className="font-mono">
                       {telemetry.auditMetrics.domContentLoadedMs != null
                         ? `${telemetry.auditMetrics.domContentLoadedMs}ms`
@@ -730,7 +736,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">Transfer size</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">Transfer size</dt>
                     <dd className="font-mono">
                       {telemetry.auditMetrics.transferSizeKb != null
                         ? `${telemetry.auditMetrics.transferSizeKb} KB`
@@ -738,7 +744,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">LCP</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">LCP</dt>
                     <dd className="font-mono">
                       {telemetry.auditMetrics.lcpMs != null
                         ? `${telemetry.auditMetrics.lcpMs}ms`
@@ -746,7 +752,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-zinc-500 dark:text-zinc-400">CLS</dt>
+                    <dt className="text-slate-500 dark:text-slate-400">CLS</dt>
                     <dd className="font-mono">
                       {telemetry.auditMetrics.clsScore != null
                         ? telemetry.auditMetrics.clsScore
@@ -756,7 +762,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                 </dl>
               )}
               {telemetry.auditCoverage && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-200 pt-2 font-mono text-[11px] text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200 pt-2 font-mono text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
                   <span>Passed: {telemetry.auditCoverage.passedChecks}</span>
                   <span>Failed: {telemetry.auditCoverage.failedChecks}</span>
                   <span>Skipped: {telemetry.auditCoverage.skippedChecks}</span>
@@ -772,11 +778,11 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
       {/* Interactive Split Workspace: Timeline + Live Browser Frame */}
       <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         {/* Left: Interactive Execution Timeline */}
-        <div className="flex flex-col rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40">
-          <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+        <div className="flex flex-col rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111622]">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
             <h2 className="text-sm font-semibold">Execution Timeline ({run.steps.length})</h2>
             {!terminal && (
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Click any step to inspect
               </span>
             )}
@@ -784,13 +790,13 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
 
           {run.steps.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-              <Loader2 className="h-5 w-5 animate-spin text-indigo-500" aria-hidden="true" />
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <Loader2 className="h-5 w-5 animate-spin text-blue-600" aria-hidden="true" />
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Waiting for Playwright worker to begin navigation…
               </p>
             </div>
           ) : (
-            <div className="max-h-[480px] divide-y divide-zinc-200 overflow-y-auto dark:divide-zinc-800">
+            <div className="max-h-[480px] divide-y divide-slate-200 overflow-y-auto dark:divide-slate-800">
               <AnimatePresence initial={false}>
                 {run.steps.map((step) => {
                   const isSelected = activeStep?.stepNumber === step.stepNumber;
@@ -808,8 +814,8 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                       className={[
                         "flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer",
                         isSelected
-                          ? "bg-indigo-50/70 dark:bg-indigo-950/30"
-                          : "hover:bg-zinc-50 dark:hover:bg-zinc-900/70",
+                          ? "bg-blue-50/80 dark:bg-blue-950/40"
+                          : "hover:bg-slate-50 dark:hover:bg-slate-900/70",
                       ].join(" ")}
                     >
                       <div className="flex min-w-0 items-start gap-2.5">
@@ -818,10 +824,10 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                         </div>
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-[11px] text-zinc-400">
+                            <span className="font-mono text-[11px] text-slate-400">
                               #{step.stepNumber}
                             </span>
-                            <span className="truncate text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                            <span className="truncate text-xs font-medium text-slate-900 dark:text-slate-100">
                               {step.description}
                             </span>
                           </div>
@@ -836,7 +842,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <Badge tone={statusTone(step.status)}>{step.status}</Badge>
                         {step.durationMs !== null && (
-                          <span className="font-mono text-[11px] text-zinc-400">
+                          <span className="font-mono text-[11px] text-slate-400">
                             {step.durationMs}ms
                           </span>
                         )}
@@ -850,15 +856,15 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
         </div>
 
         {/* Right: Live Browser Frame & Selected Step Inspector */}
-        <div className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/40">
-          <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111622]">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-slate-800 dark:bg-[#0b0e14]">
             <div className="flex min-w-0 items-center gap-2">
               <div className="flex items-center gap-1" aria-hidden="true">
-                <span className="h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-                <span className="h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-                <span className="h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-700" />
+                <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-700" />
+                <span className="h-2 w-2 rounded-full bg-slate-300 dark:bg-slate-700" />
               </div>
-              <span className="truncate rounded-md border border-zinc-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+              <span className="truncate rounded-md border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
                 {activeStep?.url || run.targetUrl}
               </span>
             </div>
@@ -877,7 +883,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
             )}
           </div>
 
-          <div className="relative flex min-h-[280px] flex-1 items-center justify-center bg-zinc-100 p-3 dark:bg-zinc-950">
+          <div className="relative flex min-h-[280px] flex-1 items-center justify-center bg-slate-100 p-3 dark:bg-[#0b0e14]">
             {activeScreenshotStep?.screenshotPath &&
             !brokenArtifactPaths[activeScreenshotStep.screenshotPath] ? (
               /* eslint-disable-next-line @next/next/no-img-element */
@@ -894,10 +900,10 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                     prev[failedPath] ? prev : { ...prev, [failedPath]: true }
                   );
                 }}
-                className="max-h-[380px] w-full rounded-md border border-zinc-200 object-contain shadow-xs transition-opacity duration-150 dark:border-zinc-800"
+                className="max-h-[380px] w-full rounded-md border border-slate-200 object-contain shadow-xs transition-opacity duration-150 dark:border-slate-800"
               />
             ) : (
-              <div className="flex flex-col items-center gap-2 text-center text-xs text-zinc-500 dark:text-zinc-400">
+              <div className="flex flex-col items-center gap-2 text-center text-xs text-slate-500 dark:text-slate-400">
                 <Monitor className="h-6 w-6 opacity-50" aria-hidden="true" />
                 <span>
                   {terminal
@@ -909,15 +915,15 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
           </div>
 
           {activeStep && (
-            <div className="border-t border-zinc-200 px-4 py-3 text-xs dark:border-zinc-800">
+            <div className="border-t border-slate-200 px-4 py-3 text-xs dark:border-slate-800">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                <span className="font-medium text-slate-900 dark:text-slate-100">
                   Step #{activeStep.stepNumber}: {activeStep.description}
                 </span>
                 <Badge tone="neutral">{activeStep.actionType}</Badge>
               </div>
               {activeStep.selector && (
-                <p className="mt-1 truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                <p className="mt-1 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
                   Selector: {activeStep.selector}
                 </p>
               )}
@@ -935,11 +941,11 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
             transition={{ duration: 0.25 }}
             className="space-y-4"
           >
-            <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/40">
+            <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Sparkles
-                    className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
+                    className="h-4 w-4 text-blue-700 dark:text-blue-400"
                     aria-hidden="true"
                   />
                   <h2 className="text-sm font-semibold">AI Analysis & Executive Summary</h2>
@@ -954,14 +960,14 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
               </div>
 
               {run.executiveSummary && (
-                <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                   {run.executiveSummary}
                 </p>
               )}
 
               {run.aiAnalysis?.overallAssessment &&
                 run.aiAnalysis.overallAssessment !== run.executiveSummary && (
-                  <p className="border-t border-zinc-200 pt-3 text-xs leading-relaxed text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+                  <p className="border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
                     {run.aiAnalysis.overallAssessment}
                   </p>
                 )}
@@ -983,18 +989,18 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                   {run.aiAnalysis.recommendations.map((rec, idx) => (
                     <div
                       key={`${rec.area}-${idx}`}
-                      className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/40"
+                      className="space-y-2 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111622]"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                           {rec.area}
                         </span>
                         <Badge tone={priorityTone(rec.priority)}>{rec.priority}</Badge>
                       </div>
-                      <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                      <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
                         {rec.recommendation}
                       </p>
-                      <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                      <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                         {rec.rationale}
                       </p>
                     </div>
@@ -1006,111 +1012,189 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
         )}
       </AnimatePresence>
 
-      {/* Verified Issues */}
-      <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 text-rose-500" aria-hidden="true" />
-          <h2 className="text-sm font-semibold">Verified Issues ({run.issues.length})</h2>
+      {/* Detected Issues: Separated Browser/Runtime Errors + Website Quality Findings */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+              Detected Issues ({totalDetectedIssues})
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+            <span>{run.issues.length} browser/runtime</span>
+            <span>·</span>
+            <span>{qualityFindings.length} quality findings</span>
+          </div>
         </div>
 
-        {run.issues.length === 0 ? (
-          <div className="rounded-xl border border-zinc-200 bg-white p-5 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+        {totalDetectedIssues === 0 ? (
+          <div className="rounded-lg border border-slate-200 bg-white p-5 text-sm text-slate-600 dark:border-slate-800 dark:bg-[#111622] dark:text-slate-400">
             {!terminal
-              ? "Monitoring browser telemetry for errors, broken links, and failed requests…"
-              : "No real browser errors, failed requests, or broken links were detected during this run."}
+              ? "Monitoring browser telemetry for errors, broken links, and quality issues…"
+              : "No browser errors, failed requests, broken links, or website quality issues were detected during this run."}
           </div>
         ) : (
-          <div className="space-y-4">
-            {run.issues.map((issue) => (
-              <motion.article
-                key={issue.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/40"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
-                    {issue.title}
-                  </h3>
-                  <div className="flex items-center gap-1.5">
-                    <Badge tone="neutral">{issue.category}</Badge>
-                    <Badge tone={severityTone(issue.severity)}>{issue.severity}</Badge>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setInspectedIssue(issue)}
-                      aria-label={`Inspect details for ${issue.title}`}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      Details
-                    </Button>
-                  </div>
-                </div>
-
-                <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-                  {issue.explanation}
-                </p>
-
-                <div className="grid gap-4 border-t border-zinc-200 pt-3 md:grid-cols-2 dark:border-zinc-800">
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                      Reproduction Steps
-                    </p>
-                    <ol className="list-inside list-decimal space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-                      {issue.reproductionSteps.map((step, idx) => (
-                        <li key={idx}>{step}</li>
-                      ))}
-                    </ol>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                      Suggested Developer Fix
-                    </p>
-                    <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                      {issue.suggestedFix}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
-                  <div>Page: {issue.evidence.pageUrl}</div>
-                  {issue.evidence.requestUrl && <div>Request: {issue.evidence.requestUrl}</div>}
-                  {issue.evidence.httpStatus && (
-                    <div>HTTP Status: {issue.evidence.httpStatus}</div>
-                  )}
-                  {issue.evidence.selector && <div>Selector: {issue.evidence.selector}</div>}
-                  {issue.evidence.consoleMessage && (
-                    <div className="mt-1 break-all text-rose-600 dark:text-rose-400">
-                      {issue.evidence.consoleMessage}
+          <div className="space-y-5">
+            {/* Browser & Runtime Errors */}
+            {run.issues.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Browser &amp; Runtime Errors ({run.issues.length})
+                </h3>
+                {run.issues.map((issue) => (
+                  <motion.article
+                    key={issue.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.18 }}
+                    className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h4 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+                        {issue.title}
+                      </h4>
+                      <div className="flex items-center gap-1.5">
+                        <Badge tone="neutral">{issue.category}</Badge>
+                        <Badge tone={severityTone(issue.severity)}>{issue.severity}</Badge>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setInspectedIssue(issue)}
+                          aria-label={`Inspect details for ${issue.title}`}
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          Details
+                        </Button>
+                      </div>
                     </div>
-                  )}
-                </div>
 
-                {issue.evidence.screenshotPath && (
-                  <div className="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/api/artifacts/${issue.evidence.screenshotPath}`}
-                      alt={`Evidence screenshot for ${issue.title}`}
-                      className="max-h-72 w-full bg-zinc-100 object-contain dark:bg-zinc-950"
-                    />
-                  </div>
-                )}
-              </motion.article>
-            ))}
+                    <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                      {issue.explanation}
+                    </p>
+
+                    <div className="grid gap-4 border-t border-slate-200 pt-3 md:grid-cols-2 dark:border-slate-800">
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          Reproduction Steps
+                        </p>
+                        <ol className="list-inside list-decimal space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                          {issue.reproductionSteps.map((step, idx) => (
+                            <li key={idx}>{step}</li>
+                          ))}
+                        </ol>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          Suggested Developer Fix
+                        </p>
+                        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                          {issue.suggestedFix}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-md border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] text-slate-700 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-300">
+                      <div>Page: {issue.evidence.pageUrl}</div>
+                      {issue.evidence.requestUrl && <div>Request: {issue.evidence.requestUrl}</div>}
+                      {issue.evidence.httpStatus && (
+                        <div>HTTP Status: {issue.evidence.httpStatus}</div>
+                      )}
+                      {issue.evidence.selector && <div>Selector: {issue.evidence.selector}</div>}
+                      {issue.evidence.consoleMessage && (
+                        <div className="mt-1 break-all text-rose-700 dark:text-rose-400">
+                          {issue.evidence.consoleMessage}
+                        </div>
+                      )}
+                    </div>
+
+                    {issue.evidence.screenshotPath && (
+                      <div className="overflow-hidden rounded-md border border-slate-200 dark:border-slate-800">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`/api/artifacts/${issue.evidence.screenshotPath}`}
+                          alt={`Evidence screenshot for ${issue.title}`}
+                          className="max-h-72 w-full bg-slate-100 object-contain dark:bg-[#0b0e14]"
+                        />
+                      </div>
+                    )}
+                  </motion.article>
+                ))}
+              </div>
+            )}
+
+            {/* Website Quality Findings (Responsive, Accessibility, SEO, Performance) */}
+            {qualityFindings.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Website Quality Findings ({qualityFindings.length})
+                </h3>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {qualityFindings.map((finding) => (
+                    <article
+                      key={finding.id}
+                      className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111622]"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h4 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+                          {finding.title}
+                        </h4>
+                        <div className="flex items-center gap-1.5">
+                          <Badge tone="neutral">{finding.category}</Badge>
+                          <Badge tone={severityTone(finding.severity)}>{finding.severity}</Badge>
+                        </div>
+                      </div>
+
+                      <dl className="space-y-1.5 rounded-md border border-slate-200 bg-slate-50 p-3 text-xs dark:border-slate-800 dark:bg-[#0b0e14]">
+                        <div>
+                          <dt className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Actual
+                          </dt>
+                          <dd className="mt-0.5 font-mono text-rose-700 dark:text-rose-400">
+                            {finding.actualValue}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Expected
+                          </dt>
+                          <dd className="mt-0.5 text-slate-700 dark:text-slate-300">
+                            {finding.expectedValue}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Evidence
+                          </dt>
+                          <dd className="mt-0.5 break-all font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                            {finding.evidence}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                          Suggested Fix:
+                        </span>{" "}
+                        {finding.suggestedFix}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>
 
       {/* Validated Test Plan */}
       {run.aiPlan && (
-        <section className="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/40">
+        <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ListChecks
-                className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
+                className="h-4 w-4 text-blue-700 dark:text-blue-400"
                 aria-hidden="true"
               />
               <h2 className="text-sm font-semibold">Validated Test Plan</h2>
@@ -1119,12 +1203,12 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
               {run.aiPlan.source === "ai" ? "AI Planned" : "Deterministic Fallback"}
             </Badge>
           </div>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">{run.aiPlan.objective}</p>
-          <ul className="divide-y divide-zinc-200 text-xs dark:divide-zinc-800">
+          <p className="text-xs text-slate-600 dark:text-slate-400">{run.aiPlan.objective}</p>
+          <ul className="divide-y divide-slate-200 text-xs dark:divide-slate-800">
             {run.aiPlan.steps.map((step) => (
               <li key={step.stepNumber} className="flex items-center justify-between gap-3 py-2">
-                <span className="text-zinc-700 dark:text-zinc-300">
-                  <span className="font-mono text-zinc-400">#{step.stepNumber}</span>{" "}
+                <span className="text-slate-700 dark:text-slate-300">
+                  <span className="font-mono text-slate-400">#{step.stepNumber}</span>{" "}
                   {step.description}
                 </span>
                 <Badge tone="neutral">{step.actionType}</Badge>

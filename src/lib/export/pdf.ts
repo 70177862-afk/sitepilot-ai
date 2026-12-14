@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import type { SerializedTestRun } from "@/lib/run-serializer";
+import { extractQualityFindings } from "@/lib/quality-findings";
 import {
   detectInstructionUrlMismatch,
   formatAIProviderLabel,
@@ -191,16 +192,25 @@ export async function generatePdfReport(
       doc.moveDown(0.4);
     }
 
-    // Verified Issues
+    // Verified Issues (Browser/Runtime Errors + Website Quality Findings)
+    const qualityFindings = extractQualityFindings(run.telemetrySummary, run.targetUrl);
+    const totalDetectedIssues = run.issues.length + qualityFindings.length;
     ensureSpace(80);
-    doc.fontSize(13).fillColor("#09090b").text(`Verified Issues (${run.issues.length})`);
+    doc
+      .fontSize(13)
+      .fillColor("#0f172a")
+      .text(
+        `Detected Issues (${totalDetectedIssues} total — ${run.issues.length} runtime, ${qualityFindings.length} quality)`
+      );
     doc.moveDown(0.4);
 
-    if (run.issues.length === 0) {
+    if (totalDetectedIssues === 0) {
       doc
         .fontSize(10)
         .fillColor("#3f3f46")
-        .text("No real browser errors, failed requests, or broken links were detected.");
+        .text(
+          "No real browser errors, failed requests, broken links, or website quality issues were detected."
+        );
       doc.moveDown(0.6);
     } else {
       run.issues.forEach((issue, idx) => {
@@ -246,6 +256,27 @@ export async function generatePdfReport(
         }
         doc.moveDown(0.7);
       });
+
+      if (qualityFindings.length > 0) {
+        ensureSpace(70);
+        doc
+          .fontSize(11.5)
+          .fillColor("#0f172a")
+          .text(`Website Quality Findings (${qualityFindings.length})`);
+        doc.moveDown(0.3);
+        qualityFindings.forEach((finding, idx) => {
+          ensureSpace(85);
+          doc
+            .fontSize(10.5)
+            .fillColor(finding.severity === "HIGH" || finding.severity === "CRITICAL" ? "#991b1b" : "#92400e")
+            .text(`${idx + 1}. [${finding.severity}] [${finding.category}] ${finding.title}`);
+          doc.fontSize(9).fillColor("#27272a").text(`Actual: ${finding.actualValue}`);
+          doc.fontSize(9).fillColor("#52525b").text(`Expected: ${finding.expectedValue}`);
+          doc.fontSize(9).fillColor("#52525b").text(`Evidence: ${finding.evidence}`);
+          doc.fontSize(9).fillColor("#18181b").text(`Suggested Fix: ${finding.suggestedFix}`);
+          doc.moveDown(0.45);
+        });
+      }
     }
 
     // Execution Steps

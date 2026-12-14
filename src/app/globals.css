@@ -1,20 +1,61 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafafa;
-  --foreground: #09090b;
+  --sp-canvas: #f7f8fa;
+  --sp-surface: #ffffff;
+  --sp-surface-subtle: #f1f5f9;
+  --sp-border: #e2e8f0;
+  --sp-border-strong: #cbd5e1;
+  --sp-ink: #0f172a;
+  --sp-ink-secondary: #334155;
+  --sp-ink-muted: #64748b;
+  --sp-brand: #1d4ed8;
+  --sp-brand-hover: #1e40af;
+  --sp-brand-subtle: #eff6ff;
+  --sp-success: #047857;
+  --sp-warning: #b45309;
+  --sp-danger: #be123c;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #09090b;
-    --foreground: #fafafa;
+    --sp-canvas: #0b0e14;
+    --sp-surface: #111622;
+    --sp-surface-subtle: #161c2b;
+    --sp-border: #1e2636;
+    --sp-border-strong: #2d3748;
+    --sp-ink: #f8fafc;
+    --sp-ink-secondary: #cbd5e1;
+    --sp-ink-muted: #94a3b8;
+    --sp-brand: #3b82f6;
+    --sp-brand-hover: #2563eb;
+    --sp-brand-subtle: #172554;
+    --sp-success: #34d399;
+    --sp-warning: #fbbf24;
+    --sp-danger: #fb7185;
   }
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: var(--sp-canvas);
+  color: var(--sp-ink);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+::selection {
+  background-color: rgba(29, 78, 216, 0.16);
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

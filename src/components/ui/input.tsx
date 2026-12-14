@@ -19,7 +19,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+          className="block text-xs font-medium text-slate-700 dark:text-slate-300"
         >
           {label}
         </label>
@@ -29,22 +29,22 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         id={inputId}
         aria-invalid={Boolean(error)}
         className={[
-          "flex h-9 w-full rounded-lg border bg-white px-3 text-sm text-zinc-950 transition-colors",
-          "placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20",
-          "dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-500",
+          "flex h-9.5 w-full rounded-md border bg-white px-3 text-sm text-slate-950 transition-colors",
+          "placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700/20",
+          "dark:bg-[#0b0e14] dark:text-slate-50 dark:placeholder:text-slate-500 dark:focus:ring-blue-500/25",
           error
-            ? "border-rose-500 focus:border-rose-500"
-            : "border-zinc-200 focus:border-indigo-500 dark:border-zinc-800 dark:focus:border-indigo-400",
+            ? "border-rose-600 focus:border-rose-600"
+            : "border-slate-200 focus:border-blue-700 dark:border-slate-800 dark:focus:border-blue-500",
           className,
         ].join(" ")}
         {...props}
       />
       {error ? (
-        <p className="text-xs text-rose-600 dark:text-rose-400" role="alert">
+        <p className="text-xs text-rose-700 dark:text-rose-400" role="alert">
           {error}
         </p>
       ) : helperText ? (
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">{helperText}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{helperText}</p>
       ) : null}
     </div>
   );

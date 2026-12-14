@@ -6,10 +6,10 @@ import { BarChart3, Globe } from "lucide-react";
 import type { DashboardAnalytics, DailyTrendPoint } from "@/lib/analytics";
 
 const SEVERITY_COLORS: Record<"CRITICAL" | "HIGH" | "MEDIUM" | "LOW", string> = {
-  CRITICAL: "bg-rose-600",
-  HIGH: "bg-orange-500",
+  CRITICAL: "bg-rose-700 dark:bg-rose-500",
+  HIGH: "bg-orange-600 dark:bg-orange-500",
   MEDIUM: "bg-amber-500",
-  LOW: "bg-indigo-500",
+  LOW: "bg-blue-600 dark:bg-blue-500",
 };
 
 export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }) {
@@ -28,24 +28,26 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" aria-label="Analytics">
       {/* 14-Day Activity & Health Trend */}
-      <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/40">
+      <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-            <h2 className="text-sm font-semibold">14-Day Run & Health Trend</h2>
+            <BarChart3 className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+              14-Day Audit &amp; Health Trend
+            </h2>
           </div>
 
-          <div className="min-h-[20px] text-xs text-zinc-500 dark:text-zinc-400">
+          <div className="min-h-[20px] text-xs text-slate-500 dark:text-slate-400">
             {hoveredPoint ? (
-              <span className="font-mono">
+              <span className="font-mono text-slate-800 dark:text-slate-200">
                 {hoveredPoint.date}: {hoveredPoint.runs} run{hoveredPoint.runs === 1 ? "" : "s"} ·{" "}
-                {hoveredPoint.issues} issue{hoveredPoint.issues === 1 ? "" : "s"}
+                {hoveredPoint.issues} error{hoveredPoint.issues === 1 ? "" : "s"}
                 {hoveredPoint.avgHealthScore !== null
                   ? ` · ${hoveredPoint.avgHealthScore}/100 avg`
                   : ""}
               </span>
             ) : (
-              <span>Hover a bar to inspect daily metrics</span>
+              <span>Hover or focus a bar to inspect daily metrics</span>
             )}
           </div>
         </div>
@@ -64,24 +66,24 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
                 onFocus={() => setHoveredPoint(point)}
                 onMouseLeave={() => setHoveredPoint(null)}
                 aria-label={`${point.date}: ${point.runs} runs, ${point.issues} issues`}
-                className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5 cursor-pointer focus:outline-none"
+                className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-700"
               >
                 <div className="flex w-full flex-1 items-end">
                   <motion.div
                     initial={{ height: 0 }}
                     animate={{ height: `${heightPct}%` }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
                     className={[
-                      "w-full rounded-t-sm transition-colors",
+                      "w-full rounded-t-[3px] transition-colors",
                       point.runs === 0
-                        ? "bg-zinc-100 dark:bg-zinc-800/60"
+                        ? "bg-slate-100 dark:bg-slate-800/70"
                         : hasFailures
-                          ? "bg-amber-500/85 group-hover:bg-amber-500"
-                          : "bg-indigo-600/85 group-hover:bg-indigo-500",
+                          ? "bg-amber-500/85 group-hover:bg-amber-600"
+                          : "bg-blue-700/85 group-hover:bg-blue-700 dark:bg-blue-500/85 dark:group-hover:bg-blue-400",
                     ].join(" ")}
                   />
                 </div>
-                <span className="font-mono text-[10px] text-zinc-400">
+                <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">
                   {point.date.slice(8)}
                 </span>
               </button>
@@ -91,9 +93,11 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
       </div>
 
       {/* Severity Breakdown & Top Domains */}
-      <div className="flex flex-col justify-between gap-5 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/40">
+      <div className="flex flex-col justify-between gap-5 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]">
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold">Issues by Severity</h2>
+          <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+            Runtime Errors by Severity
+          </h2>
           <div className="space-y-2.5">
             {analytics.issuesBySeverity.map((item) => {
               const pct =
@@ -101,18 +105,18 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
               return (
                 <div key={item.severity} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                    <span className="font-medium text-slate-700 dark:text-slate-300">
                       {item.severity}
                     </span>
-                    <span className="font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                    <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
                       {item.count}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${pct}%` }}
-                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                       className={`h-full rounded-full ${SEVERITY_COLORS[item.severity]}`}
                     />
                   </div>
@@ -123,18 +127,18 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
         </div>
 
         {analytics.topDomains.length > 0 && (
-          <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <h3 className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Top Tested Domains
             </h3>
             <ul className="space-y-1.5 text-xs">
               {analytics.topDomains.slice(0, 3).map((d) => (
                 <li key={d.domain} className="flex items-center justify-between gap-2">
-                  <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-zinc-700 dark:text-zinc-300">
-                    <Globe className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden="true" />
-                    <span className="truncate">{d.domain}</span>
+                  <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-slate-700 dark:text-slate-300">
+                    <Globe className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
+                    <span className="truncate font-medium">{d.domain}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-zinc-500 dark:text-zinc-400">
+                  <span className="shrink-0 font-mono text-slate-500 dark:text-slate-400">
                     {d.runs} run{d.runs === 1 ? "" : "s"}
                     {d.latestHealthScore !== null ? ` · ${d.latestHealthScore}/100` : ""}
                   </span>

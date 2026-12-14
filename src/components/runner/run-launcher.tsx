@@ -57,12 +57,12 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/40"
+      className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-          <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-          <span>Real Playwright execution + modular AI analysis</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800/80">
+        <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+          <Sparkles className="h-3.5 w-3.5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+          <span>Playwright headless Chromium + Gemini AI planning &amp; analysis</span>
         </div>
         <Badge tone={aiConfigured ? "info" : "warning"}>
           {aiConfigured
@@ -82,19 +82,19 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
           required
         />
 
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2.5">
           <div>
             <label
               htmlFor="viewport-select"
-              className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+              className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
             >
-              Viewport
+              Primary Viewport
             </label>
             <select
               id="viewport-select"
               value={viewport}
               onChange={(e) => setViewport(e.target.value as "DESKTOP" | "MOBILE")}
-              className="h-9 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+              className="h-9.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-100"
             >
               <option value="DESKTOP">Desktop (1440×900)</option>
               <option value="MOBILE">Mobile (390×844)</option>
@@ -104,17 +104,17 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
           <div>
             <label
               htmlFor="depth-select"
-              className="mb-1.5 block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+              className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
             >
-              Depth
+              Audit Depth
             </label>
             <select
               id="depth-select"
               value={depth}
               onChange={(e) => setDepth(e.target.value as "STANDARD" | "SMOKE")}
-              className="h-9 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+              className="h-9.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-100"
             >
-              <option value="STANDARD">Standard</option>
+              <option value="STANDARD">Standard (Full + 3 Viewports)</option>
               <option value="SMOKE">Quick Smoke</option>
             </select>
           </div>
@@ -124,24 +124,24 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
       <div className="space-y-1.5">
         <label
           htmlFor="test-instructions"
-          className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+          className="block text-xs font-medium text-slate-700 dark:text-slate-300"
         >
           Testing instructions (optional)
         </label>
         <textarea
           id="test-instructions"
           rows={2}
-          placeholder="e.g., Check all navigation links, test the contact form fields, and verify there are no console or API errors."
+          placeholder="e.g., Audit homepage SEO, accessibility, Web Vitals, navigation links, and desktop/tablet/mobile responsiveness."
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
-          className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-500"
+          className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-50 dark:placeholder:text-slate-500"
         />
       </div>
 
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/80 dark:bg-rose-950/50 dark:text-rose-300"
+          className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-900/80 dark:bg-rose-950/50 dark:text-rose-200"
         >
           {error}
         </div>
@@ -150,7 +150,7 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
       <div className="flex justify-end">
         <Button type="submit" loading={submitting}>
           <Play className="h-3.5 w-3.5" aria-hidden="true" />
-          Run Test
+          Run Audit
         </Button>
       </div>
     </form>

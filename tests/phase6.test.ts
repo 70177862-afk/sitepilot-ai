@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildAnalyticsFromRecords } from "../src/lib/analytics";
 import { formatUtcTimestamp } from "../src/lib/date-format";
+import { extractQualityFindings } from "../src/lib/quality-findings";
 import { generateJsonReport } from "../src/lib/export/json";
 import {
   detectInstructionUrlMismatch,
@@ -213,6 +214,72 @@ describe("Report exporters (Markdown, JSON, PDF)", () => {
     assert.ok(richMd.includes("DESKTOP(PASS), TABLET(PASS), MOBILE(overflow=12px,brokenImg=0)"));
     assert.ok(richMd.includes("1 N/A"));
     assert.ok(richMd.includes("LCP: 420ms"));
+  });
+
+  it("surfaces Craigslist-style mobile overflow as a real Website Quality Finding even with 0 runtime errors", () => {
+    const craigslistStyleRun: SerializedTestRun = {
+      ...SAMPLE_RUN,
+      targetUrl: "https://sfbay.craigslist.org/",
+      domain: "sfbay.craigslist.org",
+      healthScore: 96,
+      issues: [],
+      telemetrySummary: {
+        consoleErrors: 0,
+        consoleWarnings: 0,
+        pageErrors: 0,
+        failedRequests: 0,
+        httpErrors: 0,
+        brokenLinks: 0,
+        linksChecked: 10,
+        loadTimeMs: 850,
+        auditMetrics: {
+          titleLength: 30,
+          hasMetaDescription: true,
+          hasCanonical: true,
+          headingOrderValid: true,
+          h1Count: 1,
+          htmlLang: "en",
+          totalImages: 0,
+          imagesMissingAlt: 0,
+          brokenImagesCount: 0,
+          unlabeledButtons: 0,
+          unlabeledInputs: 0,
+          hasViewportMeta: true,
+          horizontalOverflowPx: 0,
+          viewportWidth: 1440,
+          domContentLoadedMs: 420,
+          transferSizeKb: 42,
+          lcpMs: 910,
+          clsScore: 0,
+          responsiveChecks: [
+            { preset: "DESKTOP", width: 1440, height: 900, horizontalOverflowPx: 0, brokenImagesCount: 0, passed: true },
+            { preset: "TABLET", width: 768, height: 1024, horizontalOverflowPx: 0, brokenImagesCount: 0, passed: true },
+            { preset: "MOBILE", width: 390, height: 844, horizontalOverflowPx: 372, brokenImagesCount: 0, passed: false },
+          ],
+        },
+      },
+    };
+
+    const findings = extractQualityFindings(
+      craigslistStyleRun.telemetrySummary,
+      craigslistStyleRun.targetUrl
+    );
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0].category, "RESPONSIVE");
+    assert.equal(findings[0].severity, "HIGH");
+    assert.match(findings[0].actualValue, /372px horizontal overflow/);
+    assert.match(findings[0].expectedValue, /0px horizontal overflow/);
+
+    const json = JSON.parse(generateJsonReport(craigslistStyleRun));
+    assert.equal(json.issueCounts.runtimeIssues, 0);
+    assert.equal(json.issueCounts.qualityFindings, 1);
+    assert.equal(json.issueCounts.totalDetectedIssues, 1);
+    assert.equal(json.qualityFindings[0].category, "RESPONSIVE");
+
+    const md = generateMarkdownReport(craigslistStyleRun);
+    assert.ok(md.includes("Verified Issues (1 total — 0 browser/runtime, 1 quality findings)"));
+    assert.ok(md.includes("Website Quality Findings (1)"));
+    assert.ok(md.includes("372px horizontal overflow"));
   });
 
   it("generates a valid PDF binary starting with %PDF-", async () => {

@@ -1,7 +1,9 @@
 import type { SerializedTestRun } from "@/lib/run-serializer";
+import { extractQualityFindings } from "@/lib/quality-findings";
 import { detectInstructionUrlMismatch } from "./markdown";
 
 export function generateJsonReport(run: SerializedTestRun): string {
+  const qualityFindings = extractQualityFindings(run.telemetrySummary, run.targetUrl);
   const payload = {
     schemaVersion: "1.0",
     exportedAt: new Date().toISOString(),
@@ -34,7 +36,13 @@ export function generateJsonReport(run: SerializedTestRun): string {
     aiPlan: run.aiPlan,
     aiAnalysis: run.aiAnalysis,
     telemetrySummary: run.telemetrySummary,
+    issueCounts: {
+      runtimeIssues: run.issues.length,
+      qualityFindings: qualityFindings.length,
+      totalDetectedIssues: run.issues.length + qualityFindings.length,
+    },
     issues: run.issues,
+    qualityFindings,
     steps: run.steps,
   };
 
