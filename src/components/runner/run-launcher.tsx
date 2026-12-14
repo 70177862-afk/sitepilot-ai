@@ -65,7 +65,9 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
           <span>Real Playwright execution + modular AI analysis</span>
         </div>
         <Badge tone={aiConfigured ? "info" : "warning"}>
-          {aiConfigured ? "Gemini AI Enabled" : "Gemini Key Unset (Deterministic Fallback)"}
+          {aiConfigured
+            ? "Gemini Configured (Auto-Fallback)"
+            : "Gemini Key Unset (Deterministic Fallback)"}
         </Badge>
       </div>
 

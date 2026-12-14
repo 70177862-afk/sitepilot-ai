@@ -123,6 +123,8 @@ export async function queryUserRuns(userId: string, filters: RunFilterParams) {
         healthScore: true,
         executiveSummary: true,
         aiProvider: true,
+        aiAnalysis: true,
+        aiPlan: true,
         durationMs: true,
         createdAt: true,
         completedAt: true,
@@ -139,11 +141,41 @@ export async function queryUserRuns(userId: string, filters: RunFilterParams) {
   const totalPages = Math.max(1, Math.ceil(totalCount / filters.pageSize));
 
   return {
-    runs: runs.map((run) => ({
-      ...run,
-      createdAt: run.createdAt.toISOString(),
-      completedAt: run.completedAt ? run.completedAt.toISOString() : null,
-    })),
+    runs: runs.map((run) => {
+      const analysisObj =
+        run.aiAnalysis && typeof run.aiAnalysis === "object"
+          ? (run.aiAnalysis as { source?: string })
+          : null;
+      const planObj =
+        run.aiPlan && typeof run.aiPlan === "object"
+          ? (run.aiPlan as { source?: string })
+          : null;
+      const aiSource: "ai" | "fallback" | null =
+        analysisObj?.source === "ai"
+          ? "ai"
+          : analysisObj?.source === "fallback" || planObj?.source === "fallback"
+            ? "fallback"
+            : null;
+
+      return {
+        id: run.id,
+        targetUrl: run.targetUrl,
+        domain: run.domain,
+        instructions: run.instructions,
+        viewport: run.viewport,
+        depth: run.depth,
+        status: run.status,
+        currentStage: run.currentStage,
+        healthScore: run.healthScore,
+        executiveSummary: run.executiveSummary,
+        aiProvider: run.aiProvider,
+        aiSource,
+        durationMs: run.durationMs,
+        createdAt: run.createdAt.toISOString(),
+        completedAt: run.completedAt ? run.completedAt.toISOString() : null,
+        _count: run._count,
+      };
+    }),
     pagination: {
       page: filters.page,
       pageSize: filters.pageSize,

@@ -20,6 +20,7 @@ export interface RunListItem {
   healthScore: number | null;
   executiveSummary: string | null;
   aiProvider: string | null;
+  aiSource?: "ai" | "fallback" | null;
   durationMs: number | null;
   createdAt: string;
   _count: {
@@ -270,7 +271,11 @@ export function RunsHistoryClient({
                     {run.aiProvider && (
                       <>
                         <span>·</span>
-                        <span className="font-mono">{run.aiProvider}</span>
+                        <span className="font-mono">
+                          {run.aiSource === "fallback"
+                            ? `deterministic fallback (${run.aiProvider} unavailable)`
+                            : run.aiProvider}
+                        </span>
                       </>
                     )}
                   </div>

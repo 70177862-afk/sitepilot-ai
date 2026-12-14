@@ -121,6 +121,21 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
 
   const terminal = isTerminalStatus(run.status);
 
+  // Keep client state synchronized when router.refresh() delivers an updated server snapshot
+  useEffect(() => {
+    setRun((prev) => {
+      if (
+        prev.id !== initialRun.id ||
+        prev.status !== initialRun.status ||
+        prev.lastEventAt !== initialRun.lastEventAt ||
+        prev.steps.length !== initialRun.steps.length
+      ) {
+        return initialRun;
+      }
+      return prev;
+    });
+  }, [initialRun]);
+
   // Live elapsed timer while active
   useEffect(() => {
     if (terminal) {
@@ -215,6 +230,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
         stopTimers();
         setConnectionState("closed");
         source?.close();
+        void fetchFallbackSnapshot();
         router.refresh();
       });
 
@@ -556,6 +572,201 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
             </div>
           ))}
         </div>
+
+        {(telemetry?.auditMetrics || telemetry?.auditCoverage) && (
+          <div className="grid gap-3 pt-1 md:grid-cols-2">
+            {/* Multi-Viewport Responsiveness */}
+            {telemetry.auditMetrics && (
+              <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    Responsive Viewports
+                  </h3>
+                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Viewport meta: {telemetry.auditMetrics.hasViewportMeta ? "Present" : "Missing"}
+                  </span>
+                </div>
+                {telemetry.auditMetrics.responsiveChecks &&
+                telemetry.auditMetrics.responsiveChecks.length > 0 ? (
+                  <div className="divide-y divide-zinc-200 text-xs dark:divide-zinc-800">
+                    {telemetry.auditMetrics.responsiveChecks.map((vp) => (
+                      <div
+                        key={vp.preset}
+                        className="flex flex-wrap items-center justify-between gap-2 py-1.5"
+                      >
+                        <span className="font-mono text-zinc-700 dark:text-zinc-300">
+                          {vp.preset} ({vp.width}×{vp.height})
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                            Overflow: {vp.horizontalOverflowPx}px · Broken imgs:{" "}
+                            {vp.brokenImagesCount}
+                          </span>
+                          <Badge tone={vp.passed ? "success" : "danger"}>
+                            {vp.passed ? "PASS" : "FAIL"}
+                          </Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    Viewport: {telemetry.auditMetrics.viewportWidth}px · Horizontal overflow:{" "}
+                    {telemetry.auditMetrics.horizontalOverflowPx}px · Broken images:{" "}
+                    {telemetry.auditMetrics.brokenImagesCount ?? 0}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* SEO Metadata */}
+            {telemetry.auditMetrics && (
+              <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+                <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  SEO Metadata
+                </h3>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Title length</dt>
+                    <dd className="font-mono">{telemetry.auditMetrics.titleLength} chars</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Meta description</dt>
+                    <dd className="font-mono">
+                      {telemetry.auditMetrics.hasMetaDescription ? "Present" : "Missing"}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Canonical</dt>
+                    <dd className="font-mono">
+                      {telemetry.auditMetrics.hasCanonical ? "Present" : "Missing"}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Headings</dt>
+                    <dd className="font-mono">
+                      H1: {telemetry.auditMetrics.h1Count} (
+                      {telemetry.auditMetrics.headingOrderValid === false
+                        ? "Skipped levels"
+                        : "Valid"}
+                      )
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Robots</dt>
+                    <dd className="truncate font-mono">
+                      {telemetry.auditMetrics.robotsMeta ?? "None"}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Structured data</dt>
+                    <dd className="font-mono">
+                      {telemetry.auditMetrics.structuredDataCount ?? 0} JSON-LD
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            )}
+
+            {/* Accessibility Basics */}
+            {telemetry.auditMetrics && (
+              <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    Accessibility Basics
+                  </h3>
+                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Automated checks — not full WCAG
+                  </span>
+                </div>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">HTML lang</dt>
+                    <dd className="font-mono">{telemetry.auditMetrics.htmlLang ?? "Missing"}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Main landmark</dt>
+                    <dd className="font-mono">
+                      {telemetry.auditMetrics.hasMainLandmark === false ? "Missing" : "Present"}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Images missing alt</dt>
+                    <dd className="font-mono">
+                      {telemetry.auditMetrics.imagesMissingAlt}/{telemetry.auditMetrics.totalImages}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Unlabeled buttons</dt>
+                    <dd className="font-mono">{telemetry.auditMetrics.unlabeledButtons}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Unlabeled inputs</dt>
+                    <dd className="font-mono">{telemetry.auditMetrics.unlabeledInputs ?? 0}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Focusable controls</dt>
+                    <dd className="font-mono">
+                      {telemetry.auditMetrics.focusableInteractiveCount ?? "—"}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            )}
+
+            {/* Performance & Audit Coverage */}
+            <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/40">
+              <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                Performance &amp; Audit Coverage
+              </h3>
+              {telemetry.auditMetrics && (
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">DOM Content Loaded</dt>
+                    <dd className="font-mono">
+                      {telemetry.auditMetrics.domContentLoadedMs != null
+                        ? `${telemetry.auditMetrics.domContentLoadedMs}ms`
+                        : "N/A"}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">Transfer size</dt>
+                    <dd className="font-mono">
+                      {telemetry.auditMetrics.transferSizeKb != null
+                        ? `${telemetry.auditMetrics.transferSizeKb} KB`
+                        : "N/A"}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">LCP</dt>
+                    <dd className="font-mono">
+                      {telemetry.auditMetrics.lcpMs != null
+                        ? `${telemetry.auditMetrics.lcpMs}ms`
+                        : "N/A"}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-zinc-500 dark:text-zinc-400">CLS</dt>
+                    <dd className="font-mono">
+                      {telemetry.auditMetrics.clsScore != null
+                        ? telemetry.auditMetrics.clsScore
+                        : "N/A"}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+              {telemetry.auditCoverage && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-200 pt-2 font-mono text-[11px] text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+                  <span>Passed: {telemetry.auditCoverage.passedChecks}</span>
+                  <span>Failed: {telemetry.auditCoverage.failedChecks}</span>
+                  <span>Skipped: {telemetry.auditCoverage.skippedChecks}</span>
+                  <span>Unavailable: {telemetry.auditCoverage.unavailableChecks}</span>
+                  <span>N/A: {telemetry.auditCoverage.notApplicableChecks ?? 0}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Interactive Split Workspace: Timeline + Live Browser Frame */}
@@ -667,44 +878,34 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
           </div>
 
           <div className="relative flex min-h-[280px] flex-1 items-center justify-center bg-zinc-100 p-3 dark:bg-zinc-950">
-            <AnimatePresence mode="wait">
-              {activeScreenshotStep?.screenshotPath &&
-              !brokenArtifactPaths[activeScreenshotStep.screenshotPath] ? (
-                <motion.img
-                  key={`${activeScreenshotStep.screenshotPath}-${run.lastEventAt ?? activeScreenshotStep.stepNumber}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  src={`/api/artifacts/${activeScreenshotStep.screenshotPath}?t=${encodeURIComponent(
-                    run.lastEventAt ?? String(activeScreenshotStep.stepNumber)
-                  )}`}
-                  alt={`Browser preview for step ${activeScreenshotStep.stepNumber}`}
-                  onError={() => {
-                    const failedPath = activeScreenshotStep.screenshotPath;
-                    if (!failedPath) return;
-                    setBrokenArtifactPaths((prev) =>
-                      prev[failedPath] ? prev : { ...prev, [failedPath]: true }
-                    );
-                  }}
-                  className="max-h-[380px] w-full rounded-md border border-zinc-200 object-contain shadow-xs dark:border-zinc-800"
-                />
-              ) : (
-                <motion.div
-                  key="waiting-preview"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="flex flex-col items-center gap-2 text-center text-xs text-zinc-500 dark:text-zinc-400"
-                >
-                  <Monitor className="h-6 w-6 opacity-50" aria-hidden="true" />
-                  <span>
-                    {terminal
-                      ? "No screenshot captured for this run."
-                      : "Waiting for browser screenshot…"}
-                  </span>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {activeScreenshotStep?.screenshotPath &&
+            !brokenArtifactPaths[activeScreenshotStep.screenshotPath] ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                key={activeScreenshotStep.screenshotPath}
+                src={`/api/artifacts/${activeScreenshotStep.screenshotPath}?t=${encodeURIComponent(
+                  run.lastEventAt ?? String(activeScreenshotStep.stepNumber)
+                )}`}
+                alt={`Browser preview for step ${activeScreenshotStep.stepNumber}`}
+                onError={() => {
+                  const failedPath = activeScreenshotStep.screenshotPath;
+                  if (!failedPath) return;
+                  setBrokenArtifactPaths((prev) =>
+                    prev[failedPath] ? prev : { ...prev, [failedPath]: true }
+                  );
+                }}
+                className="max-h-[380px] w-full rounded-md border border-zinc-200 object-contain shadow-xs transition-opacity duration-150 dark:border-zinc-800"
+              />
+            ) : (
+              <div className="flex flex-col items-center gap-2 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                <Monitor className="h-6 w-6 opacity-50" aria-hidden="true" />
+                <span>
+                  {terminal
+                    ? "No screenshot captured for this run."
+                    : "Waiting for browser screenshot…"}
+                </span>
+              </div>
+            )}
           </div>
 
           {activeStep && (
