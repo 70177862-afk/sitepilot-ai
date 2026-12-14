@@ -118,11 +118,43 @@ const DOM_EXTRACT_SCRIPT = `(() => {
     const alt = img.getAttribute("alt");
     return alt === null || alt.trim().length === 0;
   }).length;
+  const brokenImagesCount = visibleImages.filter((img) => img.complete && img.naturalWidth === 0).length;
 
   const unlabeledButtons = buttons.filter((b) => !b.text && !b.ariaLabel).length;
-  const h1Count = Array.from(document.querySelectorAll("h1")).filter(isVisible).length;
+  const unlabeledInputs = Array.from(
+    document.querySelectorAll("input:not([type='hidden']):not([type='submit']):not([type='button']), textarea, select")
+  )
+    .filter(isVisible)
+    .filter((el) => {
+      const id = el.id;
+      const hasForLabel = id ? Boolean(document.querySelector('label[for="' + CSS.escape(id) + '"]')) : false;
+      const hasWrappingLabel = Boolean(el.closest("label"));
+      const hasAria = Boolean(el.getAttribute("aria-label") || el.getAttribute("aria-labelledby"));
+      return !hasForLabel && !hasWrappingLabel && !hasAria;
+    }).length;
+
+  const allHeadings = Array.from(document.querySelectorAll("h1, h2, h3, h4, h5, h6")).filter(isVisible);
+  const h1Count = allHeadings.filter((h) => h.tagName === "H1").length;
+  let headingOrderValid = true;
+  let prevLevel = 0;
+  for (const h of allHeadings) {
+    const level = Number(h.tagName.slice(1));
+    if (prevLevel > 0 && level > prevLevel + 1) {
+      headingOrderValid = false;
+      break;
+    }
+    prevLevel = level;
+  }
+
   const metaDesc = document.querySelector('meta[name="description"]')?.getAttribute("content")?.trim() || "";
   const canonicalHref = document.querySelector('link[rel="canonical"]')?.getAttribute("href")?.trim() || "";
+  const robotsMeta = document.querySelector('meta[name="robots"]')?.getAttribute("content")?.trim() || null;
+  const structuredDataCount = document.querySelectorAll('script[type="application/ld+json"]').length;
+  const hasMainLandmark = Boolean(document.querySelector('main, [role="main"]'));
+  const focusableInteractiveCount = Array.from(
+    document.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+  ).filter(isVisible).length;
+
   const navEntry = performance.getEntriesByType("navigation")[0];
   const domContentLoadedMs =
     navEntry && typeof navEntry.domContentLoadedEventEnd === "number" && navEntry.domContentLoadedEventEnd > 0
@@ -132,16 +164,38 @@ const DOM_EXTRACT_SCRIPT = `(() => {
     navEntry && typeof navEntry.transferSize === "number" && navEntry.transferSize > 0
       ? Math.round(navEntry.transferSize / 1024)
       : null;
+  const lcpEntries = performance.getEntriesByType("largest-contentful-paint");
+  const lastLcp = lcpEntries && lcpEntries.length > 0 ? lcpEntries[lcpEntries.length - 1] : null;
+  const lcpMs =
+    lastLcp && typeof lastLcp.startTime === "number" && lastLcp.startTime > 0
+      ? Math.round(lastLcp.startTime)
+      : null;
+  const clsEntries = performance.getEntriesByType("layout-shift");
+  const clsScore =
+    clsEntries && clsEntries.length > 0
+      ? Number(
+          clsEntries
+            .reduce((sum, entry) => sum + (!entry.hadRecentInput && typeof entry.value === "number" ? entry.value : 0), 0)
+            .toFixed(3)
+        )
+      : null;
 
   const auditMetrics = {
     titleLength: (document.title || "").trim().length,
     hasMetaDescription: metaDesc.length > 0,
     hasCanonical: canonicalHref.length > 0,
+    robotsMeta,
+    structuredDataCount,
+    headingOrderValid,
     h1Count,
     htmlLang: document.documentElement.getAttribute("lang")?.trim() || null,
     totalImages: visibleImages.length,
     imagesMissingAlt,
+    brokenImagesCount,
     unlabeledButtons,
+    unlabeledInputs,
+    hasMainLandmark,
+    focusableInteractiveCount,
     hasViewportMeta: Boolean(document.querySelector('meta[name="viewport"]')),
     horizontalOverflowPx: Math.max(
       0,
@@ -150,6 +204,8 @@ const DOM_EXTRACT_SCRIPT = `(() => {
     viewportWidth: window.innerWidth || 0,
     domContentLoadedMs,
     transferSizeKb,
+    lcpMs,
+    clsScore,
   };
 
   return {

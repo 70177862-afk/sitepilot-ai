@@ -120,19 +120,28 @@ export function generateMarkdownReport(run: SerializedTestRun): string {
     lines.push(`| Initial Load Time | ${t.loadTimeMs !== null ? `${t.loadTimeMs}ms` : "N/A"} |`);
     if (t.auditCoverage) {
       lines.push(
-        `| Check Coverage | ${t.auditCoverage.passedChecks} passed, ${t.auditCoverage.failedChecks} failed, ${t.auditCoverage.skippedChecks} skipped, ${t.auditCoverage.unavailableChecks} unavailable |`
+        `| Check Coverage | ${t.auditCoverage.passedChecks} passed, ${t.auditCoverage.failedChecks} failed, ${t.auditCoverage.skippedChecks} skipped, ${t.auditCoverage.unavailableChecks} unavailable, ${t.auditCoverage.notApplicableChecks ?? 0} N/A |`
       );
     }
     if (t.auditMetrics) {
       const m = t.auditMetrics;
       lines.push(
-        `| SEO Metadata | Title: ${m.titleLength} chars, Meta Description: ${m.hasMetaDescription ? "Present" : "Missing"}, H1 Count: ${m.h1Count}, Canonical: ${m.hasCanonical ? "Present" : "Missing"} |`
+        `| SEO Metadata | Title: ${m.titleLength} chars, Meta Description: ${m.hasMetaDescription ? "Present" : "Missing"}, H1 Count: ${m.h1Count}, Heading Order: ${m.headingOrderValid === false ? "Skipped levels" : "Valid"}, Canonical: ${m.hasCanonical ? "Present" : "Missing"}, Robots: ${m.robotsMeta ?? "None"}, JSON-LD: ${m.structuredDataCount ?? 0} |`
       );
       lines.push(
-        `| Accessibility Basics | Lang: ${m.htmlLang ?? "Missing"}, Images Missing Alt: ${m.imagesMissingAlt}/${m.totalImages}, Unlabeled Buttons: ${m.unlabeledButtons} |`
+        `| Accessibility Basics (Automated — not full WCAG) | Lang: ${m.htmlLang ?? "Missing"}, Main Landmark: ${m.hasMainLandmark ? "Present" : "Missing"}, Images Missing Alt: ${m.imagesMissingAlt}/${m.totalImages}, Unlabeled Buttons: ${m.unlabeledButtons}, Unlabeled Inputs: ${m.unlabeledInputs ?? 0}, Focusable Elements: ${m.focusableInteractiveCount ?? 0} |`
       );
       lines.push(
-        `| Responsiveness | Viewport: ${m.viewportWidth}px, Viewport Meta: ${m.hasViewportMeta ? "Present" : "Missing"}, Horizontal Overflow: ${m.horizontalOverflowPx}px |`
+        `| Responsiveness | Viewport: ${m.viewportWidth}px, Viewport Meta: ${m.hasViewportMeta ? "Present" : "Missing"}, Horizontal Overflow: ${m.horizontalOverflowPx}px, Broken Images: ${m.brokenImagesCount ?? 0}${
+          m.responsiveChecks && m.responsiveChecks.length > 0
+            ? ` | Multi-Viewport: ${m.responsiveChecks
+                .map((r) => `${r.preset}(${r.passed ? "PASS" : `overflow=${r.horizontalOverflowPx}px,brokenImg=${r.brokenImagesCount}`})`)
+                .join(", ")}`
+            : ""
+        } |`
+      );
+      lines.push(
+        `| Performance Timing | DOM Content Loaded: ${m.domContentLoadedMs !== null ? `${m.domContentLoadedMs}ms` : "N/A"}, Transfer: ${m.transferSizeKb !== null ? `${m.transferSizeKb}KB` : "N/A"}, LCP: ${m.lcpMs != null ? `${m.lcpMs}ms` : "N/A"}, CLS: ${m.clsScore != null ? m.clsScore : "N/A"} |`
       );
     }
     lines.push("");

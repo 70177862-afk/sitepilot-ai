@@ -231,6 +231,12 @@ export async function executePlaywrightRun(params: {
     });
 
     domSnapshot = await extractDomSnapshot(page);
+    if (job.depth === "STANDARD" && domSnapshot.auditMetrics) {
+      domSnapshot.auditMetrics.responsiveChecks = await runResponsiveViewportChecks(
+        page,
+        job.viewport
+      );
+    }
     collector.setDiscoveredLinksIfUnchecked(domSnapshot.links.length);
     collector.setAuditMetrics(domSnapshot.auditMetrics);
     passedSteps += 1;
@@ -432,6 +438,7 @@ export async function executePlaywrightRun(params: {
       failedChecks: failedSteps + flowReport.summary.failed.length,
       skippedChecks: flowReport.summary.skipped.length + (uncheckedDiscoveredLinks ? 1 : 0),
       unavailableChecks: 0,
+      notApplicableChecks: (prelimSummary.linksDiscovered ?? 0) === 0 ? 1 : 0,
     });
     const telemetrySummary = collector.getSummary();
     const incompleteFlows = [...flowReport.summary.failed, ...flowReport.summary.skipped];
@@ -1410,6 +1417,51 @@ async function executeDynamicInstructionFlows(params: {
   });
 
   return { passedSteps, failedSteps, summary };
+}
+
+async function runResponsiveViewportChecks(
+  page: Page,
+  originalViewport: "DESKTOP" | "MOBILE"
+): Promise<NonNullable<NonNullable<DomSnapshot["auditMetrics"]>["responsiveChecks"]>> {
+  const presets: Array<{ preset: "DESKTOP" | "TABLET" | "MOBILE"; width: number; height: number }> = [
+    { preset: "DESKTOP", width: 1440, height: 900 },
+    { preset: "TABLET", width: 768, height: 1024 },
+    { preset: "MOBILE", width: 390, height: 844 },
+  ];
+  const results: NonNullable<NonNullable<DomSnapshot["auditMetrics"]>["responsiveChecks"]> = [];
+
+  try {
+    for (const vp of presets) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.waitForTimeout(80);
+      const metrics = (await page.evaluate(`(() => {
+        const overflow = Math.max(0, Math.round((document.documentElement.scrollWidth || 0) - (window.innerWidth || 0)));
+        const imgs = Array.from(document.querySelectorAll("img"));
+        const brokenImagesCount = imgs.filter((img) => {
+          const r = img.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && img.complete && img.naturalWidth === 0;
+        }).length;
+        return { horizontalOverflowPx: overflow, brokenImagesCount };
+      })()`)) as { horizontalOverflowPx: number; brokenImagesCount: number };
+
+      results.push({
+        preset: vp.preset,
+        width: vp.width,
+        height: vp.height,
+        horizontalOverflowPx: metrics.horizontalOverflowPx,
+        brokenImagesCount: metrics.brokenImagesCount,
+        passed: metrics.horizontalOverflowPx <= 4 && metrics.brokenImagesCount === 0,
+      });
+    }
+  } catch {
+    // Preserve partial responsive measurements if viewport resize is interrupted
+  } finally {
+    const restore =
+      originalViewport === "MOBILE" ? { width: 390, height: 844 } : { width: 1440, height: 900 };
+    await page.setViewportSize(restore).catch(() => {});
+  }
+
+  return results;
 }
 
 function detectAccessBlock(snapshot: DomSnapshot): string | null {

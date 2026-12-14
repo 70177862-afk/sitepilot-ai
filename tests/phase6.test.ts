@@ -163,6 +163,55 @@ describe("Report exporters (Markdown, JSON, PDF)", () => {
       detectInstructionUrlMismatch("https://en.wikipedia.org/wiki/Main_Page", "Check Wikipedia navigation"),
       null
     );
+
+    // Rich SEO, accessibility, responsive multi-viewport, performance, and coverage export check
+    const richRun: SerializedTestRun = {
+      ...SAMPLE_RUN,
+      telemetrySummary: {
+        ...SAMPLE_RUN.telemetrySummary!,
+        auditCoverage: {
+          passedChecks: 6,
+          failedChecks: 0,
+          skippedChecks: 1,
+          unavailableChecks: 0,
+          notApplicableChecks: 1,
+        },
+        auditMetrics: {
+          titleLength: 32,
+          hasMetaDescription: true,
+          hasCanonical: true,
+          robotsMeta: "index, follow",
+          structuredDataCount: 1,
+          headingOrderValid: true,
+          h1Count: 1,
+          htmlLang: "en",
+          totalImages: 3,
+          imagesMissingAlt: 0,
+          brokenImagesCount: 0,
+          unlabeledButtons: 0,
+          unlabeledInputs: 1,
+          hasMainLandmark: true,
+          focusableInteractiveCount: 12,
+          hasViewportMeta: true,
+          horizontalOverflowPx: 0,
+          viewportWidth: 1440,
+          domContentLoadedMs: 180,
+          transferSizeKb: 95,
+          lcpMs: 420,
+          clsScore: 0.01,
+          responsiveChecks: [
+            { preset: "DESKTOP", width: 1440, height: 900, horizontalOverflowPx: 0, brokenImagesCount: 0, passed: true },
+            { preset: "TABLET", width: 768, height: 1024, horizontalOverflowPx: 0, brokenImagesCount: 0, passed: true },
+            { preset: "MOBILE", width: 390, height: 844, horizontalOverflowPx: 12, brokenImagesCount: 0, passed: false },
+          ],
+        },
+      },
+    };
+    const richMd = generateMarkdownReport(richRun);
+    assert.ok(richMd.includes("Accessibility Basics (Automated — not full WCAG)"));
+    assert.ok(richMd.includes("DESKTOP(PASS), TABLET(PASS), MOBILE(overflow=12px,brokenImg=0)"));
+    assert.ok(richMd.includes("1 N/A"));
+    assert.ok(richMd.includes("LCP: 420ms"));
   });
 
   it("generates a valid PDF binary starting with %PDF-", async () => {

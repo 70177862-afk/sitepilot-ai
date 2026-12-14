@@ -60,20 +60,39 @@ export interface InteractiveElementSnapshot {
   selector: string;
 }
 
+export interface ResponsiveViewportCheck {
+  preset: "DESKTOP" | "TABLET" | "MOBILE";
+  width: number;
+  height: number;
+  horizontalOverflowPx: number;
+  brokenImagesCount: number;
+  passed: boolean;
+}
+
 export interface PageAuditMetrics {
   titleLength: number;
   hasMetaDescription: boolean;
   hasCanonical: boolean;
+  robotsMeta?: string | null;
+  structuredDataCount?: number;
+  headingOrderValid?: boolean;
   h1Count: number;
   htmlLang: string | null;
   totalImages: number;
   imagesMissingAlt: number;
+  brokenImagesCount?: number;
   unlabeledButtons: number;
+  unlabeledInputs?: number;
+  hasMainLandmark?: boolean;
+  focusableInteractiveCount?: number;
   hasViewportMeta: boolean;
   horizontalOverflowPx: number;
   viewportWidth: number;
   domContentLoadedMs: number | null;
   transferSizeKb: number | null;
+  lcpMs?: number | null;
+  clsScore?: number | null;
+  responsiveChecks?: ResponsiveViewportCheck[];
 }
 
 export interface AuditCoverageSummary {
@@ -81,6 +100,7 @@ export interface AuditCoverageSummary {
   failedChecks: number;
   skippedChecks: number;
   unavailableChecks: number;
+  notApplicableChecks?: number;
 }
 
 export interface DomSnapshot {

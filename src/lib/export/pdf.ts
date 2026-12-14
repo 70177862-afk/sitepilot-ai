@@ -155,13 +155,20 @@ export async function generatePdfReport(
         );
       if (t.auditCoverage) {
         doc.text(
-          `Coverage: ${t.auditCoverage.passedChecks} passed, ${t.auditCoverage.failedChecks} failed, ${t.auditCoverage.skippedChecks} skipped, ${t.auditCoverage.unavailableChecks} unavailable`
+          `Coverage: ${t.auditCoverage.passedChecks} passed, ${t.auditCoverage.failedChecks} failed, ${t.auditCoverage.skippedChecks} skipped, ${t.auditCoverage.unavailableChecks} unavailable, ${t.auditCoverage.notApplicableChecks ?? 0} N/A`
         );
       }
       if (t.auditMetrics) {
         const m = t.auditMetrics;
         doc.text(
-          `SEO: Title ${m.titleLength}ch, Meta Desc ${m.hasMetaDescription ? "Yes" : "No"}, H1=${m.h1Count}   |   A11y: Missing Alt ${m.imagesMissingAlt}/${m.totalImages}, Lang=${m.htmlLang ?? "None"}   |   Overflow: ${m.horizontalOverflowPx}px`
+          `SEO: Title ${m.titleLength}ch, Meta Desc ${m.hasMetaDescription ? "Yes" : "No"}, H1=${m.h1Count}, JSON-LD=${m.structuredDataCount ?? 0}   |   A11y (Automated): Missing Alt ${m.imagesMissingAlt}/${m.totalImages}, Unlabeled Inputs=${m.unlabeledInputs ?? 0}, Lang=${m.htmlLang ?? "None"}`
+        );
+        doc.text(
+          `Responsive & Perf: Overflow=${m.horizontalOverflowPx}px, DCL=${m.domContentLoadedMs !== null ? `${m.domContentLoadedMs}ms` : "N/A"}, LCP=${m.lcpMs != null ? `${m.lcpMs}ms` : "N/A"}, CLS=${m.clsScore != null ? m.clsScore : "N/A"}${
+            m.responsiveChecks && m.responsiveChecks.length > 0
+              ? ` | Viewports: ${m.responsiveChecks.map((r) => `${r.preset}:${r.passed ? "OK" : "FAIL"}`).join(", ")}`
+              : ""
+          }`
         );
       }
       doc.moveDown(0.8);

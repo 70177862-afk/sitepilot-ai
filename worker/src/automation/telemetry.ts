@@ -372,6 +372,9 @@ export function computeHealthScore(params: {
   } = params;
   const hasOverflow = Boolean(auditMetrics && auditMetrics.horizontalOverflowPx > 4);
   const hasMissingAlt = Boolean(auditMetrics && auditMetrics.imagesMissingAlt > 0);
+  const hasBrokenImages = Boolean(auditMetrics && (auditMetrics.brokenImagesCount ?? 0) > 0);
+  const responsiveFailures =
+    auditMetrics?.responsiveChecks?.filter((check) => !check.passed).length ?? 0;
 
   if (
     issues.length === 0 &&
@@ -380,7 +383,9 @@ export function computeHealthScore(params: {
     failedFlows === 0 &&
     !uncheckedDiscoveredLinks &&
     !hasOverflow &&
-    !hasMissingAlt
+    !hasMissingAlt &&
+    !hasBrokenImages &&
+    responsiveFailures === 0
   ) {
     return 100;
   }
@@ -414,6 +419,8 @@ export function computeHealthScore(params: {
   if (uncheckedDiscoveredLinks) penalty += 5;
   if (hasOverflow) penalty += 5;
   if (hasMissingAlt) penalty += 4;
+  if (hasBrokenImages) penalty += 4;
+  if (responsiveFailures > 0) penalty += responsiveFailures * 4;
 
   return Math.max(0, Math.min(100, 100 - penalty));
 }
