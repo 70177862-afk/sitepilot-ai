@@ -263,6 +263,26 @@ describe("Playwright worker service integration", () => {
         return;
       }
 
+      if (url === "/responsive-overflow") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end(`<!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <meta name="description" content="Responsive overflow fixture" />
+              <title>Responsive Overflow Fixture</title>
+            </head>
+            <body>
+              <main>
+                <h1 style="font-size: 48px;">Responsive Overflow Test Page</h1>
+                <div style="width: 1100px; height: 80px; background: #eee;">Fixed 1100px Banner</div>
+              </main>
+            </body>
+          </html>`);
+        return;
+      }
+
       if (url === "/api/fail-500") {
         res.writeHead(500, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: "Simulated 500 server failure" }));
@@ -890,6 +910,70 @@ describe("Playwright worker service integration", () => {
         "https://www.saucedemo.com"
       ),
       false
+    );
+  });
+
+  it("detects tablet/mobile responsive overflow failures, penalizes health score, and captures real LCP/CLS", async () => {
+    const runId = randomUUID();
+    const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": testSecret,
+      },
+      body: JSON.stringify({
+        runId,
+        targetUrl: `http://127.0.0.1:${fixturePort}/responsive-overflow`,
+        viewport: "DESKTOP",
+        depth: "STANDARD",
+        maxSteps: 6,
+        callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
+        plannedSteps: [],
+      }),
+    });
+    assert.equal(res.status, 202);
+
+    let finalStatus = "";
+    for (let i = 0; i < 60; i++) {
+      const statusRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}`, {
+        headers: { "X-Worker-Secret": testSecret },
+      });
+      finalStatus = ((await statusRes.json()) as { job: { status: string } }).job.status;
+      if (finalStatus === "COMPLETED" || finalStatus === "FAILED") break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    assert.equal(finalStatus, "COMPLETED");
+
+    const completedEvent = receivedEvents.find(
+      (ev) => ev.runId === runId && ev.type === "run:completed"
+    );
+    assert.ok(completedEvent && completedEvent.type === "run:completed");
+    const metrics = completedEvent.telemetrySummary.auditMetrics;
+    assert.ok(metrics, "Expected auditMetrics to be populated");
+
+    const responsiveChecks = metrics.responsiveChecks ?? [];
+    assert.equal(responsiveChecks.length, 3);
+    const desktop = responsiveChecks.find((c) => c.preset === "DESKTOP");
+    const tablet = responsiveChecks.find((c) => c.preset === "TABLET");
+    const mobile = responsiveChecks.find((c) => c.preset === "MOBILE");
+    assert.ok(desktop && desktop.passed === true && desktop.horizontalOverflowPx === 0);
+    assert.ok(tablet && tablet.passed === false && tablet.horizontalOverflowPx > 0);
+    assert.ok(mobile && mobile.passed === false && mobile.horizontalOverflowPx > 0);
+
+    // Health score must be penalized for the 2 failing viewports (-8)
+    assert.ok(
+      completedEvent.healthScore <= 92,
+      `Expected healthScore <= 92 due to tablet/mobile overflow, got ${completedEvent.healthScore}`
+    );
+
+    // Real Web Vitals captured via PerformanceObserver
+    assert.ok(
+      typeof metrics.lcpMs === "number" && metrics.lcpMs > 0,
+      `Expected positive real lcpMs, got ${String(metrics.lcpMs)}`
+    );
+    assert.ok(
+      typeof metrics.clsScore === "number" && metrics.clsScore >= 0,
+      `Expected non-negative real clsScore, got ${String(metrics.clsScore)}`
     );
   });
 });

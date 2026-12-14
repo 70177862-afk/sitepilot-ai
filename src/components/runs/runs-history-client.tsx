@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, Globe, History, RotateCcw, Search } from "lu
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { formatUtcTimestamp } from "@/lib/date-format";
 import type { RunFilterParams } from "@/lib/runs-query";
 
 export interface RunListItem {
@@ -261,7 +262,7 @@ export function RunsHistoryClient({
                     <span>·</span>
                     <span>{run.depth}</span>
                     <span>·</span>
-                    <span>{new Date(run.createdAt).toLocaleString()}</span>
+                    <span>{formatUtcTimestamp(run.createdAt)}</span>
                     {run.durationMs !== null && (
                       <>
                         <span>·</span>

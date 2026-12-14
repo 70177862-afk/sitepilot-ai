@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildAnalyticsFromRecords } from "../src/lib/analytics";
+import { formatUtcTimestamp } from "../src/lib/date-format";
 import { generateJsonReport } from "../src/lib/export/json";
 import {
   detectInstructionUrlMismatch,
@@ -280,6 +281,11 @@ describe("Run history filters & Prisma where builder", () => {
     assert.deepEqual(where.healthScore, { gte: 50, lte: 90 });
     assert.ok(where.createdAt);
     assert.deepEqual(where.issues, { some: { severity: { in: ["CRITICAL", "HIGH"] } } });
+  });
+
+  it("formats run timestamps deterministically in UTC to avoid SSR hydration mismatches", () => {
+    assert.equal(formatUtcTimestamp("2026-12-14T05:44:11.458Z"), "Dec 14, 2026, 05:44 UTC");
+    assert.equal(formatUtcTimestamp("invalid-date"), "—");
   });
 });
 

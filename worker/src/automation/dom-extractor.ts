@@ -3,7 +3,7 @@ import type { DomSnapshot } from "../contracts.js";
 
 // Executed directly inside the browser page as a string so bundlers/runners (like tsx/esbuild)
 // cannot inject helper references such as `__name` into the serialized function.
-const DOM_EXTRACT_SCRIPT = `(() => {
+const DOM_EXTRACT_SCRIPT = `(async () => {
   function isVisible(el) {
     const style = window.getComputedStyle(el);
     if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
@@ -164,21 +164,65 @@ const DOM_EXTRACT_SCRIPT = `(() => {
     navEntry && typeof navEntry.transferSize === "number" && navEntry.transferSize > 0
       ? Math.round(navEntry.transferSize / 1024)
       : null;
-  const lcpEntries = performance.getEntriesByType("largest-contentful-paint");
-  const lastLcp = lcpEntries && lcpEntries.length > 0 ? lcpEntries[lcpEntries.length - 1] : null;
-  const lcpMs =
-    lastLcp && typeof lastLcp.startTime === "number" && lastLcp.startTime > 0
-      ? Math.round(lastLcp.startTime)
-      : null;
-  const clsEntries = performance.getEntriesByType("layout-shift");
-  const clsScore =
-    clsEntries && clsEntries.length > 0
-      ? Number(
-          clsEntries
-            .reduce((sum, entry) => sum + (!entry.hadRecentInput && typeof entry.value === "number" ? entry.value : 0), 0)
-            .toFixed(3)
-        )
-      : null;
+
+  const collectBufferedWebVitals = () =>
+    new Promise((resolve) => {
+      let lcpMs = null;
+      let clsSum = 0;
+      let clsObserved = false;
+      const observers = [];
+      const supported =
+        typeof PerformanceObserver !== "undefined" && Array.isArray(PerformanceObserver.supportedEntryTypes)
+          ? PerformanceObserver.supportedEntryTypes
+          : [];
+
+      if (supported.includes("largest-contentful-paint")) {
+        try {
+          const lcpObs = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              if (typeof entry.startTime === "number" && entry.startTime > 0) {
+                lcpMs = Math.round(entry.startTime);
+              }
+            }
+          });
+          lcpObs.observe({ type: "largest-contentful-paint", buffered: true });
+          observers.push(lcpObs);
+        } catch {}
+      }
+
+      if (supported.includes("layout-shift")) {
+        clsObserved = true;
+        try {
+          const clsObs = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              if (!entry.hadRecentInput && typeof entry.value === "number") {
+                clsSum += entry.value;
+              }
+            }
+          });
+          clsObs.observe({ type: "layout-shift", buffered: true });
+          observers.push(clsObs);
+        } catch {
+          clsObserved = false;
+        }
+      }
+
+      setTimeout(() => {
+        for (const obs of observers) {
+          try {
+            obs.disconnect();
+          } catch {}
+        }
+        resolve({
+          lcpMs,
+          clsScore: clsObserved ? Number(clsSum.toFixed(3)) : null,
+        });
+      }, 80);
+    });
+
+  const vitals = await collectBufferedWebVitals();
+  const lcpMs = vitals.lcpMs;
+  const clsScore = vitals.clsScore;
 
   const auditMetrics = {
     titleLength: (document.title || "").trim().length,
