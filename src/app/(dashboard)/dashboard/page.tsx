@@ -1,16 +1,23 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Globe, History } from "lucide-react";
-import { getAIProvider } from "@/ai";
-import { prisma } from "@/db/prisma";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Download,
+  Gauge,
+  Globe,
+  History,
+  MonitorSmartphone,
+  Plus,
+} from "lucide-react";
 import { getUserDashboardAnalytics } from "@/lib/analytics";
 import { getServerSession } from "@/lib/auth";
+import { formatUtcTimestamp } from "@/lib/date-format";
+import { getUserWorkspaceIssues, getUserWorkspaceRuns } from "@/lib/workspace-data";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageTransition } from "@/components/layout/page-transition";
-import { StaggerGroup, StaggerItem } from "@/components/layout/stagger";
 import { AnalyticsCharts } from "@/components/dashboard/analytics-charts";
-import { RunLauncher } from "@/components/runner/run-launcher";
 
 export const dynamic = "force-dynamic";
 
@@ -35,150 +42,299 @@ export default async function DashboardPage() {
     redirect("/login");
   }
   const userId = session.user.id;
-  const aiProvider = getAIProvider();
 
-  const [analytics, recentRuns] = await Promise.all([
+  const [analytics, runs, { runtimeIssues, qualityIssues }] = await Promise.all([
     getUserDashboardAnalytics(userId),
-    prisma.testRun.findMany({
-      where: { userId },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      include: {
-        _count: {
-          select: { issues: true, steps: true },
-        },
-      },
-    }),
+    getUserWorkspaceRuns(userId, 20),
+    getUserWorkspaceIssues(userId),
   ]);
 
   const firstName = session.user.name.split(" ")[0] || session.user.name;
+  const completedCount = runs.filter((r) => r.status === "COMPLETED").length;
+  const failedCount = runs.filter((r) => r.status === "FAILED").length;
+  const totalQualityFindings = runs.reduce((sum, r) => sum + r.qualityFindings.length, 0);
+
+  // Real performance & responsive summaries from latest runs with metrics
+  const perfRuns = runs.filter((r) => r.telemetrySummary?.auditMetrics);
+  const lcpValues = perfRuns
+    .map((r) => r.telemetrySummary?.auditMetrics?.lcpMs)
+    .filter((v): v is number => typeof v === "number");
+  const avgLcp =
+    lcpValues.length > 0
+      ? Math.round(lcpValues.reduce((a, b) => a + b, 0) / lcpValues.length)
+      : null;
+
+  const responsivePasses = perfRuns.reduce(
+    (sum, r) =>
+      sum + (r.telemetrySummary?.auditMetrics?.responsiveChecks?.filter((c) => c.passed).length ?? 0),
+    0
+  );
+  const responsiveTotal = perfRuns.reduce(
+    (sum, r) => sum + (r.telemetrySummary?.auditMetrics?.responsiveChecks?.length ?? 0),
+    0
+  );
 
   const stats = [
-    { label: "Total audits", value: String(analytics.totalRuns), sub: "All recorded runs" },
+    { label: "Total audits", value: String(analytics.totalRuns), sub: "Recorded runs" },
+    { label: "Successful runs", value: String(completedCount), sub: "Completed executions" },
+    { label: "Failed runs", value: String(failedCount), sub: "Failed or timed out" },
     {
-      label: "Avg health score",
+      label: "Open quality findings",
+      value: String(totalQualityFindings),
+      sub: "Responsive, A11y, SEO, Perf",
+    },
+    {
+      label: "Avg quality score",
       value: analytics.avgHealthScore !== null ? `${analytics.avgHealthScore}/100` : "—",
-      sub: "Across completed runs",
+      sub: "Across scored audits",
     },
-    {
-      label: "Pass rate",
-      value: analytics.passRate !== null ? `${analytics.passRate}%` : "—",
-      sub: "Completed without failure",
-    },
-    { label: "Runtime issues", value: String(analytics.totalIssues), sub: "Verified browser errors" },
   ];
 
+  const recentRuns = runs.slice(0, 5);
+  const recentCombinedIssues = [
+    ...runtimeIssues.slice(0, 3).map((item) => ({
+      id: item.id,
+      runId: item.runId,
+      title: item.title,
+      category: item.category,
+      severity: item.severity,
+      domain: item.domain,
+      kind: "Runtime",
+    })),
+    ...qualityIssues.slice(0, 3).map((item) => ({
+      id: item.id,
+      runId: item.runId,
+      title: item.title,
+      category: item.category,
+      severity: item.severity,
+      domain: item.domain,
+      kind: "Quality",
+    })),
+  ].slice(0, 5);
+
   return (
-    <PageTransition className="space-y-8">
-      <div className="flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end dark:border-slate-800">
+    <PageTransition className="space-y-7">
+      {/* Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end dark:border-slate-800">
         <div className="space-y-1">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
-            Workspace Overview
+            Overview
           </p>
           <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
             Welcome back, {firstName}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Launch autonomous Playwright audits, monitor live telemetry, and review evidence-backed
+            Real-time operational overview of your automated website audits, quality findings, and
             reports.
           </p>
         </div>
 
-        {analytics.totalRuns > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/runs"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#111622] dark:text-slate-200 dark:hover:bg-slate-800/70"
+            href="/reports"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-[#0f1624] dark:text-slate-200 dark:hover:bg-slate-800"
           >
-            View all history
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Reports
           </Link>
-        )}
+          <Link
+            href="/audits/new"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-blue-700 px-3.5 text-xs font-medium text-white transition-colors hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            New Audit
+          </Link>
+        </div>
       </div>
 
-      {/* KPI Telemetry Bar */}
-      <StaggerGroup className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-slate-800 dark:border-slate-800 dark:bg-[#111622]">
+      {/* 5-Column KPI Strip */}
+      <div className="grid grid-cols-2 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0 dark:divide-slate-800 dark:border-slate-800 dark:bg-[#0f1624]">
         {stats.map((stat) => (
-          <StaggerItem key={stat.label} className="p-4.5">
+          <div key={stat.label} className="p-4">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{stat.label}</p>
             <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-slate-950 dark:text-slate-50">
               {stat.value}
             </p>
             <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">{stat.sub}</p>
-          </StaggerItem>
+          </div>
         ))}
-      </StaggerGroup>
+      </div>
 
-      {/* Start New Audit */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
-            New Website Audit
-          </h2>
+      {/* Performance & Responsive Snapshots */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0f1624]">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
+              <Gauge className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+              Performance Telemetry
+            </div>
+            <p className="font-mono text-lg font-semibold text-slate-950 dark:text-slate-50">
+              {avgLcp !== null ? `${avgLcp}ms avg LCP` : "No LCP samples yet"}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Measured via buffered PerformanceObserver across {perfRuns.length} audited run
+              {perfRuns.length === 1 ? "" : "s"}.
+            </p>
+          </div>
+          <Link
+            href="/performance"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+          >
+            Inspect
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </div>
-        <RunLauncher aiConfigured={aiProvider.isConfigured()} />
-      </section>
 
-      {/* Analytics */}
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0f1624]">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
+              <MonitorSmartphone className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+              Responsive Testing Overview
+            </div>
+            <p className="font-mono text-lg font-semibold text-slate-950 dark:text-slate-50">
+              {responsiveTotal > 0
+                ? `${responsivePasses}/${responsiveTotal} viewports passed`
+                : "No viewport sweeps yet"}
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Desktop (1440×900), Tablet (768×1024), and Mobile (390×844) layout checks.
+            </p>
+          </div>
+          <Link
+            href="/responsive"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+          >
+            Details
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Analytics Charts */}
       <AnalyticsCharts analytics={analytics} />
 
-      {/* Recent Runs */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">Recent Audits</h2>
-          {analytics.totalRuns > 0 && (
+      {/* Recent Activity & Recent Issues */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Recent Audits */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+              Recent Audit Activity
+            </h2>
             <Link
-              href="/runs"
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+              href="/audits"
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
             >
               All audits
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </Link>
-          )}
-        </div>
-        {recentRuns.length === 0 ? (
-          <EmptyState
-            icon={<History className="h-5 w-5" aria-hidden="true" />}
-            title="No audits recorded yet"
-            description="Launch your first audit above to capture live Playwright telemetry, responsive checks, Web Vitals, and AI analysis."
-          />
-        ) : (
-          <div className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#111622]">
-            {recentRuns.map((run) => (
-              <Link
-                key={run.id}
-                href={`/runs/${run.id}`}
-                className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-slate-800/40"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Globe className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                    <span className="truncate text-sm font-medium text-slate-950 dark:text-slate-50">
-                      {run.targetUrl}
-                    </span>
-                  </div>
-                  {run.executiveSummary && (
-                    <p className="line-clamp-1 text-xs text-slate-500 dark:text-slate-400">
-                      {run.executiveSummary}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  {run.healthScore !== null && (
-                    <span className="font-mono text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-200">
-                      {run.healthScore}/100
-                    </span>
-                  )}
-                  <Badge tone={run._count.issues > 0 ? "danger" : "neutral"}>
-                    {run._count.issues} runtime {run._count.issues === 1 ? "error" : "errors"}
-                  </Badge>
-                  <Badge tone={statusTone(run.status)}>{run.status}</Badge>
-                </div>
-              </Link>
-            ))}
           </div>
-        )}
-      </section>
+
+          {recentRuns.length === 0 ? (
+            <EmptyState
+              icon={<History className="h-5 w-5" aria-hidden="true" />}
+              title="No audits yet"
+              description="Start your first automated Playwright audit to see live telemetry and reports here."
+              action={
+                <Link
+                  href="/audits/new"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md bg-blue-700 px-3.5 text-xs font-medium text-white hover:bg-blue-800"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  New Audit
+                </Link>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#0f1624]">
+              {recentRuns.map((run) => (
+                <Link
+                  key={run.id}
+                  href={`/runs/${run.id}`}
+                  className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <Globe className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                      <span className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                        {run.domain}
+                      </span>
+                    </div>
+                    <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      {formatUtcTimestamp(run.createdAt)} · {run.depth}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {run.healthScore !== null && (
+                      <span className="font-mono text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-200">
+                        {run.healthScore}/100
+                      </span>
+                    )}
+                    <Badge tone={statusTone(run.status)}>{run.status}</Badge>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Recent Detected Issues */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+              Recent Detected Issues
+            </h2>
+            <Link
+              href="/issues"
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+            >
+              All issues
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {recentCombinedIssues.length === 0 ? (
+            <EmptyState
+              icon={<AlertTriangle className="h-5 w-5" aria-hidden="true" />}
+              title="No issues detected"
+              description="Browser errors and website quality findings discovered across your audits will appear here."
+            />
+          ) : (
+            <div className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#0f1624]">
+              {recentCombinedIssues.map((issue) => (
+                <Link
+                  key={issue.id}
+                  href={`/runs/${issue.runId}`}
+                  className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      {issue.title}
+                    </p>
+                    <p className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      {issue.domain} · {issue.kind}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Badge tone="neutral">{issue.category}</Badge>
+                    <Badge
+                      tone={
+                        issue.severity === "CRITICAL" || issue.severity === "HIGH"
+                          ? "danger"
+                          : issue.severity === "MEDIUM"
+                            ? "warning"
+                            : "info"
+                      }
+                    >
+                      {issue.severity}
+                    </Badge>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
     </PageTransition>
   );
 }

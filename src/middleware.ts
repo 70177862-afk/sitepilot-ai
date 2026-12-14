@@ -1,6 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/runs", "/settings"];
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/audits",
+  "/monitoring",
+  "/analytics",
+  "/issues",
+  "/performance",
+  "/responsive",
+  "/accessibility",
+  "/seo",
+  "/reports",
+  "/runs",
+  "/evidence",
+  "/settings",
+  "/profile",
+  "/security",
+];
 
 const SESSION_COOKIE_NAMES = [
   "__Secure-better-auth.session_token",
@@ -30,5 +46,21 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/runs/:path*", "/settings/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/audits/:path*",
+    "/monitoring/:path*",
+    "/analytics/:path*",
+    "/issues/:path*",
+    "/performance/:path*",
+    "/responsive/:path*",
+    "/accessibility/:path*",
+    "/seo/:path*",
+    "/reports/:path*",
+    "/runs/:path*",
+    "/evidence/:path*",
+    "/settings/:path*",
+    "/profile/:path*",
+    "/security/:path*",
+  ],
 };

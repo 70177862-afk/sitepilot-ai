@@ -1,7 +1,8 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --sp-canvas: #f7f8fa;
+  --sp-canvas: #f8fafc;
   --sp-surface: #ffffff;
   --sp-surface-subtle: #f1f5f9;
   --sp-border: #e2e8f0;
@@ -17,23 +18,21 @@
   --sp-danger: #be123c;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --sp-canvas: #0b0e14;
-    --sp-surface: #111622;
-    --sp-surface-subtle: #161c2b;
-    --sp-border: #1e2636;
-    --sp-border-strong: #2d3748;
-    --sp-ink: #f8fafc;
-    --sp-ink-secondary: #cbd5e1;
-    --sp-ink-muted: #94a3b8;
-    --sp-brand: #3b82f6;
-    --sp-brand-hover: #2563eb;
-    --sp-brand-subtle: #172554;
-    --sp-success: #34d399;
-    --sp-warning: #fbbf24;
-    --sp-danger: #fb7185;
-  }
+.dark {
+  --sp-canvas: #090d16;
+  --sp-surface: #0f1624;
+  --sp-surface-subtle: #151e30;
+  --sp-border: #1e293b;
+  --sp-border-strong: #334155;
+  --sp-ink: #f8fafc;
+  --sp-ink-secondary: #cbd5e1;
+  --sp-ink-muted: #94a3b8;
+  --sp-brand: #3b82f6;
+  --sp-brand-hover: #2563eb;
+  --sp-brand-subtle: #172554;
+  --sp-success: #34d399;
+  --sp-warning: #fbbf24;
+  --sp-danger: #fb7185;
 }
 
 html {
@@ -50,7 +49,7 @@ body {
 }
 
 ::selection {
-  background-color: rgba(29, 78, 216, 0.16);
+  background-color: rgba(37, 99, 235, 0.2);
   color: inherit;
 }
 
