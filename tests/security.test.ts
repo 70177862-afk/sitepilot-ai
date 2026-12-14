@@ -305,4 +305,81 @@ describe("Better Auth trustedOrigins security", () => {
     assert.equal(isOriginTrusted("https://custom.sitepilot.dev", devEnv), true);
     assert.equal(isOriginTrusted("https://sub.wildcard-rejected.com", devEnv), false);
   });
+
+  it("reproduces and resolves deployment-specific Vercel URL even when VERCEL_URL is absent or differs", () => {
+    const prodEnvWithoutVercelUrl: NodeJS.ProcessEnv = {
+      NODE_ENV: "production",
+      BETTER_AUTH_URL: "https://sitepilot-ai-beta.vercel.app",
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+    };
+
+    // Static check (no request) reproduces the old Invalid origin failure when VERCEL_URL is absent
+    assert.equal(
+      isOriginTrusted(
+        "https://sitepilot-xawyangq5-students-fc40.vercel.app",
+        prodEnvWithoutVercelUrl
+      ),
+      false
+    );
+
+    // Dynamic request-time check resolves the exact SitePilot deployment origin safely
+    const deployRequest = new Request(
+      "https://sitepilot-xawyangq5-students-fc40.vercel.app/api/auth/sign-up/email",
+      {
+        method: "POST",
+        headers: {
+          origin: "https://sitepilot-xawyangq5-students-fc40.vercel.app",
+          "x-forwarded-host": "sitepilot-xawyangq5-students-fc40.vercel.app",
+          "x-forwarded-proto": "https",
+        },
+      }
+    );
+
+    assert.equal(
+      isOriginTrusted(
+        "https://sitepilot-xawyangq5-students-fc40.vercel.app",
+        prodEnvWithoutVercelUrl,
+        deployRequest
+      ),
+      true
+    );
+    assert.equal(
+      isOriginTrusted(
+        "https://sitepilot-ai-beta.vercel.app",
+        prodEnvWithoutVercelUrl,
+        deployRequest
+      ),
+      true
+    );
+
+    // Spoofed/unrelated Vercel or external hosts must still be rejected
+    const spoofedRequest = new Request("https://unrelated-app.vercel.app/api/auth/sign-up/email", {
+      method: "POST",
+      headers: {
+        origin: "https://unrelated-app.vercel.app",
+        "x-forwarded-host": "unrelated-app.vercel.app",
+        "x-forwarded-proto": "https",
+      },
+    });
+    assert.equal(
+      isOriginTrusted("https://unrelated-app.vercel.app", prodEnvWithoutVercelUrl, spoofedRequest),
+      false
+    );
+    assert.equal(
+      isOriginTrusted(
+        "https://other-project-students-fc40.vercel.app",
+        prodEnvWithoutVercelUrl,
+        spoofedRequest
+      ),
+      false
+    );
+    assert.equal(
+      isOriginTrusted(
+        "http://sitepilot-xawyangq5-students-fc40.vercel.app",
+        prodEnvWithoutVercelUrl,
+        deployRequest
+      ),
+      false
+    );
+  });
 });
