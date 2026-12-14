@@ -12,7 +12,7 @@ const serverEnvSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
   AI_PROVIDER: z.enum(["gemini"]).default("gemini"),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
+  GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
   AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(3000).max(120000).default(25000),
   AI_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
   AI_DAILY_RUN_LIMIT: z.coerce.number().int().min(1).max(1000).default(50),
