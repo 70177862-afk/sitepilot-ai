@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { GeminiAIProvider } from "../src/ai/providers/gemini";
 import { buildFallbackTestPlan, validateAndSanitizeTestPlan } from "../src/ai/plan-validator";
+import { buildDeterministicFallbackAnalysis, formatProviderErrorMessage } from "../src/ai/service";
 import type { DomSnapshot } from "../src/types/testing";
 
 const SAMPLE_DOM: DomSnapshot = {
@@ -257,5 +258,119 @@ describe("GeminiAIProvider behavior & retries", () => {
 
     assert.equal(analysis.recommendations.length, 1);
     assert.ok(Array.isArray(capturedContents));
+  });
+
+  it("classifies Gemini 403/429/timeout errors cleanly without leaking API keys", () => {
+    const err403 = formatProviderErrorMessage(
+      "analysis",
+      new Error('{"error":{"code":403,"message":"The Gemini API free tier is not available for this project.","status":"PERMISSION_DENIED"}}')
+    );
+    assert.match(err403, /HTTP 403 PERMISSION_DENIED/i);
+    assert.match(err403, /deterministic fallback/i);
+
+    const err429 = formatProviderErrorMessage("planning", new Error("429 RESOURCE_EXHAUSTED"));
+    assert.match(err429, /HTTP 429 RESOURCE_EXHAUSTED/i);
+
+    const errTimeout = formatProviderErrorMessage("planning", new Error("Gemini generateTestPlan timed out after 12000ms."));
+    assert.match(errTimeout, /timed out/i);
+
+    const errSecret = formatProviderErrorMessage(
+      "analysis",
+      new Error("Request failed for https://example.com?key=AIzaSyDummySecretValue1234567890")
+    );
+    assert.equal(errSecret.includes("AIzaSyDummySecretValue1234567890"), false);
+    assert.match(errSecret, /REDACTED/);
+  });
+
+  it("generates grounded deterministic recommendations only for real observed telemetry findings", () => {
+    const clean = buildDeterministicFallbackAnalysis({
+      providerName: "gemini",
+      model: "gemini-2.5-flash",
+      observedIssues: [],
+      fallbackSummary: "Clean run.",
+      degradedReason: "Fallback",
+      telemetrySummary: {
+        consoleErrors: 0,
+        consoleWarnings: 0,
+        pageErrors: 0,
+        failedRequests: 0,
+        httpErrors: 0,
+        brokenLinks: 0,
+        linksChecked: 5,
+        loadTimeMs: 400,
+        auditMetrics: {
+          titleLength: 24,
+          hasMetaDescription: true,
+          hasCanonical: true,
+          headingOrderValid: true,
+          h1Count: 1,
+          htmlLang: "en",
+          totalImages: 2,
+          imagesMissingAlt: 0,
+          brokenImagesCount: 0,
+          unlabeledButtons: 0,
+          unlabeledInputs: 0,
+          hasViewportMeta: true,
+          horizontalOverflowPx: 0,
+          viewportWidth: 1440,
+          lcpMs: 900,
+          clsScore: 0.01,
+          responsiveChecks: [
+            { preset: "DESKTOP", width: 1440, height: 900, horizontalOverflowPx: 0, brokenImagesCount: 0, passed: true },
+            { preset: "TABLET", width: 768, height: 1024, horizontalOverflowPx: 0, brokenImagesCount: 0, passed: true },
+            { preset: "MOBILE", width: 390, height: 844, horizontalOverflowPx: 0, brokenImagesCount: 0, passed: true },
+          ],
+        },
+      },
+    });
+    assert.equal(clean.storedAnalysis.source, "fallback");
+    assert.equal(clean.storedAnalysis.recommendations.length, 0);
+
+    const withFindings = buildDeterministicFallbackAnalysis({
+      providerName: "gemini",
+      model: "gemini-2.5-flash",
+      observedIssues: [],
+      fallbackSummary: "Audit with findings.",
+      degradedReason: "Fallback",
+      telemetrySummary: {
+        consoleErrors: 0,
+        consoleWarnings: 0,
+        pageErrors: 0,
+        failedRequests: 0,
+        httpErrors: 0,
+        brokenLinks: 0,
+        linksChecked: 5,
+        loadTimeMs: 1200,
+        auditMetrics: {
+          titleLength: 10,
+          hasMetaDescription: false,
+          hasCanonical: false,
+          headingOrderValid: false,
+          h1Count: 1,
+          htmlLang: "en",
+          totalImages: 2,
+          imagesMissingAlt: 1,
+          brokenImagesCount: 0,
+          unlabeledButtons: 0,
+          unlabeledInputs: 1,
+          hasViewportMeta: true,
+          horizontalOverflowPx: 0,
+          viewportWidth: 1440,
+          lcpMs: 2800,
+          clsScore: 0.15,
+          responsiveChecks: [
+            { preset: "DESKTOP", width: 1440, height: 900, horizontalOverflowPx: 0, brokenImagesCount: 0, passed: true },
+            { preset: "MOBILE", width: 390, height: 844, horizontalOverflowPx: 24, brokenImagesCount: 0, passed: false },
+          ],
+        },
+      },
+    });
+    const areas = withFindings.storedAnalysis.recommendations.map((r) => r.area);
+    assert.deepEqual(areas, [
+      "Responsiveness",
+      "Accessibility (Automated)",
+      "SEO Metadata",
+      "Performance (Web Vitals)",
+    ]);
   });
 });

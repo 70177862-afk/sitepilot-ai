@@ -15,6 +15,38 @@ import type {
   ViewportPreset,
 } from "@/types/testing";
 
+export function formatProviderErrorMessage(
+  stage: "planning" | "analysis",
+  err: unknown
+): string {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  const stageLabel = stage === "planning" ? "AI planning" : "AI analysis";
+
+  if (/403|PERMISSION_DENIED/i.test(raw) && /free tier is not available|project-unavailable/i.test(raw)) {
+    return `${stageLabel} fallback (HTTP 403 PERMISSION_DENIED): Gemini free tier is unavailable for the configured Google Cloud project; deterministic fallback was used.`;
+  }
+  if (/429|RESOURCE_EXHAUSTED|rate limit|quota/i.test(raw)) {
+    return `${stageLabel} fallback (HTTP 429 RESOURCE_EXHAUSTED): Gemini API rate limit or quota reached; deterministic fallback was used.`;
+  }
+  if (/401|API_KEY_INVALID|UNAUTHENTICATED/i.test(raw)) {
+    return `${stageLabel} fallback (HTTP 401): Gemini API authentication failed; deterministic fallback was used.`;
+  }
+  if (/timed out|timeout|ETIMEDOUT/i.test(raw)) {
+    return `${stageLabel} fallback (timeout): Gemini API request timed out; deterministic fallback was used.`;
+  }
+
+  const sanitized = raw
+    .replace(/key=[A-Za-z0-9_-]+/gi, "key=[REDACTED]")
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 220);
+
+  return sanitized
+    ? `${stageLabel} fallback: ${sanitized}`
+    : `${stageLabel} unavailable; deterministic fallback was used.`;
+}
+
 export async function generateValidatedPlanForRun(params: {
   userId: string;
   targetUrl: string;
@@ -120,10 +152,7 @@ export async function generateValidatedPlanForRun(params: {
         source: "fallback",
         objective: fallback.objective,
         steps: fallback.steps,
-        degradedReason:
-          err instanceof Error
-            ? `AI planning fallback (${err.message})`
-            : "AI planning failed; executed deterministic checks.",
+        degradedReason: formatProviderErrorMessage("planning", err),
         plannedAt: new Date().toISOString(),
       },
     };
@@ -240,15 +269,12 @@ export async function analyzeCompletedRunWithAI(params: {
       observedIssues,
       telemetrySummary,
       fallbackSummary,
-      degradedReason:
-        err instanceof Error
-          ? `AI analysis fallback (${err.message})`
-          : "AI analysis unavailable; showing deterministic telemetry analysis.",
+      degradedReason: formatProviderErrorMessage("analysis", err),
     });
   }
 }
 
-function buildDeterministicFallbackAnalysis(params: {
+export function buildDeterministicFallbackAnalysis(params: {
   providerName: string;
   model: string;
   observedIssues: RawDetectedIssuePayload[];
@@ -293,6 +319,83 @@ function buildDeterministicFallbackAnalysis(params: {
       recommendation: "Fix broken anchor links pointing to missing or error routes.",
       rationale: `${telemetrySummary.brokenLinks} of ${telemetrySummary.linksChecked} checked link(s) failed.`,
     });
+  }
+
+  const metrics = telemetrySummary.auditMetrics;
+  if (metrics) {
+    const failedViewports = (metrics.responsiveChecks ?? []).filter((vp) => !vp.passed);
+    if (failedViewports.length > 0) {
+      recommendations.push({
+        priority: "HIGH",
+        area: "Responsiveness",
+        recommendation: "Fix horizontal overflow or broken images on failing responsive viewports.",
+        rationale: `Failing viewports: ${failedViewports
+          .map(
+            (vp) =>
+              `${vp.preset} (${vp.width}x${vp.height}: overflow=${vp.horizontalOverflowPx}px, brokenImgs=${vp.brokenImagesCount})`
+          )
+          .join("; ")}.`,
+      });
+    } else if (metrics.horizontalOverflowPx > 0 || (metrics.brokenImagesCount ?? 0) > 0) {
+      recommendations.push({
+        priority: "MEDIUM",
+        area: "Responsiveness",
+        recommendation: "Resolve horizontal viewport overflow or broken visible images.",
+        rationale: `Observed ${metrics.horizontalOverflowPx}px horizontal overflow and ${metrics.brokenImagesCount ?? 0} broken image(s).`,
+      });
+    }
+
+    const a11yGaps: string[] = [];
+    if (metrics.imagesMissingAlt > 0) {
+      a11yGaps.push(`${metrics.imagesMissingAlt}/${metrics.totalImages} image(s) missing alt text`);
+    }
+    if (metrics.unlabeledButtons > 0) {
+      a11yGaps.push(`${metrics.unlabeledButtons} unlabeled button(s)`);
+    }
+    if ((metrics.unlabeledInputs ?? 0) > 0) {
+      a11yGaps.push(`${metrics.unlabeledInputs} unlabeled form input(s)`);
+    }
+    if (!metrics.htmlLang) {
+      a11yGaps.push("missing <html lang> attribute");
+    }
+    if (a11yGaps.length > 0) {
+      recommendations.push({
+        priority: "MEDIUM",
+        area: "Accessibility (Automated)",
+        recommendation: "Add missing alt attributes, accessible labels, and document language metadata.",
+        rationale: `Automated checks detected: ${a11yGaps.join(", ")}.`,
+      });
+    }
+
+    const seoGaps: string[] = [];
+    if (!metrics.hasMetaDescription) seoGaps.push("missing meta description");
+    if (!metrics.hasCanonical) seoGaps.push("missing canonical link");
+    if (metrics.headingOrderValid === false) seoGaps.push("skipped heading hierarchy levels");
+    if (metrics.h1Count === 0) seoGaps.push("no visible H1 heading");
+    if (seoGaps.length > 0) {
+      recommendations.push({
+        priority: "LOW",
+        area: "SEO Metadata",
+        recommendation: "Complete core SEO metadata and maintain sequential heading levels.",
+        rationale: `Observed: ${seoGaps.join(", ")}.`,
+      });
+    }
+
+    const perfGaps: string[] = [];
+    if (typeof metrics.lcpMs === "number" && metrics.lcpMs > 2500) {
+      perfGaps.push(`LCP ${metrics.lcpMs}ms (>2500ms threshold)`);
+    }
+    if (typeof metrics.clsScore === "number" && metrics.clsScore > 0.1) {
+      perfGaps.push(`CLS ${metrics.clsScore} (>0.10 threshold)`);
+    }
+    if (perfGaps.length > 0) {
+      recommendations.push({
+        priority: "MEDIUM",
+        area: "Performance (Web Vitals)",
+        recommendation: "Optimize largest hero rendering and reserve layout space to improve Web Vitals.",
+        rationale: `Measured ${perfGaps.join(" and ")}.`,
+      });
+    }
   }
 
   return {
