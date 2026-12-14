@@ -162,10 +162,10 @@ export default async function DashboardPage() {
 
       {/* Performance & Responsive Snapshots */}
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0f1624]">
-          <div className="space-y-1">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0f1624]">
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
-              <Gauge className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+              <Gauge className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-400" aria-hidden="true" />
               Performance Telemetry
             </div>
             <p className="font-mono text-lg font-semibold text-slate-950 dark:text-slate-50">
@@ -185,10 +185,10 @@ export default async function DashboardPage() {
           </Link>
         </div>
 
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0f1624]">
-          <div className="space-y-1">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0f1624]">
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
-              <MonitorSmartphone className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
+              <MonitorSmartphone className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-400" aria-hidden="true" />
               Responsive Testing Overview
             </div>
             <p className="font-mono text-lg font-semibold text-slate-950 dark:text-slate-50">
@@ -216,7 +216,7 @@ export default async function DashboardPage() {
       {/* Recent Activity & Recent Issues */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Recent Audits */}
-        <section className="space-y-3">
+        <section className="min-w-0 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
               Recent Audit Activity
@@ -251,7 +251,7 @@ export default async function DashboardPage() {
                 <Link
                   key={run.id}
                   href={`/runs/${run.id}`}
-                  className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
@@ -279,7 +279,7 @@ export default async function DashboardPage() {
         </section>
 
         {/* Recent Detected Issues */}
-        <section className="space-y-3">
+        <section className="min-w-0 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
               Recent Detected Issues
@@ -305,7 +305,7 @@ export default async function DashboardPage() {
                 <Link
                   key={issue.id}
                   href={`/runs/${issue.runId}`}
-                  className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">

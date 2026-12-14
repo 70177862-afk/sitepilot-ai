@@ -28,7 +28,7 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" aria-label="Analytics">
       {/* 14-Day Activity & Health Trend */}
-      <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]">
+      <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
@@ -93,7 +93,7 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
       </div>
 
       {/* Severity Breakdown & Top Domains */}
-      <div className="flex flex-col justify-between gap-5 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]">
+      <div className="flex min-w-0 flex-col justify-between gap-5 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]">
         <div className="space-y-3">
           <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
             Runtime Errors by Severity
