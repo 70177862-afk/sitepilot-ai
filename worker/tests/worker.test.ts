@@ -660,6 +660,37 @@ describe("Playwright worker service integration", () => {
     assert.ok(score < 100);
     assert.equal(score, 76);
 
+    const uncheckedLinksScore = computeHealthScore({
+      passedSteps: 6,
+      failedSteps: 0,
+      issues: [],
+      uncheckedDiscoveredLinks: true,
+    });
+    assert.ok(uncheckedLinksScore < 100);
+    assert.equal(uncheckedLinksScore, 95);
+
+    const a11yOverflowScore = computeHealthScore({
+      passedSteps: 6,
+      failedSteps: 0,
+      issues: [],
+      auditMetrics: {
+        titleLength: 20,
+        hasMetaDescription: true,
+        hasCanonical: true,
+        h1Count: 1,
+        htmlLang: "en",
+        totalImages: 4,
+        imagesMissingAlt: 2,
+        unlabeledButtons: 0,
+        hasViewportMeta: true,
+        horizontalOverflowPx: 24,
+        viewportWidth: 390,
+        domContentLoadedMs: 250,
+        transferSizeKb: 120,
+      },
+    });
+    assert.equal(a11yOverflowScore, 91);
+
     const runId = randomUUID();
     const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
       method: "POST",

@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { buildAnalyticsFromRecords } from "../src/lib/analytics";
 import { generateJsonReport } from "../src/lib/export/json";
 import {
+  detectInstructionUrlMismatch,
   generateMarkdownReport,
   formatAIProviderLabel,
   formatLinkAuditLabel,
@@ -151,6 +152,17 @@ describe("Report exporters (Markdown, JSON, PDF)", () => {
     assert.ok(generateMarkdownReport(zeroLinksRun).includes("Not checked (3 discovered, 3 skipped)"));
     assert.equal(formatLinkAuditLabel(zeroLinksRun.telemetrySummary, true), "Not checked (3 disc., 3 skip.)");
     assert.equal(formatLinkAuditLabel(null, true), "Not checked (0 disc., 0 skip.)");
+
+    // Instruction URL mismatch detection
+    const mismatchMsg = detectInstructionUrlMismatch(
+      "https://en.wikipedia.org/wiki/Main_Page",
+      "Audit https://www.saucedemo.com/ login and checkout"
+    );
+    assert.ok(mismatchMsg && mismatchMsg.includes("www.saucedemo.com") && mismatchMsg.includes("https://en.wikipedia.org/wiki/Main_Page"));
+    assert.equal(
+      detectInstructionUrlMismatch("https://en.wikipedia.org/wiki/Main_Page", "Check Wikipedia navigation"),
+      null
+    );
   });
 
   it("generates a valid PDF binary starting with %PDF-", async () => {

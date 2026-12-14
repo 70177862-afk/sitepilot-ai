@@ -19,6 +19,32 @@ export function formatLinkAuditLabel(
     : `${telemetry.brokenLinks} broken / ${telemetry.linksChecked} checked (${discovered} discovered, ${skipped} skipped)`;
 }
 
+export function detectInstructionUrlMismatch(
+  targetUrl: string,
+  instructions?: string | null
+): string | null {
+  if (!instructions) return null;
+  let targetHost: string;
+  try {
+    targetHost = new URL(targetUrl).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+
+  const urlsInInstructions = instructions.match(/https?:\/\/[^\s"'<>)]+/gi) ?? [];
+  for (const raw of urlsInInstructions) {
+    try {
+      const mentionedHost = new URL(raw).hostname.toLowerCase();
+      if (mentionedHost && mentionedHost !== targetHost) {
+        return `Instructions referenced ${mentionedHost}, while the actual audited target URL was ${targetUrl}.`;
+      }
+    } catch {
+      // Ignore malformed URLs inside free-form instructions
+    }
+  }
+  return null;
+}
+
 export function formatAIProviderLabel(run: SerializedTestRun): string {
   const analysisSource = run.aiAnalysis?.source;
   const planSource = run.aiPlan?.source;
@@ -55,6 +81,10 @@ export function generateMarkdownReport(run: SerializedTestRun): string {
   }
   if (run.instructions) {
     lines.push(`- **Instructions:** ${run.instructions}`);
+    const urlMismatch = detectInstructionUrlMismatch(run.targetUrl, run.instructions);
+    if (urlMismatch) {
+      lines.push(`- **Target URL Notice:** ${urlMismatch}`);
+    }
   }
   lines.push("");
 
@@ -88,6 +118,23 @@ export function generateMarkdownReport(run: SerializedTestRun): string {
     lines.push(`| HTTP >= 400 Responses | ${t.httpErrors} |`);
     lines.push(`| Broken Links | ${formatLinkAuditLabel(t)} |`);
     lines.push(`| Initial Load Time | ${t.loadTimeMs !== null ? `${t.loadTimeMs}ms` : "N/A"} |`);
+    if (t.auditCoverage) {
+      lines.push(
+        `| Check Coverage | ${t.auditCoverage.passedChecks} passed, ${t.auditCoverage.failedChecks} failed, ${t.auditCoverage.skippedChecks} skipped, ${t.auditCoverage.unavailableChecks} unavailable |`
+      );
+    }
+    if (t.auditMetrics) {
+      const m = t.auditMetrics;
+      lines.push(
+        `| SEO Metadata | Title: ${m.titleLength} chars, Meta Description: ${m.hasMetaDescription ? "Present" : "Missing"}, H1 Count: ${m.h1Count}, Canonical: ${m.hasCanonical ? "Present" : "Missing"} |`
+      );
+      lines.push(
+        `| Accessibility Basics | Lang: ${m.htmlLang ?? "Missing"}, Images Missing Alt: ${m.imagesMissingAlt}/${m.totalImages}, Unlabeled Buttons: ${m.unlabeledButtons} |`
+      );
+      lines.push(
+        `| Responsiveness | Viewport: ${m.viewportWidth}px, Viewport Meta: ${m.hasViewportMeta ? "Present" : "Missing"}, Horizontal Overflow: ${m.horizontalOverflowPx}px |`
+      );
+    }
     lines.push("");
   }
 

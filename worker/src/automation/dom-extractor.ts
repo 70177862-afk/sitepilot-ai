@@ -110,6 +110,48 @@ const DOM_EXTRACT_SCRIPT = `(() => {
 
   const visibleTextExcerpt = trimText(document.body ? document.body.innerText : "", 1200);
 
+  const visibleImages = Array.from(document.querySelectorAll("img")).filter(isVisible);
+  const imagesMissingAlt = visibleImages.filter((img) => {
+    if (img.getAttribute("aria-hidden") === "true" || img.getAttribute("role") === "presentation") {
+      return false;
+    }
+    const alt = img.getAttribute("alt");
+    return alt === null || alt.trim().length === 0;
+  }).length;
+
+  const unlabeledButtons = buttons.filter((b) => !b.text && !b.ariaLabel).length;
+  const h1Count = Array.from(document.querySelectorAll("h1")).filter(isVisible).length;
+  const metaDesc = document.querySelector('meta[name="description"]')?.getAttribute("content")?.trim() || "";
+  const canonicalHref = document.querySelector('link[rel="canonical"]')?.getAttribute("href")?.trim() || "";
+  const navEntry = performance.getEntriesByType("navigation")[0];
+  const domContentLoadedMs =
+    navEntry && typeof navEntry.domContentLoadedEventEnd === "number" && navEntry.domContentLoadedEventEnd > 0
+      ? Math.round(navEntry.domContentLoadedEventEnd)
+      : null;
+  const transferSizeKb =
+    navEntry && typeof navEntry.transferSize === "number" && navEntry.transferSize > 0
+      ? Math.round(navEntry.transferSize / 1024)
+      : null;
+
+  const auditMetrics = {
+    titleLength: (document.title || "").trim().length,
+    hasMetaDescription: metaDesc.length > 0,
+    hasCanonical: canonicalHref.length > 0,
+    h1Count,
+    htmlLang: document.documentElement.getAttribute("lang")?.trim() || null,
+    totalImages: visibleImages.length,
+    imagesMissingAlt,
+    unlabeledButtons,
+    hasViewportMeta: Boolean(document.querySelector('meta[name="viewport"]')),
+    horizontalOverflowPx: Math.max(
+      0,
+      Math.round((document.documentElement.scrollWidth || 0) - (window.innerWidth || 0))
+    ),
+    viewportWidth: window.innerWidth || 0,
+    domContentLoadedMs,
+    transferSizeKb,
+  };
+
   return {
     url: window.location.href,
     title: document.title || "",
@@ -119,6 +161,7 @@ const DOM_EXTRACT_SCRIPT = `(() => {
     inputs,
     formsCount: document.querySelectorAll("form").length,
     visibleTextExcerpt,
+    auditMetrics,
   };
 })()`;
 

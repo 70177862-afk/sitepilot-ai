@@ -33,6 +33,29 @@ export interface InteractiveElementSnapshot {
   selector: string;
 }
 
+export interface PageAuditMetrics {
+  titleLength: number;
+  hasMetaDescription: boolean;
+  hasCanonical: boolean;
+  h1Count: number;
+  htmlLang: string | null;
+  totalImages: number;
+  imagesMissingAlt: number;
+  unlabeledButtons: number;
+  hasViewportMeta: boolean;
+  horizontalOverflowPx: number;
+  viewportWidth: number;
+  domContentLoadedMs: number | null;
+  transferSizeKb: number | null;
+}
+
+export interface AuditCoverageSummary {
+  passedChecks: number;
+  failedChecks: number;
+  skippedChecks: number;
+  unavailableChecks: number;
+}
+
 export interface DomSnapshot {
   url: string;
   title: string;
@@ -42,6 +65,7 @@ export interface DomSnapshot {
   inputs: InteractiveElementSnapshot[];
   formsCount: number;
   visibleTextExcerpt?: string;
+  auditMetrics?: PageAuditMetrics;
   capturedAt: string;
 }
 
@@ -69,6 +93,8 @@ export interface TelemetrySummary {
   internalLinksChecked?: number;
   externalLinksChecked?: number;
   loadTimeMs: number | null;
+  auditMetrics?: PageAuditMetrics;
+  auditCoverage?: AuditCoverageSummary;
 }
 
 export interface PlannedAction {

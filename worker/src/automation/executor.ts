@@ -232,6 +232,7 @@ export async function executePlaywrightRun(params: {
 
     domSnapshot = await extractDomSnapshot(page);
     collector.setDiscoveredLinksIfUnchecked(domSnapshot.links.length);
+    collector.setAuditMetrics(domSnapshot.auditMetrics);
     passedSteps += 1;
 
     await emit({
@@ -423,6 +424,15 @@ export async function executePlaywrightRun(params: {
     });
 
     const issues = collector.toDetectedIssues(baselineScreenshot);
+    const prelimSummary = collector.getSummary();
+    const uncheckedDiscoveredLinks =
+      (prelimSummary.linksDiscovered ?? 0) > 0 && prelimSummary.linksChecked === 0;
+    collector.setAuditCoverage({
+      passedChecks: passedSteps,
+      failedChecks: failedSteps + flowReport.summary.failed.length,
+      skippedChecks: flowReport.summary.skipped.length + (uncheckedDiscoveredLinks ? 1 : 0),
+      unavailableChecks: 0,
+    });
     const telemetrySummary = collector.getSummary();
     const incompleteFlows = [...flowReport.summary.failed, ...flowReport.summary.skipped];
     const healthScore = computeHealthScore({
@@ -431,6 +441,8 @@ export async function executePlaywrightRun(params: {
       issues,
       skippedFlows: flowReport.summary.skipped.length,
       failedFlows: flowReport.summary.failed.length,
+      uncheckedDiscoveredLinks,
+      auditMetrics: domSnapshot?.auditMetrics,
     });
     const executiveSummary = buildExecutiveSummary({
       targetUrl: urlCheck.url,

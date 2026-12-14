@@ -1,5 +1,12 @@
 import type { Page } from "playwright";
-import type { IssueCategory, IssueSeverity, RawDetectedIssue, TelemetrySummary } from "../contracts.js";
+import type {
+  AuditCoverageSummary,
+  IssueCategory,
+  IssueSeverity,
+  PageAuditMetrics,
+  RawDetectedIssue,
+  TelemetrySummary,
+} from "../contracts.js";
 
 export interface TelemetrySignal {
   category: IssueCategory;
@@ -30,6 +37,8 @@ export class TelemetryCollector {
   private internalLinksChecked = 0;
   private externalLinksChecked = 0;
   private loadTimeMs: number | null = null;
+  private auditMetrics: PageAuditMetrics | undefined;
+  private auditCoverage: AuditCoverageSummary | undefined;
   private currentStepNumber: number | undefined;
   private targetOrigin: string | undefined;
   private signals = new Map<string, TelemetrySignal>();
@@ -70,6 +79,14 @@ export class TelemetryCollector {
       this.linksDiscovered = discovered;
       this.linksSkipped = discovered;
     }
+  }
+
+  public setAuditMetrics(metrics?: PageAuditMetrics): void {
+    this.auditMetrics = metrics;
+  }
+
+  public setAuditCoverage(coverage: AuditCoverageSummary): void {
+    this.auditCoverage = coverage;
   }
 
   public attach(page: Page): () => void {
@@ -295,6 +312,8 @@ export class TelemetryCollector {
       internalLinksChecked: this.internalLinksChecked,
       externalLinksChecked: this.externalLinksChecked,
       loadTimeMs: this.loadTimeMs,
+      ...(this.auditMetrics ? { auditMetrics: this.auditMetrics } : {}),
+      ...(this.auditCoverage ? { auditCoverage: this.auditCoverage } : {}),
     };
   }
 
@@ -339,9 +358,30 @@ export function computeHealthScore(params: {
   issues: RawDetectedIssue[];
   skippedFlows?: number;
   failedFlows?: number;
+  uncheckedDiscoveredLinks?: boolean;
+  auditMetrics?: PageAuditMetrics;
 }): number {
-  const { passedSteps, failedSteps, issues, skippedFlows = 0, failedFlows = 0 } = params;
-  if (issues.length === 0 && failedSteps === 0 && skippedFlows === 0 && failedFlows === 0) {
+  const {
+    passedSteps,
+    failedSteps,
+    issues,
+    skippedFlows = 0,
+    failedFlows = 0,
+    uncheckedDiscoveredLinks = false,
+    auditMetrics,
+  } = params;
+  const hasOverflow = Boolean(auditMetrics && auditMetrics.horizontalOverflowPx > 4);
+  const hasMissingAlt = Boolean(auditMetrics && auditMetrics.imagesMissingAlt > 0);
+
+  if (
+    issues.length === 0 &&
+    failedSteps === 0 &&
+    skippedFlows === 0 &&
+    failedFlows === 0 &&
+    !uncheckedDiscoveredLinks &&
+    !hasOverflow &&
+    !hasMissingAlt
+  ) {
     return 100;
   }
 
@@ -371,6 +411,9 @@ export function computeHealthScore(params: {
   // Penalize incomplete coverage so skipped or failed requested flows can never score 100
   penalty += skippedFlows * 12;
   penalty += failedFlows * 15;
+  if (uncheckedDiscoveredLinks) penalty += 5;
+  if (hasOverflow) penalty += 5;
+  if (hasMissingAlt) penalty += 4;
 
   return Math.max(0, Math.min(100, 100 - penalty));
 }

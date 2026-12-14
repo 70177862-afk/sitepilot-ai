@@ -1,4 +1,5 @@
 import type { SerializedTestRun } from "@/lib/run-serializer";
+import { detectInstructionUrlMismatch } from "./markdown";
 
 export function generateJsonReport(run: SerializedTestRun): string {
   const payload = {
@@ -10,6 +11,7 @@ export function generateJsonReport(run: SerializedTestRun): string {
       targetUrl: run.targetUrl,
       domain: run.domain,
       instructions: run.instructions,
+      instructionUrlMismatch: detectInstructionUrlMismatch(run.targetUrl, run.instructions),
       viewport: run.viewport,
       depth: run.depth,
       maxSteps: run.maxSteps,

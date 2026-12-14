@@ -1,6 +1,10 @@
 import PDFDocument from "pdfkit";
 import type { SerializedTestRun } from "@/lib/run-serializer";
-import { formatAIProviderLabel, formatLinkAuditLabel } from "./markdown";
+import {
+  detectInstructionUrlMismatch,
+  formatAIProviderLabel,
+  formatLinkAuditLabel,
+} from "./markdown";
 
 export type ArtifactLoader = (relativePath: string) => Promise<Buffer | null>;
 
@@ -101,6 +105,10 @@ export async function generatePdfReport(
     if (run.instructions) {
       doc.moveDown(0.3);
       doc.fontSize(9.5).fillColor("#27272a").text(`Instructions: ${run.instructions}`);
+      const urlMismatch = detectInstructionUrlMismatch(run.targetUrl, run.instructions);
+      if (urlMismatch) {
+        doc.fontSize(8.5).fillColor("#92400e").text(`Note: ${urlMismatch}`);
+      }
     }
 
     doc.moveDown(0.8);
@@ -145,6 +153,17 @@ export async function generatePdfReport(
         .text(
           `Links: ${formatLinkAuditLabel(t)}   |   Initial Load Time: ${t.loadTimeMs !== null ? `${t.loadTimeMs}ms` : "N/A"}`
         );
+      if (t.auditCoverage) {
+        doc.text(
+          `Coverage: ${t.auditCoverage.passedChecks} passed, ${t.auditCoverage.failedChecks} failed, ${t.auditCoverage.skippedChecks} skipped, ${t.auditCoverage.unavailableChecks} unavailable`
+        );
+      }
+      if (t.auditMetrics) {
+        const m = t.auditMetrics;
+        doc.text(
+          `SEO: Title ${m.titleLength}ch, Meta Desc ${m.hasMetaDescription ? "Yes" : "No"}, H1=${m.h1Count}   |   A11y: Missing Alt ${m.imagesMissingAlt}/${m.totalImages}, Lang=${m.htmlLang ?? "None"}   |   Overflow: ${m.horizontalOverflowPx}px`
+        );
+      }
       doc.moveDown(0.8);
     }
 
