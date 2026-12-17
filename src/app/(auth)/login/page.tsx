@@ -115,12 +115,11 @@ function LoginForm() {
           </Link>
         </p>
         <p className="text-[11px]">
-          Trouble signing in?{" "}
           <Link
-            href="/contact"
-            className="text-[#526078] underline underline-offset-2 hover:text-[#101828] dark:text-[#98A2B3] dark:hover:text-white"
+            href="/forgot-password"
+            className="font-medium text-[#315BDB] underline-offset-4 hover:underline dark:text-[#6D8FF5]"
           >
-            Account recovery info
+            Forgot password?
           </Link>
         </p>
       </div>

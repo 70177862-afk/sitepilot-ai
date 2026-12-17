@@ -4,6 +4,7 @@ import { getServerSession } from "@/lib/auth";
 import { formatUtcTimestamp } from "@/lib/date-format";
 import { Badge } from "@/components/ui/badge";
 import { PageTransition } from "@/components/layout/page-transition";
+import { ChangePasswordCard } from "@/components/security/change-password-card";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,8 @@ export default async function AccountSecurityPage() {
           </div>
         </dl>
       </section>
+
+      <ChangePasswordCard />
 
       <section className="overflow-hidden rounded-lg border border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]">
         <div className="flex items-center gap-2 border-b border-[#DFE6F2] px-5 py-3.5 dark:border-[#1E2D4D]">

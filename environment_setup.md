@@ -24,6 +24,8 @@ Never commit `.env`, `.env.local`, or real secrets to GitHub.
 | `PRIVATE_BLOB_STORE_ID` | Vercel Blob | Yes (prod) | Private Vercel Blob store ID using Vercel OIDC auth. |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob | Optional | Only needed when OIDC is unavailable; not required on Vercel OIDC. |
 | `ALLOW_LOCALHOST_TARGETS` | Security | Yes | Must be `false` in production (SSRF protection). |
+| `RESEND_API_KEY` | Better Auth | Optional | Enables automated Forgot Password email delivery via Resend. |
+| `EMAIL_FROM` | Better Auth | Optional | Sender header used when `RESEND_API_KEY` is configured. |
 
 ## Playwright Worker Service (Railway)
 
