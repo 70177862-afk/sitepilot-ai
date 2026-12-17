@@ -80,7 +80,12 @@ export default async function SeoAnalysisPage() {
                       <Badge
                         tone={m.h1Count > 0 && m.headingOrderValid !== false ? "success" : "warning"}
                       >
-                        H1:{m.h1Count} · {m.headingOrderValid === false ? "Skipped" : "Valid"}
+                        H1:{m.h1Count} ·{" "}
+                        {m.h1Count === 0
+                          ? "Missing"
+                          : m.headingOrderValid === false
+                            ? "Skipped"
+                            : "Valid"}
                       </Badge>
                     </td>
                     <td className="px-4 py-3 font-mono">{m.structuredDataCount ?? 0}</td>

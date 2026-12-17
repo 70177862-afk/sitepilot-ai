@@ -127,7 +127,7 @@ export function generateMarkdownReport(run: SerializedTestRun): string {
     if (t.auditMetrics) {
       const m = t.auditMetrics;
       lines.push(
-        `| SEO Metadata | Title: ${m.titleLength} chars, Meta Description: ${m.hasMetaDescription ? "Present" : "Missing"}, H1 Count: ${m.h1Count}, Heading Order: ${m.headingOrderValid === false ? "Skipped levels" : "Valid"}, Canonical: ${m.hasCanonical ? "Present" : "Missing"}, Robots: ${m.robotsMeta ?? "None"}, JSON-LD: ${m.structuredDataCount ?? 0} |`
+        `| SEO Metadata | Title: ${m.titleLength} chars, Meta Description: ${m.hasMetaDescription ? "Present" : "Missing"}, H1 Count: ${m.h1Count}, Heading Order: ${m.h1Count === 0 ? "Missing H1" : m.headingOrderValid === false ? "Skipped levels" : "Valid"}, Canonical: ${m.hasCanonical ? "Present" : "Missing"}, Robots: ${m.robotsMeta ?? "None"}, JSON-LD: ${m.structuredDataCount ?? 0} |`
       );
       lines.push(
         `| Accessibility Basics (Automated — not full WCAG) | Lang: ${m.htmlLang ?? "Missing"}, Main Landmark: ${m.hasMainLandmark ? "Present" : "Missing"}, Images Missing Alt: ${m.imagesMissingAlt}/${m.totalImages}, Unlabeled Buttons: ${m.unlabeledButtons}, Unlabeled Inputs: ${m.unlabeledInputs ?? 0}, Focusable Elements: ${m.focusableInteractiveCount ?? 0} |`

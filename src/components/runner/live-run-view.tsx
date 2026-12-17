@@ -652,9 +652,11 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                     <dt className="text-[#667085] dark:text-[#98A2B3]">Headings</dt>
                     <dd className="font-mono">
                       H1: {telemetry.auditMetrics.h1Count} (
-                      {telemetry.auditMetrics.headingOrderValid === false
-                        ? "Skipped levels"
-                        : "Valid"}
+                      {telemetry.auditMetrics.h1Count === 0
+                        ? "Missing H1"
+                        : telemetry.auditMetrics.headingOrderValid === false
+                          ? "Skipped levels"
+                          : "Valid"}
                       )
                     </dd>
                   </div>
@@ -776,9 +778,9 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
       </section>
 
       {/* Interactive Split Workspace: Timeline + Live Browser Frame */}
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+      <section className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         {/* Left: Interactive Execution Timeline */}
-        <div className="flex flex-col rounded-lg border border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]">
+        <div className="flex min-w-0 flex-col rounded-lg border border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]">
           <div className="flex items-center justify-between border-b border-[#E3E8F0] px-4 py-3 dark:border-[#1E2B4A]">
             <h2 className="text-sm font-semibold">Execution Timeline ({run.steps.length})</h2>
             {!terminal && (
@@ -818,16 +820,16 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                           : "hover:bg-[#F5F7FB] dark:hover:bg-slate-900/70",
                       ].join(" ")}
                     >
-                      <div className="flex min-w-0 items-start gap-2.5">
-                        <div className="mt-0.5">
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                        <div className="mt-0.5 shrink-0">
                           <StepStatusIcon status={step.status} />
                         </div>
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-[11px] text-slate-400">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <span className="shrink-0 font-mono text-[11px] text-slate-400">
                               #{step.stepNumber}
                             </span>
-                            <span className="truncate text-xs font-medium text-[#172033] dark:text-slate-100">
+                            <span className="min-w-0 break-words text-xs font-medium text-[#172033] dark:text-slate-100">
                               {step.description}
                             </span>
                           </div>
@@ -856,7 +858,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
         </div>
 
         {/* Right: Live Browser Frame & Selected Step Inspector */}
-        <div className="flex flex-col overflow-hidden rounded-lg border border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]">
+        <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]">
           <div className="flex items-center justify-between gap-2 border-b border-[#E3E8F0] bg-[#F5F7FB] px-3.5 py-2.5 dark:border-[#1E2B4A] dark:bg-[#0B1120]">
             <div className="flex min-w-0 items-center gap-2">
               <div className="flex items-center gap-1" aria-hidden="true">
@@ -930,7 +932,7 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
                 <Badge tone="neutral">{activeStep.actionType}</Badge>
               </div>
               {activeStep.selector && (
-                <p className="mt-1 truncate font-mono text-[11px] text-[#667085] dark:text-[#98A2B3]">
+                <p className="mt-1 break-all font-mono text-[11px] text-[#667085] dark:text-[#98A2B3]">
                   Selector: {activeStep.selector}
                 </p>
               )}

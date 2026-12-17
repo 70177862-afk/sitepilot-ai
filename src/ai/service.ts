@@ -28,6 +28,9 @@ export function formatProviderErrorMessage(
   if (/429|RESOURCE_EXHAUSTED|rate limit|quota/i.test(raw)) {
     return `${stageLabel} fallback (HTTP 429 RESOURCE_EXHAUSTED): Gemini API rate limit or quota reached; deterministic fallback was used.`;
   }
+  if (/503|UNAVAILABLE|high demand|overloaded/i.test(raw)) {
+    return `${stageLabel} fallback (HTTP 503 UNAVAILABLE): Gemini service is temporarily experiencing high demand; deterministic fallback was used.`;
+  }
   if (/401|API_KEY_INVALID|UNAUTHENTICATED/i.test(raw)) {
     return `${stageLabel} fallback (HTTP 401): Gemini API authentication failed; deterministic fallback was used.`;
   }
