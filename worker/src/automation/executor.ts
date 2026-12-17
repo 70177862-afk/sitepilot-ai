@@ -718,12 +718,37 @@ async function executeSingleAction(params: {
       break;
     }
     case "ASSERT": {
+      const selectorNorm = (action.selector ?? "").trim().toLowerCase();
+      const isTitleAssertion =
+        selectorNorm === "title" ||
+        selectorNorm === "head > title" ||
+        selectorNorm === "head title" ||
+        selectorNorm === "document.title" ||
+        (!action.selector && /\b(document|page)\s*title\b/i.test(action.description));
+
+      if (isTitleAssertion) {
+        const actualTitle = (await page.title()).trim();
+        if (action.expectedText) {
+          const expected = action.expectedText.trim();
+          if (!actualTitle.toLowerCase().includes(expected.toLowerCase())) {
+            throw new Error(
+              `Document title "${actualTitle}" did not match expected "${expected}".`
+            );
+          }
+        } else if (!actualTitle) {
+          throw new Error("Document title is empty.");
+        }
+        break;
+      }
+
       if (action.selector) {
         await page.locator(action.selector).first().waitFor({ state: "visible", timeout: timeoutMs });
       }
       if (action.expectedText) {
-        const bodyText = await page.locator("body").innerText({ timeout: timeoutMs });
-        if (!bodyText.includes(action.expectedText)) {
+        const targetText = action.selector
+          ? await page.locator(action.selector).first().innerText({ timeout: timeoutMs })
+          : await page.locator("body").innerText({ timeout: timeoutMs });
+        if (!targetText.includes(action.expectedText)) {
           throw new Error(`Expected text "${action.expectedText}" was not found on the page.`);
         }
       }

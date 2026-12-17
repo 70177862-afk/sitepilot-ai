@@ -12,7 +12,9 @@ import {
 } from "lucide-react";
 import { prisma } from "@/db/prisma";
 import { getServerSession } from "@/lib/auth";
+import { buildPublicMetadata } from "@/lib/seo";
 import { formatUtcTimestamp } from "@/lib/date-format";
+import { isBrowserRuntimeCategory } from "@/lib/issue-classification";
 import { extractQualityFindings } from "@/lib/quality-findings";
 import { runIncludeQuery, serializeTestRun } from "@/lib/run-serializer";
 import { PublicShell } from "@/components/public/public-shell";
@@ -21,12 +23,12 @@ import { HeroItem, HeroStagger, RevealSection } from "@/components/layout/motion
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPublicMetadata({
   title: "Sample Audit Report",
   description:
     "Inspect an anonymized, genuine Playwright website audit report showing real runtime errors, quality findings, Web Vitals, and multi-viewport responsiveness.",
-  alternates: { canonical: "/sample-report" },
-};
+  path: "/sample-report",
+});
 
 const REFERENCE_DOMAINS = [
   "saucedemo.com",
@@ -92,7 +94,8 @@ export default async function SampleReportPage() {
   const telemetry = sample.telemetrySummary;
   const metrics = telemetry?.auditMetrics;
   const responsiveChecks = metrics?.responsiveChecks ?? [];
-  const runtimeIssues = sample.issues;
+  const runtimeIssues = sample.issues.filter((issue) => isBrowserRuntimeCategory(issue.category));
+  const assertionIssues = sample.issues.filter((issue) => !isBrowserRuntimeCategory(issue.category));
   const qualityFindings = extractQualityFindings(telemetry, sample.targetUrl);
   const aiLabel =
     sample.aiProvider === "gemini"
@@ -155,6 +158,9 @@ export default async function SampleReportPage() {
               <Badge tone="neutral">Steps: {sample.steps.length}</Badge>
               <Badge tone={runtimeIssues.length > 0 ? "danger" : "success"}>
                 Runtime Errors: {runtimeIssues.length}
+              </Badge>
+              <Badge tone={assertionIssues.length > 0 ? "warning" : "success"}>
+                Failed Assertions: {assertionIssues.length}
               </Badge>
               <Badge tone={qualityFindings.length > 0 ? "warning" : "success"}>
                 Quality Findings: {qualityFindings.length}

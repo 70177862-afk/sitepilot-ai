@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { getServerSession } from "@/lib/auth";
+import { buildPublicMetadata } from "@/lib/seo";
 import { PublicShell } from "@/components/public/public-shell";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPublicMetadata({
   title: "Terms of Service",
   description:
     "Acceptable use rules, authorization requirements for target URLs, and service scope for SitePilot AI.",
-  alternates: { canonical: "/terms" },
-};
+  path: "/terms",
+});
 
 export default async function TermsPage() {
   const session = await getServerSession();
@@ -24,8 +25,7 @@ export default async function TermsPage() {
             Terms of Service
           </h1>
           <p className="text-xs text-[#526078] dark:text-[#98A2B3]">
-            Last updated: December 17, 2026 · Governing entity &amp; jurisdiction:{" "}
-            <span className="font-mono">[Owner confirmation required]</span>
+            Last updated: December 17, 2026
           </p>
         </header>
 

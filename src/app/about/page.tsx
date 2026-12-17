@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Layers, ShieldCheck, Terminal } from "lucide-react";
 import { getServerSession } from "@/lib/auth";
+import { buildPublicMetadata } from "@/lib/seo";
 import { PublicShell } from "@/components/public/public-shell";
 
-export const metadata: Metadata = {
-  title: "About SitePilot AI",
+export const metadata: Metadata = buildPublicMetadata({
+  title: "About",
   description:
     "How SitePilot AI executes real Playwright browser audits, separates runtime errors from quality findings, and preserves evidence integrity.",
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+});
 
 export default async function AboutPage() {
   const session = await getServerSession();
@@ -69,15 +70,12 @@ export default async function AboutPage() {
 
         <div className="rounded-xl border border-[#DFE6F2] bg-white p-6 dark:border-[#1E2D4D] dark:bg-[#10192E]">
           <h2 className="text-sm font-semibold text-[#101828] dark:text-white">
-            Operator &amp; Project Details
+            Platform Transparency
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-[#526078] dark:text-[#98A2B3]">
-            SitePilot AI is currently operated as an active web quality engineering platform. Legal
-            entity registration, physical mailing address, and dedicated SLA terms are{" "}
-            <span className="font-mono text-[#101828] dark:text-white">
-              [Owner confirmation required]
-            </span>{" "}
-            prior to commercial billing launch.
+            SitePilot AI is maintained as an open-architecture web quality testing platform. Every
+            test score, console error, and responsive measurement comes directly from real Chromium
+            execution without simulated telemetry.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link

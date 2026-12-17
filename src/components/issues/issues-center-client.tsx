@@ -7,6 +7,7 @@ import { AlertTriangle, ExternalLink, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatUtcTimestamp } from "@/lib/date-format";
+import { isBrowserRuntimeCategory } from "@/lib/issue-classification";
 import type { WorkspaceQualityIssue, WorkspaceRuntimeIssue } from "@/lib/workspace-data";
 
 function severityTone(severity: string): "neutral" | "info" | "success" | "warning" | "danger" {
@@ -28,15 +29,24 @@ export function IssuesCenterClient({
   runtimeIssues: WorkspaceRuntimeIssue[];
   qualityIssues: WorkspaceQualityIssue[];
 }) {
-  const [tab, setTab] = useState<"ALL" | "RUNTIME" | "QUALITY">("ALL");
+  const [tab, setTab] = useState<"ALL" | "RUNTIME" | "ASSERTION" | "QUALITY">("ALL");
   const [severity, setSeverity] = useState("ALL");
   const [category, setCategory] = useState("ALL");
   const [search, setSearch] = useState("");
+
+  const pureRuntimeCount = useMemo(
+    () => runtimeIssues.filter((i) => isBrowserRuntimeCategory(i.category)).length,
+    [runtimeIssues]
+  );
+  const assertionCount = runtimeIssues.length - pureRuntimeCount;
 
   const filteredRuntime = useMemo(() => {
     if (tab === "QUALITY") return [];
     const q = search.trim().toLowerCase();
     return runtimeIssues.filter((item) => {
+      const isRuntime = isBrowserRuntimeCategory(item.category);
+      if (tab === "RUNTIME" && !isRuntime) return false;
+      if (tab === "ASSERTION" && isRuntime) return false;
       if (severity !== "ALL" && item.severity !== severity) return false;
       if (category !== "ALL" && item.category !== category) return false;
       if (
@@ -79,7 +89,8 @@ export function IssuesCenterClient({
           {(
             [
               ["ALL", `All Issues (${runtimeIssues.length + qualityIssues.length})`],
-              ["RUNTIME", `Browser & Runtime Errors (${runtimeIssues.length})`],
+              ["RUNTIME", `Browser & Runtime Errors (${pureRuntimeCount})`],
+              ["ASSERTION", `Failed Assertions & Interactions (${assertionCount})`],
               ["QUALITY", `Website Quality Findings (${qualityIssues.length})`],
             ] as const
           ).map(([val, label]) => {

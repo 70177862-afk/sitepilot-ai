@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Mail, ShieldAlert } from "lucide-react";
 import { getServerSession } from "@/lib/auth";
+import { buildPublicMetadata } from "@/lib/seo";
 import { PublicShell } from "@/components/public/public-shell";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPublicMetadata({
   title: "Contact",
   description:
     "Support, security reporting, and repository channels for SitePilot AI.",
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 export default async function ContactPage() {
   const session = await getServerSession();
@@ -36,16 +37,14 @@ export default async function ContactPage() {
             <Mail className="mt-0.5 h-4 w-4 text-[#315BDB]" aria-hidden="true" />
             <div className="space-y-1 text-xs">
               <h2 className="font-semibold text-[#101828] dark:text-white">
-                Support &amp; Business Inquiries
+                Support &amp; Issue Reporting
               </h2>
               <p className="text-[#526078] dark:text-[#98A2B3]">
-                Dedicated support email address:{" "}
-                <span className="font-mono text-[#101828] dark:text-white">
-                  [Owner confirmation required]
-                </span>
+                Direct email support is not configured for this environment. For bug reports,
+                feature feedback, or operational inquiries, please open an issue on the project
+                repository:
               </p>
               <p className="text-[#526078] dark:text-[#98A2B3]">
-                Issue tracker &amp; technical feedback:{" "}
                 <a
                   href="https://github.com/70177862-afk/sitepilot-ai/issues"
                   target="_blank"

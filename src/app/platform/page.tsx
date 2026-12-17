@@ -10,16 +10,17 @@ import {
   Terminal,
 } from "lucide-react";
 import { getServerSession } from "@/lib/auth";
+import { buildPublicMetadata } from "@/lib/seo";
 import { PublicShell } from "@/components/public/public-shell";
 import { ProductPreview } from "@/components/public/product-preview";
 import { HeroItem, HeroStagger, RevealSection } from "@/components/layout/motion-primitives";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPublicMetadata({
   title: "Platform",
   description:
     "Explore SitePilot AI's six quality modules: Playwright functional testing, Web Vitals, Desktop/Tablet/Mobile responsiveness, SEO, accessibility, and exports.",
-  alternates: { canonical: "/platform" },
-};
+  path: "/platform",
+});
 
 const MODULES = [
   {

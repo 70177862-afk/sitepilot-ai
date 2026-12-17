@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { getServerSession } from "@/lib/auth";
+import { buildPublicMetadata } from "@/lib/seo";
 import { PublicShell } from "@/components/public/public-shell";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPublicMetadata({
   title: "Privacy Policy",
   description:
     "How SitePilot AI handles account credentials, audit target URLs, Playwright screenshots, and third-party processors.",
-  alternates: { canonical: "/privacy" },
-};
+  path: "/privacy",
+});
 
 export default async function PrivacyPage() {
   const session = await getServerSession();
@@ -24,8 +25,7 @@ export default async function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="text-xs text-[#526078] dark:text-[#98A2B3]">
-            Last updated: December 17, 2026 · Controller entity &amp; DPO contact:{" "}
-            <span className="font-mono">[Owner confirmation required]</span>
+            Last updated: December 17, 2026
           </p>
         </header>
 

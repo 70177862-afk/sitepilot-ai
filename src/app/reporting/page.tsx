@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, FileCode2, FileSpreadsheet, FileText, ShieldAlert } from "lucide-react";
 import { getServerSession } from "@/lib/auth";
+import { buildPublicMetadata } from "@/lib/seo";
 import { PublicShell } from "@/components/public/public-shell";
 import { HeroItem, HeroStagger, RevealSection } from "@/components/layout/motion-primitives";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPublicMetadata({
   title: "Reporting & Exports",
   description:
     "Executive PDF reports, developer Markdown summaries, and structured JSON telemetry exports with private Vercel Blob screenshot evidence.",
-  alternates: { canonical: "/reporting" },
-};
+  path: "/reporting",
+});
 
 export default async function ReportingPage() {
   const session = await getServerSession();

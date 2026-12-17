@@ -976,4 +976,54 @@ describe("Playwright worker service integration", () => {
       `Expected non-negative real clsScore, got ${String(metrics.clsScore)}`
     );
   });
+
+  it("verifies document title via page.title() without failing on <head><title> visibility", async () => {
+    const runId = randomUUID();
+    const res = await fetch(`http://127.0.0.1:${workerPort}/jobs/execute`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Worker-Secret": testSecret,
+      },
+      body: JSON.stringify({
+        runId,
+        targetUrl: `http://127.0.0.1:${fixturePort}/responsive-overflow`,
+        viewport: "DESKTOP",
+        depth: "SMOKE",
+        maxSteps: 6,
+        callbackUrl: `http://127.0.0.1:${callbackPort}/api/worker/runs/${runId}/events`,
+        plannedSteps: [
+          {
+            stepNumber: 3,
+            actionType: "ASSERT",
+            description: "Verify document title",
+            selector: "title",
+            expectedText: "Responsive Overflow Fixture",
+          },
+        ],
+      }),
+    });
+    assert.equal(res.status, 202);
+
+    let finalStatus = "";
+    for (let i = 0; i < 60; i++) {
+      const statusRes = await fetch(`http://127.0.0.1:${workerPort}/jobs/${runId}`, {
+        headers: { "X-Worker-Secret": testSecret },
+      });
+      finalStatus = ((await statusRes.json()) as { job: { status: string } }).job.status;
+      if (finalStatus === "COMPLETED" || finalStatus === "FAILED") break;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    assert.equal(finalStatus, "COMPLETED");
+
+    const completedEvent = receivedEvents.find(
+      (ev) => ev.runId === runId && ev.type === "run:completed"
+    );
+    assert.ok(completedEvent && completedEvent.type === "run:completed");
+    assert.equal(completedEvent.healthScore, 100);
+    const titleStep = receivedEvents.find(
+      (ev) => ev.runId === runId && ev.type === "step:update" && ev.stepNumber === 3 && ev.status === "PASSED"
+    );
+    assert.ok(titleStep, "Expected step 3 document title ASSERT to pass");
+  });
 });
