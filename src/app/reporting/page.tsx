@@ -10,7 +10,7 @@ export default async function ReportingPage() {
 
   return (
     <PublicShell signedIn={signedIn}>
-      <section className="border-b border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]/40">
+      <section className="border-b border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]/40">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-18">
           <HeroStagger className="max-w-2xl space-y-4">
             <HeroItem>
@@ -56,15 +56,15 @@ export default async function ReportingPage() {
             return (
               <div
                 key={item.title}
-                className="space-y-2.5 rounded-lg border border-[#E3E8F0] bg-white p-6 dark:border-[#1E2B4A] dark:bg-[#111C35]"
+                className="space-y-2.5 rounded-lg border border-[#DFE6F2] bg-white p-6 dark:border-[#1E2D4D] dark:bg-[#10192E]"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E3E8F0] bg-[#F5F7FB] text-[#315BDB] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#6D8FF5]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#DFE6F2] bg-[#F4F7FC] text-[#315BDB] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#6D8FF5]">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <h2 className="text-sm font-semibold text-[#101828] dark:text-white">
                   {item.title}
                 </h2>
-                <p className="text-xs leading-relaxed text-[#667085] dark:text-[#98A2B3]">
+                <p className="text-xs leading-relaxed text-[#526078] dark:text-[#98A2B3]">
                   {item.body}
                 </p>
               </div>
@@ -72,19 +72,19 @@ export default async function ReportingPage() {
           })}
         </RevealSection>
 
-        <RevealSection className="mt-8 grid gap-5 rounded-lg border border-[#E3E8F0] bg-white p-6 md:grid-cols-2 dark:border-[#1E2B4A] dark:bg-[#111C35]">
+        <RevealSection className="mt-8 grid gap-5 rounded-lg border border-[#DFE6F2] bg-white p-6 md:grid-cols-2 dark:border-[#1E2D4D] dark:bg-[#10192E]">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#101828] dark:text-white">
               <ShieldAlert className="h-4 w-4 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
               Honest Scoring &amp; AI Attribution
             </div>
-            <p className="text-xs leading-relaxed text-[#667085] dark:text-[#98A2B3]">
+            <p className="text-xs leading-relaxed text-[#526078] dark:text-[#98A2B3]">
               Incomplete workflows, skipped checks, unchecked links, responsive overflow, and missing
               alt text all penalize the health score accurately. Every report also states whether
               Gemini generated the analysis live or deterministic fallback ran.
             </p>
           </div>
-          <div className="flex flex-col justify-between gap-4 border-t border-[#E3E8F0] pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6 dark:border-[#1E2B4A]">
+          <div className="flex flex-col justify-between gap-4 border-t border-[#DFE6F2] pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6 dark:border-[#1E2D4D]">
             <ul className="space-y-1.5 text-xs text-[#475467] dark:text-[#CBD5E1]">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />

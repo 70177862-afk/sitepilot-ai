@@ -29,7 +29,7 @@ export default async function ProfilePage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+      <div className="space-y-1 border-b border-[#DFE6F2] pb-5 dark:border-[#1E2D4D]">
         <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
           Workspace
         </p>
@@ -41,19 +41,19 @@ export default async function ProfilePage() {
         </p>
       </div>
 
-      <section className="overflow-hidden rounded-lg border border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]">
-        <div className="border-b border-[#E3E8F0] px-5 py-3.5 dark:border-[#1E2B4A]">
+      <section className="overflow-hidden rounded-lg border border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]">
+        <div className="border-b border-[#DFE6F2] px-5 py-3.5 dark:border-[#1E2D4D]">
           <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
             Account Identity
           </h2>
         </div>
-        <dl className="divide-y divide-[#E3E8F0] dark:divide-[#1E2B4A]">
+        <dl className="divide-y divide-[#DFE6F2] dark:divide-[#1E2D4D]">
           {rows.map((row) => (
             <div
               key={row.label}
               className="grid grid-cols-1 gap-1 px-5 py-3.5 text-sm sm:grid-cols-3 sm:gap-4"
             >
-              <dt className="text-xs font-medium text-[#667085] dark:text-[#98A2B3]">
+              <dt className="text-xs font-medium text-[#526078] dark:text-[#98A2B3]">
                 {row.label}
               </dt>
               <dd className="truncate font-medium text-[#101828] sm:col-span-2 dark:text-slate-100">

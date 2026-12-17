@@ -2,37 +2,33 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --sp-canvas: #f5f7fb;
+  --sp-navy: #101828;
+  --sp-midnight: #172554;
+  --sp-cobalt: #315bdb;
+  --sp-cobalt-hover: #244bc5;
+  --sp-cyan: #0891b2;
+  --sp-canvas: #f4f7fc;
   --sp-surface: #ffffff;
-  --sp-surface-subtle: #eef2f8;
-  --sp-border: #e3e8f0;
-  --sp-border-strong: #cbd5e1;
+  --sp-surface-subtle: #edf2f9;
+  --sp-border: #dfe6f2;
+  --sp-border-strong: #c5d1e5;
   --sp-ink: #172033;
-  --sp-ink-strong: #101828;
-  --sp-ink-muted: #667085;
-  --sp-brand: #315bdb;
-  --sp-brand-hover: #244bc5;
-  --sp-brand-subtle: #edf2ff;
-  --sp-success: #047857;
-  --sp-warning: #b45309;
-  --sp-danger: #be123c;
+  --sp-ink-secondary: #526078;
 }
 
 .dark {
-  --sp-canvas: #0b1120;
-  --sp-surface: #111c35;
-  --sp-surface-subtle: #0e172b;
-  --sp-border: #1e2b4a;
-  --sp-border-strong: #2d3e66;
-  --sp-ink: #e2e8f4;
-  --sp-ink-strong: #f8fafc;
-  --sp-ink-muted: #98a2b3;
-  --sp-brand: #4c74f0;
-  --sp-brand-hover: #3b63df;
-  --sp-brand-subtle: #162447;
-  --sp-success: #34d399;
-  --sp-warning: #fbbf24;
-  --sp-danger: #fb7185;
+  --sp-navy: #090f1d;
+  --sp-midnight: #172554;
+  --sp-cobalt: #4f77f2;
+  --sp-cobalt-hover: #3b63df;
+  --sp-cyan: #22d3ee;
+  --sp-canvas: #090f1d;
+  --sp-surface: #10192e;
+  --sp-surface-subtle: #15223d;
+  --sp-border: #1e2d4d;
+  --sp-border-strong: #2d426e;
+  --sp-ink: #f1f5f9;
+  --sp-ink-secondary: #94a3b8;
 }
 
 html {
@@ -49,7 +45,7 @@ body {
 }
 
 ::selection {
-  background-color: rgba(49, 91, 219, 0.2);
+  background-color: rgba(49, 91, 219, 0.22);
   color: inherit;
 }
 

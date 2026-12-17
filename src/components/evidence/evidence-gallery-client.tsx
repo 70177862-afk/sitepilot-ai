@@ -36,7 +36,7 @@ export function EvidenceGalleryClient({ items }: { items: WorkspaceEvidenceItem[
 
   return (
     <div className="space-y-5">
-      <div className="relative rounded-lg border border-[#E3E8F0] bg-white p-3.5 dark:border-[#1E2B4A] dark:bg-[#111C35]">
+      <div className="relative rounded-lg border border-[#DFE6F2] bg-white p-3.5 dark:border-[#1E2D4D] dark:bg-[#10192E]">
         <Search
           className="pointer-events-none absolute top-6 left-6 h-4 w-4 text-slate-400"
           aria-hidden="true"
@@ -47,7 +47,7 @@ export function EvidenceGalleryClient({ items }: { items: WorkspaceEvidenceItem[
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search screenshots by domain, step description, or action…"
           aria-label="Search evidence screenshots"
-          className="h-9.5 w-full rounded-md border border-[#E3E8F0] bg-white pr-3 pl-9 text-sm text-[#101828] placeholder:text-slate-400 focus:border-blue-700 focus:outline-none dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-slate-50"
+          className="h-9.5 w-full rounded-md border border-[#DFE6F2] bg-white pr-3 pl-9 text-sm text-[#101828] placeholder:text-slate-400 focus:border-blue-700 focus:outline-none dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-50"
         />
       </div>
 
@@ -62,12 +62,12 @@ export function EvidenceGalleryClient({ items }: { items: WorkspaceEvidenceItem[
           {filtered.map((item) => (
             <article
               key={item.id}
-              className="flex flex-col overflow-hidden rounded-lg border border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]"
+              className="flex flex-col overflow-hidden rounded-lg border border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]"
             >
               <button
                 type="button"
                 onClick={() => setSelected(item)}
-                className="group relative aspect-16/10 w-full overflow-hidden border-b border-[#E3E8F0] bg-slate-100 text-left cursor-pointer dark:border-[#1E2B4A] dark:bg-[#0B1120]"
+                className="group relative aspect-16/10 w-full overflow-hidden border-b border-[#DFE6F2] bg-slate-100 text-left cursor-pointer dark:border-[#1E2D4D] dark:bg-[#090F1D]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -93,8 +93,8 @@ export function EvidenceGalleryClient({ items }: { items: WorkspaceEvidenceItem[
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] dark:border-[#1E2B4A]">
-                  <span className="font-mono text-[#667085]">
+                <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] dark:border-[#1E2D4D]">
+                  <span className="font-mono text-[#526078]">
                     {formatUtcTimestamp(item.runCreatedAt)}
                   </span>
                   <Link
@@ -131,14 +131,14 @@ export function EvidenceGalleryClient({ items }: { items: WorkspaceEvidenceItem[
               exit={{ opacity: 0, scale: 0.97, y: 6 }}
               transition={{ duration: 0.2, ease: EASE_PREMIUM }}
               onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#1E2B4A] bg-white shadow-2xl dark:bg-[#111C35]"
+              className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#1E2D4D] bg-white shadow-2xl dark:bg-[#10192E]"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-[#E3E8F0] px-4 py-3 dark:border-[#1E2B4A]">
+              <div className="flex items-center justify-between gap-3 border-b border-[#DFE6F2] px-4 py-3 dark:border-[#1E2D4D]">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-[#101828] dark:text-white">
                     Step #{selected.stepNumber}: {selected.description}
                   </p>
-                  <p className="font-mono text-[11px] text-[#667085] dark:text-[#98A2B3]">
+                  <p className="font-mono text-[11px] text-[#526078] dark:text-[#98A2B3]">
                     {selected.targetUrl} · {formatUtcTimestamp(selected.runCreatedAt)}
                   </p>
                 </div>
@@ -146,17 +146,17 @@ export function EvidenceGalleryClient({ items }: { items: WorkspaceEvidenceItem[
                   type="button"
                   onClick={() => setSelected(null)}
                   aria-label="Close preview"
-                  className="rounded-md p-1.5 text-[#667085] hover:bg-[#EEF2F8] dark:hover:bg-[#162447] cursor-pointer"
+                  className="rounded-md p-1.5 text-[#526078] hover:bg-[#EEF2F8] dark:hover:bg-[#162447] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <div className="overflow-auto bg-[#F5F7FB] p-4 dark:bg-[#0B1120]">
+              <div className="overflow-auto bg-[#F4F7FC] p-4 dark:bg-[#090F1D]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/api/artifacts/${selected.screenshotPath}`}
                   alt={`Full screenshot for step ${selected.stepNumber}`}
-                  className="mx-auto max-h-[72vh] w-auto rounded border border-[#E3E8F0] object-contain dark:border-[#1E2B4A]"
+                  className="mx-auto max-h-[72vh] w-auto rounded border border-[#DFE6F2] object-contain dark:border-[#1E2D4D]"
                 />
               </div>
             </motion.div>

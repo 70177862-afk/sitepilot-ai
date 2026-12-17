@@ -74,10 +74,10 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-5 rounded-xl border border-[#E3E8F0] bg-white p-6 shadow-xs dark:border-[#1E2B4A] dark:bg-[#111C35]"
+      className="space-y-5 rounded-xl border border-[#DFE6F2] bg-white p-6 shadow-xs dark:border-[#1E2D4D] dark:bg-[#10192E]"
     >
       {/* Engine Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E8F0] pb-4 dark:border-[#1E2B4A]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFE6F2] pb-4 dark:border-[#1E2D4D]">
         <div className="flex items-center gap-2 text-xs font-medium text-[#475467] dark:text-[#CBD5E1]">
           <Sparkles className="h-3.5 w-3.5 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
           <span>Playwright headless Chromium + Gemini AI planner</span>
@@ -99,7 +99,7 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
         </label>
         <div className="relative flex items-center">
           <Globe
-            className="pointer-events-none absolute left-3 h-4 w-4 text-[#667085]"
+            className="pointer-events-none absolute left-3 h-4 w-4 text-[#526078]"
             aria-hidden="true"
           />
           <input
@@ -110,10 +110,10 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
             required
-            className="h-10.5 w-full rounded-md border border-[#E3E8F0] bg-[#F5F7FB]/50 pr-3 pl-9 font-mono text-sm text-[#101828] transition-colors placeholder:text-[#667085] focus:border-[#315BDB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#315BDB]/20 dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-white dark:focus:border-[#4C74F0]"
+            className="h-10.5 w-full rounded-md border border-[#DFE6F2] bg-[#F4F7FC]/50 pr-3 pl-9 font-mono text-sm text-[#101828] transition-colors placeholder:text-[#526078] focus:border-[#315BDB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#315BDB]/20 dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-white dark:focus:border-[#4C74F0]"
           />
         </div>
-        <p className="text-[11px] text-[#667085] dark:text-[#98A2B3]">
+        <p className="text-[11px] text-[#526078] dark:text-[#98A2B3]">
           Public <code className="font-mono">http://</code> or{" "}
           <code className="font-mono">https://</code> websites only. Private IP ranges are blocked
           by SSRF protection.
@@ -149,7 +149,7 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
                     "flex flex-col items-start rounded-md border p-2.5 text-left transition-all cursor-pointer",
                     selected
                       ? "border-[#315BDB] bg-[#EDF2FF]/70 text-[#244BC5] dark:border-[#4C74F0] dark:bg-[#162447] dark:text-white"
-                      : "border-[#E3E8F0] bg-white text-[#475467] hover:bg-[#F5F7FB] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#98A2B3] dark:hover:bg-[#0E172B]",
+                      : "border-[#DFE6F2] bg-white text-[#475467] hover:bg-[#F4F7FC] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#98A2B3] dark:hover:bg-[#0E172B]",
                   ].join(" ")}
                 >
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
@@ -196,7 +196,7 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
                     "flex flex-col items-start rounded-md border p-2.5 text-left transition-all cursor-pointer",
                     selected
                       ? "border-[#315BDB] bg-[#EDF2FF]/70 text-[#244BC5] dark:border-[#4C74F0] dark:bg-[#162447] dark:text-white"
-                      : "border-[#E3E8F0] bg-white text-[#475467] hover:bg-[#F5F7FB] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#98A2B3] dark:hover:bg-[#0E172B]",
+                      : "border-[#DFE6F2] bg-white text-[#475467] hover:bg-[#F4F7FC] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#98A2B3] dark:hover:bg-[#0E172B]",
                   ].join(" ")}
                 >
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
@@ -220,7 +220,7 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
           >
             Testing instructions (optional)
           </label>
-          <span className="font-mono text-[10px] text-[#667085]">
+          <span className="font-mono text-[10px] text-[#526078]">
             Max steps: {depth === "SMOKE" ? 6 : 25}
           </span>
         </div>
@@ -231,17 +231,17 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
           placeholder="Describe user journeys, forms, links, or quality checks for the Playwright agent to verify…"
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
-          className="w-full rounded-md border border-[#E3E8F0] bg-[#F5F7FB]/50 px-3 py-2.5 text-sm text-[#101828] placeholder:text-[#667085] focus:border-[#315BDB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#315BDB]/20 dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-white dark:placeholder:text-[#667085]"
+          className="w-full rounded-md border border-[#DFE6F2] bg-[#F4F7FC]/50 px-3 py-2.5 text-sm text-[#101828] placeholder:text-[#526078] focus:border-[#315BDB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#315BDB]/20 dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-white dark:placeholder:text-[#526078]"
         />
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] text-[#667085] dark:text-[#98A2B3]">Presets:</span>
+          <span className="text-[11px] text-[#526078] dark:text-[#98A2B3]">Presets:</span>
           {INSTRUCTION_TEMPLATES.map((tpl) => (
             <button
               key={tpl.label}
               type="button"
               onClick={() => setInstructions(tpl.value)}
-              className="rounded border border-[#E3E8F0] bg-[#F5F7FB] px-2 py-0.5 text-[11px] font-medium text-[#475467] transition-colors hover:border-[#CBD5E1] hover:text-[#101828] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#98A2B3] dark:hover:text-white cursor-pointer"
+              className="rounded border border-[#DFE6F2] bg-[#F4F7FC] px-2 py-0.5 text-[11px] font-medium text-[#475467] transition-colors hover:border-[#CBD5E1] hover:text-[#101828] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#98A2B3] dark:hover:text-white cursor-pointer"
             >
               {tpl.label}
             </button>
@@ -258,8 +258,8 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-[#E3E8F0] pt-4 dark:border-[#1E2B4A]">
-        <span className="text-[11px] text-[#667085] dark:text-[#98A2B3]">
+      <div className="flex items-center justify-between gap-3 border-t border-[#DFE6F2] pt-4 dark:border-[#1E2D4D]">
+        <span className="text-[11px] text-[#526078] dark:text-[#98A2B3]">
           Redirects automatically to live SSE execution monitor.
         </span>
         <Button type="submit" size="md" loading={submitting}>

@@ -45,7 +45,7 @@ export default async function MonitoringPage({
         }}
       >
         <PageTransition className="space-y-6">
-          <div className="flex flex-col justify-between gap-3 border-b border-[#E3E8F0] pb-5 sm:flex-row sm:items-end dark:border-[#1E2B4A]">
+          <div className="flex flex-col justify-between gap-3 border-b border-[#DFE6F2] pb-5 sm:flex-row sm:items-end dark:border-[#1E2D4D]">
             <div className="space-y-1">
               <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
                 Real-Time Execution
@@ -53,7 +53,7 @@ export default async function MonitoringPage({
               <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-white">
                 Live Monitoring
               </h1>
-              <p className="text-sm text-[#667085] dark:text-[#98A2B3]">
+              <p className="text-sm text-[#526078] dark:text-[#98A2B3]">
                 {isLive
                   ? "Streaming live Playwright execution stages, telemetry, and browser screenshots over SSE."
                   : "No active run right now—showing your most recent audit execution below."}
@@ -96,7 +96,7 @@ export default async function MonitoringPage({
   const signedIn = Boolean(session);
   return (
     <PublicShell signedIn={signedIn}>
-      <section className="border-b border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]/40">
+      <section className="border-b border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]/40">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-18">
           <HeroStagger className="max-w-2xl space-y-4">
             <HeroItem>
@@ -158,15 +158,15 @@ export default async function MonitoringPage({
             return (
               <div
                 key={card.title}
-                className="space-y-2.5 rounded-lg border border-[#E3E8F0] bg-white p-6 dark:border-[#1E2B4A] dark:bg-[#111C35]"
+                className="space-y-2.5 rounded-lg border border-[#DFE6F2] bg-white p-6 dark:border-[#1E2D4D] dark:bg-[#10192E]"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E3E8F0] bg-[#F5F7FB] text-[#315BDB] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#6D8FF5]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#DFE6F2] bg-[#F4F7FC] text-[#315BDB] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#6D8FF5]">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <h2 className="text-sm font-semibold text-[#101828] dark:text-white">
                   {card.title}
                 </h2>
-                <p className="text-xs leading-relaxed text-[#667085] dark:text-[#98A2B3]">
+                <p className="text-xs leading-relaxed text-[#526078] dark:text-[#98A2B3]">
                   {card.body}
                 </p>
               </div>
@@ -174,12 +174,12 @@ export default async function MonitoringPage({
           })}
         </RevealSection>
 
-        <RevealSection className="mt-8 rounded-lg border border-[#E3E8F0] bg-white p-5 dark:border-[#1E2B4A] dark:bg-[#111C35]">
+        <RevealSection className="mt-8 rounded-lg border border-[#DFE6F2] bg-white p-5 dark:border-[#1E2D4D] dark:bg-[#10192E]">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#101828] dark:text-white">
             <Activity className="h-4 w-4 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
             Zero Fake Progress Rule
           </div>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#667085] dark:text-[#98A2B3]">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#526078] dark:text-[#98A2B3]">
             Indicators pulse only when a run is genuinely active (`RUNNING` or `QUEUED`) and switch
             immediately to terminal `COMPLETED`, `FAILED`, or `CANCELLED` states when the worker
             completes.

@@ -44,14 +44,14 @@ export default async function NewAuditPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+      <div className="space-y-1 border-b border-[#DFE6F2] pb-5 dark:border-[#1E2D4D]">
         <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
           Audit Configuration
         </p>
         <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-white">
           New Website Audit
         </h1>
-        <p className="text-sm text-[#667085] dark:text-[#98A2B3]">
+        <p className="text-sm text-[#526078] dark:text-[#98A2B3]">
           Configure target URL, primary viewport, audit depth, and optional instructions to
           dispatch a live Playwright worker execution.
         </p>
@@ -60,8 +60,8 @@ export default async function NewAuditPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)] lg:items-start">
         <RunLauncher aiConfigured={aiProvider.isConfigured()} />
 
-        <aside className="space-y-5 rounded-xl border border-[#E3E8F0] bg-white p-6 shadow-xs dark:border-[#1E2B4A] dark:bg-[#111C35]">
-          <div className="flex items-center gap-2 border-b border-[#E3E8F0] pb-4 dark:border-[#1E2B4A]">
+        <aside className="space-y-5 rounded-xl border border-[#DFE6F2] bg-white p-6 shadow-xs dark:border-[#1E2D4D] dark:bg-[#10192E]">
+          <div className="flex items-center gap-2 border-b border-[#DFE6F2] pb-4 dark:border-[#1E2D4D]">
             <ShieldCheck
               className="h-4 w-4 text-[#315BDB] dark:text-[#6D8FF5]"
               aria-hidden="true"
@@ -83,7 +83,7 @@ export default async function NewAuditPage() {
                     />
                     <span>{group.title}</span>
                   </div>
-                  <ul className="space-y-1.5 pl-5 text-xs text-[#667085] dark:text-[#98A2B3]">
+                  <ul className="space-y-1.5 pl-5 text-xs text-[#526078] dark:text-[#98A2B3]">
                     {group.items.map((item) => (
                       <li key={item} className="flex items-start gap-2">
                         <CheckCircle2
@@ -99,7 +99,7 @@ export default async function NewAuditPage() {
             })}
           </div>
 
-          <div className="rounded-md border border-[#E3E8F0] bg-[#F5F7FB] p-3 text-[11px] leading-relaxed text-[#475467] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#98A2B3]">
+          <div className="rounded-md border border-[#DFE6F2] bg-[#F4F7FC] p-3 text-[11px] leading-relaxed text-[#475467] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#98A2B3]">
             Step screenshots upload to private Vercel Blob storage and remain exportable in PDF,
             Markdown, and JSON reports.
           </div>

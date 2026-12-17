@@ -37,7 +37,7 @@ export function StagePipeline({
 
   return (
     <div
-      className="rounded-xl border border-[#E3E8F0] bg-white p-4.5 shadow-xs dark:border-[#1E2B4A] dark:bg-[#111C35]"
+      className="rounded-xl border border-[#DFE6F2] bg-white p-4.5 shadow-xs dark:border-[#1E2D4D] dark:bg-[#10192E]"
       aria-label="Execution stage pipeline"
     >
       <div className="mb-3 flex items-center justify-between gap-2 text-xs">
@@ -51,7 +51,7 @@ export function StagePipeline({
                   ? "bg-emerald-600 dark:bg-emerald-400"
                   : isFailed
                     ? "bg-rose-600 dark:bg-rose-400"
-                    : "bg-[#667085]",
+                    : "bg-[#526078]",
             ].join(" ")}
             aria-hidden="true"
           />
@@ -65,19 +65,19 @@ export function StagePipeline({
                   : "Execution cancelled"}
           </span>
         </div>
-        <span className="font-mono text-[11px] font-semibold tabular-nums text-[#667085] dark:text-[#98A2B3]">
+        <span className="font-mono text-[11px] font-semibold tabular-nums text-[#526078] dark:text-[#98A2B3]">
           {progressPct}%
         </span>
       </div>
 
-      <div className="mb-3.5 h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F8] dark:bg-[#0B1120]">
+      <div className="mb-3.5 h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F8] dark:bg-[#090F1D]">
         <motion.div
           className={[
             "h-full rounded-full",
             isFailed
               ? "bg-rose-600"
               : isCancelled
-                ? "bg-[#667085]"
+                ? "bg-[#526078]"
                 : isCompleted
                   ? "bg-emerald-600 dark:bg-emerald-500"
                   : "bg-[#315BDB] dark:bg-[#4C74F0]",
@@ -107,10 +107,10 @@ export function StagePipeline({
                   : failedHere
                     ? "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-200"
                     : cancelledHere
-                      ? "border-[#CBD5E1] bg-[#EEF2F8] text-[#475467] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#98A2B3]"
+                      ? "border-[#CBD5E1] bg-[#EEF2F8] text-[#475467] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#98A2B3]"
                       : current
                         ? "border-[#315BDB]/50 bg-[#EDF2FF] text-[#244BC5] ring-1 ring-[#315BDB]/20 dark:border-[#4C74F0]/60 dark:bg-[#162447] dark:text-white"
-                        : "border-[#E3E8F0] bg-[#F5F7FB]/70 text-[#667085] dark:border-[#1E2B4A] dark:bg-[#0B1120]/60 dark:text-[#667085]",
+                        : "border-[#DFE6F2] bg-[#F4F7FC]/70 text-[#526078] dark:border-[#1E2D4D] dark:bg-[#090F1D]/60 dark:text-[#526078]",
               ].join(" ")}
             >
               <span className="flex h-4 w-4 shrink-0 items-center justify-center">

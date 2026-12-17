@@ -73,7 +73,7 @@ export function SkeletonBlock({ className = "" }: { className?: string }) {
   return (
     <div
       className={[
-        "animate-pulse rounded-md bg-[#E3E8F0]/70 dark:bg-[#1E2B4A]/70",
+        "animate-pulse rounded-md bg-[#DFE6F2]/70 dark:bg-[#1E2D4D]/70",
         className,
       ].join(" ")}
       aria-hidden="true"

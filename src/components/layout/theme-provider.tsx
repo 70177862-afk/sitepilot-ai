@@ -121,7 +121,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
           : "Toggle color theme"
       }
       className={[
-        "inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E3E8F0] bg-white text-[#475467] transition-colors hover:bg-[#F5F7FB] hover:text-[#101828] dark:border-[#1E2B4A] dark:bg-[#111C35] dark:text-[#98A2B3] dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer",
+        "inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#DFE6F2] bg-white text-[#475467] transition-colors hover:bg-[#F4F7FC] hover:text-[#101828] dark:border-[#1E2D4D] dark:bg-[#10192E] dark:text-[#98A2B3] dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer",
         className,
       ].join(" ")}
     >
@@ -143,7 +143,7 @@ export function ThemeSelector() {
   ];
 
   return (
-    <div className="inline-flex rounded-md border border-[#E3E8F0] bg-[#F5F7FB] p-0.5 dark:border-[#1E2B4A] dark:bg-[#0B1120]">
+    <div className="inline-flex rounded-md border border-[#DFE6F2] bg-[#F4F7FC] p-0.5 dark:border-[#1E2D4D] dark:bg-[#090F1D]">
       {options.map((opt) => {
         const Icon = opt.icon;
         const active = theme === opt.value;

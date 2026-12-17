@@ -21,7 +21,7 @@ export default async function ResponsiveTestingPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+      <div className="space-y-1 border-b border-[#DFE6F2] pb-5 dark:border-[#1E2D4D]">
         <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
           Layout &amp; Breakpoints
         </p>
@@ -50,14 +50,14 @@ export default async function ResponsiveTestingPage() {
             return (
               <section
                 key={run.id}
-                className="space-y-4 rounded-lg border border-[#E3E8F0] bg-white p-5 dark:border-[#1E2B4A] dark:bg-[#111C35]"
+                className="space-y-4 rounded-lg border border-[#DFE6F2] bg-white p-5 dark:border-[#1E2D4D] dark:bg-[#10192E]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
                       {run.targetUrl}
                     </h2>
-                    <p className="font-mono text-[11px] text-[#667085]">
+                    <p className="font-mono text-[11px] text-[#526078]">
                       {formatUtcTimestamp(run.createdAt)} · Viewport meta:{" "}
                       {m.hasViewportMeta ? "Present" : "Missing"}
                     </p>
@@ -76,7 +76,7 @@ export default async function ResponsiveTestingPage() {
                     {checks.map((vp) => (
                       <div
                         key={vp.preset}
-                        className="rounded-md border border-[#E3E8F0] bg-[#F5F7FB]/70 p-3.5 dark:border-[#1E2B4A] dark:bg-[#0B1120]"
+                        className="rounded-md border border-[#DFE6F2] bg-[#F4F7FC]/70 p-3.5 dark:border-[#1E2D4D] dark:bg-[#090F1D]"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-xs font-semibold text-[#172033] dark:text-slate-100">
@@ -100,7 +100,7 @@ export default async function ResponsiveTestingPage() {
                 )}
 
                 {respFindings.length > 0 && (
-                  <div className="space-y-2 border-t border-[#E3E8F0] pt-3 dark:border-[#1E2B4A]">
+                  <div className="space-y-2 border-t border-[#DFE6F2] pt-3 dark:border-[#1E2D4D]">
                     {respFindings.map((f) => (
                       <div
                         key={f.id}

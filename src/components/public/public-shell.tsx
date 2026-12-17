@@ -31,8 +31,8 @@ export function PublicShell({
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F7FB] text-[#172033] dark:bg-[#0B1120] dark:text-[#E2E8F4]">
-      <header className="sticky top-0 z-40 border-b border-[#E3E8F0]/90 bg-white/88 backdrop-blur-md dark:border-[#1E2B4A]/90 dark:bg-[#0B1120]/88">
+    <div className="flex min-h-screen flex-col bg-[#F4F7FC] text-[#172033] dark:bg-[#090F1D] dark:text-[#E2E8F4]">
+      <header className="sticky top-0 z-40 border-b border-[#DFE6F2]/90 bg-white/88 backdrop-blur-md dark:border-[#1E2D4D]/90 dark:bg-[#090F1D]/88">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" aria-label="SitePilot AI home">
             <SitePilotLogo size="md" animated />
@@ -52,7 +52,7 @@ export function PublicShell({
                     "relative rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                     active
                       ? "bg-[#EDF2FF] text-[#244BC5] dark:bg-[#162447] dark:text-[#93B4FA]"
-                      : "text-[#475467] hover:bg-[#EEF2F8] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:bg-[#111C35] dark:hover:text-white",
+                      : "text-[#475467] hover:bg-[#EEF2F8] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:bg-[#10192E] dark:hover:text-white",
                   ].join(" ")}
                 >
                   {link.label}
@@ -76,7 +76,7 @@ export function PublicShell({
               <div className="hidden items-center gap-2 sm:flex">
                 <Link
                   href="/login"
-                  className="inline-flex h-9 items-center rounded-md px-3 text-xs font-medium text-[#475467] transition-colors hover:bg-[#EEF2F8] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:bg-[#111C35] dark:hover:text-white"
+                  className="inline-flex h-9 items-center rounded-md px-3 text-xs font-medium text-[#475467] transition-colors hover:bg-[#EEF2F8] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:bg-[#10192E] dark:hover:text-white"
                 >
                   Sign in
                 </Link>
@@ -94,7 +94,7 @@ export function PublicShell({
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E3E8F0] bg-white text-[#172033] md:hidden dark:border-[#1E2B4A] dark:bg-[#111C35] dark:text-[#F4F7FC] cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#DFE6F2] bg-white text-[#172033] md:hidden dark:border-[#1E2D4D] dark:bg-[#10192E] dark:text-[#F4F7FC] cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -108,7 +108,7 @@ export function PublicShell({
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.2, ease: EASE_PREMIUM }}
-              className="overflow-hidden border-t border-[#E3E8F0] bg-white md:hidden dark:border-[#1E2B4A] dark:bg-[#0B1120]"
+              className="overflow-hidden border-t border-[#DFE6F2] bg-white md:hidden dark:border-[#1E2D4D] dark:bg-[#090F1D]"
             >
               <nav className="space-y-1 px-4 py-3" aria-label="Mobile product navigation">
                 {navLinks.map((link) => {
@@ -122,7 +122,7 @@ export function PublicShell({
                         "block rounded-md px-3 py-2 text-sm font-medium transition-colors",
                         active
                           ? "bg-[#EDF2FF] text-[#244BC5] dark:bg-[#162447] dark:text-[#93B4FA]"
-                          : "text-[#475467] hover:bg-[#EEF2F8] dark:text-[#98A2B3] dark:hover:bg-[#111C35]",
+                          : "text-[#475467] hover:bg-[#EEF2F8] dark:text-[#98A2B3] dark:hover:bg-[#10192E]",
                       ].join(" ")}
                     >
                       {link.label}
@@ -130,11 +130,11 @@ export function PublicShell({
                   );
                 })}
                 {!signedIn && (
-                  <div className="mt-2 flex gap-2 border-t border-[#E3E8F0] pt-3 dark:border-[#1E2B4A]">
+                  <div className="mt-2 flex gap-2 border-t border-[#DFE6F2] pt-3 dark:border-[#1E2D4D]">
                     <Link
                       href="/login"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex-1 rounded-md border border-[#E3E8F0] py-2 text-center text-xs font-medium text-[#172033] dark:border-[#1E2B4A] dark:text-white"
+                      className="flex-1 rounded-md border border-[#DFE6F2] py-2 text-center text-xs font-medium text-[#172033] dark:border-[#1E2D4D] dark:text-white"
                     >
                       Sign in
                     </Link>
@@ -155,11 +155,11 @@ export function PublicShell({
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#0B1120]">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-10 text-xs text-[#667085] sm:flex-row sm:items-center sm:px-6 dark:text-[#98A2B3]">
+      <footer className="border-t border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#090F1D]">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-10 text-xs text-[#526078] sm:flex-row sm:items-center sm:px-6 dark:text-[#98A2B3]">
           <div className="flex flex-wrap items-center gap-3">
             <SitePilotLogo size="sm" />
-            <span className="hidden text-[#CBD5E1] sm:inline dark:text-[#1E2B4A]">|</span>
+            <span className="hidden text-[#CBD5E1] sm:inline dark:text-[#1E2D4D]">|</span>
             <span>Autonomous Playwright testing and quality engineering platform.</span>
           </div>
 

@@ -41,7 +41,7 @@ export default async function WorkflowPage() {
 
   return (
     <PublicShell signedIn={signedIn}>
-      <section className="border-b border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]/40">
+      <section className="border-b border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]/40">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-18">
           <HeroStagger className="max-w-2xl space-y-4">
             <HeroItem>
@@ -71,21 +71,21 @@ export default async function WorkflowPage() {
             return (
               <div
                 key={stage.step}
-                className="flex flex-col justify-between rounded-lg border border-[#E3E8F0] bg-white p-6 dark:border-[#1E2B4A] dark:bg-[#111C35]"
+                className="flex flex-col justify-between rounded-lg border border-[#DFE6F2] bg-white p-6 dark:border-[#1E2D4D] dark:bg-[#10192E]"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-semibold text-[#315BDB] dark:text-[#6D8FF5]">
                       STAGE {stage.step}
                     </span>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E3E8F0] bg-[#F5F7FB] text-[#315BDB] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#6D8FF5]">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#DFE6F2] bg-[#F4F7FC] text-[#315BDB] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#6D8FF5]">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </div>
                   </div>
                   <h2 className="text-base font-semibold text-[#101828] dark:text-white">
                     {stage.title}
                   </h2>
-                  <p className="text-xs leading-relaxed text-[#667085] dark:text-[#98A2B3]">
+                  <p className="text-xs leading-relaxed text-[#526078] dark:text-[#98A2B3]">
                     {stage.description}
                   </p>
                 </div>
@@ -94,13 +94,13 @@ export default async function WorkflowPage() {
           })}
         </RevealSection>
 
-        <RevealSection className="mt-10 flex flex-col items-start justify-between gap-4 rounded-lg border border-[#E3E8F0] bg-white p-6 sm:flex-row sm:items-center dark:border-[#1E2B4A] dark:bg-[#111C35]">
+        <RevealSection className="mt-10 flex flex-col items-start justify-between gap-4 rounded-lg border border-[#DFE6F2] bg-white p-6 sm:flex-row sm:items-center dark:border-[#1E2D4D] dark:bg-[#10192E]">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               Zero arbitrary code execution
             </div>
-            <p className="text-xs text-[#667085] dark:text-[#98A2B3]">
+            <p className="text-xs text-[#526078] dark:text-[#98A2B3]">
               AI-generated plans are schema-validated and bounded strictly to safe Playwright
               actions on the target origin.
             </p>

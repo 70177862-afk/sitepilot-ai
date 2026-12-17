@@ -34,7 +34,7 @@ export default async function AnalyticsPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+      <div className="space-y-1 border-b border-[#DFE6F2] pb-5 dark:border-[#1E2D4D]">
         <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
           Telemetry &amp; Trends
         </p>
@@ -57,7 +57,7 @@ export default async function AnalyticsPage() {
         <>
           <AnalyticsCharts analytics={analytics} />
 
-          <section className="rounded-lg border border-[#E3E8F0] bg-white p-5 dark:border-[#1E2B4A] dark:bg-[#111C35]">
+          <section className="rounded-lg border border-[#DFE6F2] bg-white p-5 dark:border-[#1E2D4D] dark:bg-[#10192E]">
             <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
               Website Quality Findings by Category
             </h2>
@@ -66,9 +66,9 @@ export default async function AnalyticsPage() {
                 ([category, count]) => (
                   <div
                     key={category}
-                    className="rounded-md border border-[#E3E8F0] bg-[#F5F7FB]/70 p-3.5 dark:border-[#1E2B4A] dark:bg-[#0B1120]"
+                    className="rounded-md border border-[#DFE6F2] bg-[#F4F7FC]/70 p-3.5 dark:border-[#1E2D4D] dark:bg-[#090F1D]"
                   >
-                    <p className="font-mono text-[11px] font-semibold text-[#667085] dark:text-[#98A2B3]">
+                    <p className="font-mono text-[11px] font-semibold text-[#526078] dark:text-[#98A2B3]">
                       {category}
                     </p>
                     <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#101828] dark:text-slate-50">

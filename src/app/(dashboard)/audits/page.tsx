@@ -18,7 +18,7 @@ export default async function AllAuditsPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 border-b border-[#E3E8F0] pb-5 sm:flex-row sm:items-end dark:border-[#1E2B4A]">
+      <div className="flex flex-col justify-between gap-3 border-b border-[#DFE6F2] pb-5 sm:flex-row sm:items-end dark:border-[#1E2D4D]">
         <div className="space-y-1">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
             Audits

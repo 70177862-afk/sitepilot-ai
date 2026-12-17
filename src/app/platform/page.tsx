@@ -58,7 +58,7 @@ export default async function PlatformPage() {
 
   return (
     <PublicShell signedIn={signedIn}>
-      <section className="border-b border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]/40">
+      <section className="border-b border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]/40">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-18">
           <HeroStagger className="max-w-2xl space-y-4">
             <HeroItem>
@@ -88,7 +88,7 @@ export default async function PlatformPage() {
                 </Link>
                 <Link
                   href="/workflow"
-                  className="inline-flex h-10 items-center rounded-md border border-[#E3E8F0] bg-white px-4 text-sm font-medium text-[#172033] hover:bg-[#F5F7FB] dark:border-[#1E2B4A] dark:bg-[#111C35] dark:text-white dark:hover:bg-[#162447]"
+                  className="inline-flex h-10 items-center rounded-md border border-[#DFE6F2] bg-white px-4 text-sm font-medium text-[#172033] hover:bg-[#F4F7FC] dark:border-[#1E2D4D] dark:bg-[#10192E] dark:text-white dark:hover:bg-[#162447]"
                 >
                   See Audit Workflow
                 </Link>
@@ -99,18 +99,18 @@ export default async function PlatformPage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-16">
-        <RevealSection className="grid overflow-hidden rounded-lg border border-[#E3E8F0] bg-[#E3E8F0] sm:grid-cols-2 lg:grid-cols-3 sm:gap-px dark:border-[#1E2B4A] dark:bg-[#1E2B4A]">
+        <RevealSection className="grid overflow-hidden rounded-lg border border-[#DFE6F2] bg-[#DFE6F2] sm:grid-cols-2 lg:grid-cols-3 sm:gap-px dark:border-[#1E2D4D] dark:bg-[#1E2D4D]">
           {MODULES.map((mod) => {
             const Icon = mod.icon;
             return (
-              <div key={mod.title} className="space-y-2.5 bg-white p-6 dark:bg-[#111C35]">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#E3E8F0] bg-[#F5F7FB] text-[#315BDB] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#6D8FF5]">
+              <div key={mod.title} className="space-y-2.5 bg-white p-6 dark:bg-[#10192E]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-md border border-[#DFE6F2] bg-[#F4F7FC] text-[#315BDB] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#6D8FF5]">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <h2 className="text-sm font-semibold text-[#101828] dark:text-white">
                   {mod.title}
                 </h2>
-                <p className="text-xs leading-relaxed text-[#667085] dark:text-[#98A2B3]">
+                <p className="text-xs leading-relaxed text-[#526078] dark:text-[#98A2B3]">
                   {mod.description}
                 </p>
               </div>

@@ -53,7 +53,7 @@ export default async function PerformancePage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+      <div className="space-y-1 border-b border-[#DFE6F2] pb-5 dark:border-[#1E2D4D]">
         <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
           Web Vitals &amp; Timing
         </p>
@@ -83,9 +83,9 @@ export default async function PerformancePage() {
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-lg border border-[#E3E8F0] bg-white p-4 dark:border-[#1E2B4A] dark:bg-[#111C35]"
+                className="rounded-lg border border-[#DFE6F2] bg-white p-4 dark:border-[#1E2D4D] dark:bg-[#10192E]"
               >
-                <p className="text-xs text-[#667085] dark:text-[#98A2B3]">{stat.label}</p>
+                <p className="text-xs text-[#526078] dark:text-[#98A2B3]">{stat.label}</p>
                 <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#101828] dark:text-slate-50">
                   {stat.value}
                 </p>
@@ -94,10 +94,10 @@ export default async function PerformancePage() {
             ))}
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]">
+          <div className="overflow-x-auto rounded-lg border border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]">
             <table className="w-full min-w-[680px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E3E8F0] bg-[#F5F7FB]/80 font-mono text-[10px] uppercase tracking-wider text-[#667085] dark:border-[#1E2B4A] dark:bg-[#0B1120]/70">
+                <tr className="border-b border-[#DFE6F2] bg-[#F4F7FC]/80 font-mono text-[10px] uppercase tracking-wider text-[#526078] dark:border-[#1E2D4D] dark:bg-[#090F1D]/70">
                   <th className="px-4 py-3 font-semibold">Website</th>
                   <th className="px-4 py-3 font-semibold">Initial Load</th>
                   <th className="px-4 py-3 font-semibold">DCL</th>
@@ -107,14 +107,14 @@ export default async function PerformancePage() {
                   <th className="px-4 py-3 text-right font-semibold">Audit</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E3E8F0] dark:divide-[#1E2B4A]">
+              <tbody className="divide-y divide-[#DFE6F2] dark:divide-[#1E2D4D]">
                 {perfRuns.map((run) => {
                   const m = run.telemetrySummary?.auditMetrics;
                   return (
-                    <tr key={run.id} className="hover:bg-[#F5F7FB]/70 dark:hover:bg-[#162447]/50">
+                    <tr key={run.id} className="hover:bg-[#F4F7FC]/70 dark:hover:bg-[#162447]/50">
                       <td className="px-4 py-3">
                         <p className="font-medium text-[#172033] dark:text-slate-100">{run.domain}</p>
-                        <p className="font-mono text-[10px] text-[#667085]">
+                        <p className="font-mono text-[10px] text-[#526078]">
                           {formatUtcTimestamp(run.createdAt)}
                         </p>
                       </td>

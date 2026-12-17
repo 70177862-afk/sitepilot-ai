@@ -15,7 +15,7 @@ export default async function AccountSecurityPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+      <div className="space-y-1 border-b border-[#DFE6F2] pb-5 dark:border-[#1E2D4D]">
         <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
           Workspace
         </p>
@@ -28,8 +28,8 @@ export default async function AccountSecurityPage() {
         </p>
       </div>
 
-      <section className="overflow-hidden rounded-lg border border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]">
-        <div className="flex items-center justify-between border-b border-[#E3E8F0] px-5 py-3.5 dark:border-[#1E2B4A]">
+      <section className="overflow-hidden rounded-lg border border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]">
+        <div className="flex items-center justify-between border-b border-[#DFE6F2] px-5 py-3.5 dark:border-[#1E2D4D]">
           <div className="flex items-center gap-2">
             <Lock className="h-4 w-4 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
@@ -38,34 +38,34 @@ export default async function AccountSecurityPage() {
           </div>
           <Badge tone="success">Authenticated</Badge>
         </div>
-        <dl className="divide-y divide-[#E3E8F0] text-xs dark:divide-[#1E2B4A]">
+        <dl className="divide-y divide-[#DFE6F2] text-xs dark:divide-[#1E2D4D]">
           <div className="flex flex-wrap justify-between gap-2 px-5 py-3.5">
-            <dt className="text-[#667085] dark:text-[#98A2B3]">Authentication Provider</dt>
+            <dt className="text-[#526078] dark:text-[#98A2B3]">Authentication Provider</dt>
             <dd className="font-mono text-[#172033] dark:text-slate-100">
               Better Auth (HTTP-only session cookie)
             </dd>
           </div>
           <div className="flex flex-wrap justify-between gap-2 px-5 py-3.5">
-            <dt className="text-[#667085] dark:text-[#98A2B3]">Session Expires</dt>
+            <dt className="text-[#526078] dark:text-[#98A2B3]">Session Expires</dt>
             <dd className="font-mono text-[#172033] dark:text-slate-100">
               {formatUtcTimestamp(session.session.expiresAt)}
             </dd>
           </div>
           <div className="flex flex-wrap justify-between gap-2 px-5 py-3.5">
-            <dt className="text-[#667085] dark:text-[#98A2B3]">Signed-in Account</dt>
+            <dt className="text-[#526078] dark:text-[#98A2B3]">Signed-in Account</dt>
             <dd className="font-mono text-[#172033] dark:text-slate-100">{session.user.email}</dd>
           </div>
         </dl>
       </section>
 
-      <section className="overflow-hidden rounded-lg border border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]">
-        <div className="flex items-center gap-2 border-b border-[#E3E8F0] px-5 py-3.5 dark:border-[#1E2B4A]">
+      <section className="overflow-hidden rounded-lg border border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]">
+        <div className="flex items-center gap-2 border-b border-[#DFE6F2] px-5 py-3.5 dark:border-[#1E2D4D]">
           <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
             Active Platform Protections
           </h2>
         </div>
-        <ul className="divide-y divide-[#E3E8F0] text-xs dark:divide-[#1E2B4A]">
+        <ul className="divide-y divide-[#DFE6F2] text-xs dark:divide-[#1E2D4D]">
           {[
             ["User-Scoped Isolation", "All runs, screenshots, SSE streams, and report downloads require matching user ownership."],
             ["SSRF & Private Network Blocking", "Target URLs resolve and reject private IPv4/IPv6 ranges, loopback hosts, and embedded credentials."],

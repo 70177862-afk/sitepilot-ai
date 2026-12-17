@@ -23,7 +23,7 @@ export default async function ReportsPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+      <div className="space-y-1 border-b border-[#DFE6F2] pb-5 dark:border-[#1E2D4D]">
         <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
           Report Center
         </p>
@@ -49,7 +49,7 @@ export default async function ReportsPage() {
             return (
               <article
                 key={run.id}
-                className="flex flex-col justify-between gap-4 rounded-lg border border-[#E3E8F0] bg-white p-5 lg:flex-row lg:items-center dark:border-[#1E2B4A] dark:bg-[#111C35]"
+                className="flex flex-col justify-between gap-4 rounded-lg border border-[#DFE6F2] bg-white p-5 lg:flex-row lg:items-center dark:border-[#1E2D4D] dark:bg-[#10192E]"
               >
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -67,7 +67,7 @@ export default async function ReportsPage() {
                     )}
                   </div>
 
-                  <p className="font-mono text-[11px] text-[#667085]">
+                  <p className="font-mono text-[11px] text-[#526078]">
                     {formatUtcTimestamp(run.createdAt)} · {run.depth} · {totalFindings} detected
                     issue{totalFindings === 1 ? "" : "s"} ({run.runtimeIssuesCount} runtime,{" "}
                     {run.qualityFindings.length} quality)
@@ -90,14 +90,14 @@ export default async function ReportsPage() {
                   </a>
                   <a
                     href={`/api/runs/${run.id}/export?format=md`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#E3E8F0] bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-[#F5F7FB] dark:border-slate-700 dark:bg-[#0B1120] dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#DFE6F2] bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-[#F4F7FC] dark:border-slate-700 dark:bg-[#090F1D] dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     Markdown
                   </a>
                   <a
                     href={`/api/runs/${run.id}/export?format=json`}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#E3E8F0] bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-[#F5F7FB] dark:border-slate-700 dark:bg-[#0B1120] dark:text-slate-200 dark:hover:bg-slate-800"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#DFE6F2] bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-[#F4F7FC] dark:border-slate-700 dark:bg-[#090F1D] dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     JSON

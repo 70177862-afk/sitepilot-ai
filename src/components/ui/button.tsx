@@ -16,7 +16,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     "bg-[#315BDB] text-white hover:bg-[#244BC5] dark:bg-[#4C74F0] dark:hover:bg-[#3B63DF] border border-transparent shadow-xs",
   secondary:
-    "bg-white text-[#172033] hover:bg-[#F5F7FB] hover:border-[#CBD5E1] border border-[#E3E8F0] dark:bg-[#111C35] dark:text-[#F4F7FC] dark:border-[#1E2B4A] dark:hover:bg-[#162447] shadow-xs",
+    "bg-white text-[#172033] hover:bg-[#F4F7FC] hover:border-[#CBD5E1] border border-[#DFE6F2] dark:bg-[#10192E] dark:text-[#F4F7FC] dark:border-[#1E2D4D] dark:hover:bg-[#162447] shadow-xs",
   ghost:
     "bg-transparent text-[#475467] hover:bg-[#EEF2F8] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:bg-[#162447] dark:hover:text-white border border-transparent",
   danger:

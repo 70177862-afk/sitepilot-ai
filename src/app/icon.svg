@@ -1,9 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="sp-grad" x1="8" y1="8" x2="25" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#315BDB"/>
+      <stop offset="100%" stop-color="#0891B2"/>
+    </linearGradient>
+  </defs>
   <rect width="32" height="32" rx="8" fill="#101828"/>
-  <path d="M7.5 11.5V8.5C7.5 7.94772 7.94772 7.5 8.5 7.5H11.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>
-  <path d="M20.5 7.5H23.5C24.0523 7.5 24.5 7.94772 24.5 8.5V11.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>
-  <path d="M24.5 20.5V23.5C24.5 24.0523 24.0523 24.5 23.5 24.5H20.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>
-  <path d="M11.5 24.5H8.5C7.94772 24.5 7.5 24.0523 7.5 23.5V20.5" stroke="#475467" stroke-width="1.6" stroke-linecap="round"/>
-  <path d="M10.5 20.5L15.2 10.5L22.5 14.2L16.2 16.4L14.2 22.5L10.5 20.5Z" fill="#315BDB"/>
-  <path d="M15.2 10.5L22.5 14.2L16.2 16.4L15.2 10.5Z" fill="#6085F5"/>
+  <rect x="1.5" y="1.5" width="29" height="29" rx="6.5" stroke="#1E2D4D" stroke-width="1"/>
+  <path d="M7.5 11.5V8.5C7.5 7.94772 7.94772 7.5 8.5 7.5H11.5" stroke="#526078" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M20.5 7.5H23.5C24.0523 7.5 24.5 7.94772 24.5 8.5V11.5" stroke="#0891B2" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M24.5 20.5V23.5C24.5 24.0523 24.0523 24.5 23.5 24.5H20.5" stroke="#526078" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M11.5 24.5H8.5C7.94772 24.5 7.5 24.0523 7.5 23.5V20.5" stroke="#526078" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M10.5 20.8L15.4 10.2L22.6 14.1L16.3 16.5L14.2 22.8L10.5 20.8Z" fill="url(#sp-grad)"/>
+  <circle cx="23.5" cy="8.5" r="1.4" fill="#22D3EE"/>
 </svg>

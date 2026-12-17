@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   Download,
   Gauge,
   Globe,
   History,
   MonitorSmartphone,
   Plus,
+  ShieldAlert,
+  TrendingUp,
+  XCircle,
 } from "lucide-react";
 import { getUserDashboardAnalytics } from "@/lib/analytics";
 import { getServerSession } from "@/lib/auth";
@@ -17,6 +22,7 @@ import { getUserWorkspaceIssues, getUserWorkspaceRuns } from "@/lib/workspace-da
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageTransition } from "@/components/layout/page-transition";
+import { StaggerGroup, StaggerItem } from "@/components/layout/stagger";
 import { AnalyticsCharts } from "@/components/dashboard/analytics-charts";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +60,6 @@ export default async function DashboardPage() {
   const failedCount = runs.filter((r) => r.status === "FAILED").length;
   const totalQualityFindings = runs.reduce((sum, r) => sum + r.qualityFindings.length, 0);
 
-  // Real performance & responsive summaries from latest runs with metrics
   const perfRuns = runs.filter((r) => r.telemetrySummary?.auditMetrics);
   const lcpValues = perfRuns
     .map((r) => r.telemetrySummary?.auditMetrics?.lcpMs)
@@ -75,18 +80,45 @@ export default async function DashboardPage() {
   );
 
   const stats = [
-    { label: "Total audits", value: String(analytics.totalRuns), sub: "Recorded runs" },
-    { label: "Successful runs", value: String(completedCount), sub: "Completed executions" },
-    { label: "Failed runs", value: String(failedCount), sub: "Failed or timed out" },
     {
-      label: "Open quality findings",
-      value: String(totalQualityFindings),
-      sub: "Responsive, A11y, SEO, Perf",
+      label: "Total Audits",
+      value: String(analytics.totalRuns),
+      sub: "Recorded runs",
+      icon: Activity,
+      accent: "border-t-[#315BDB]",
+      iconColor: "text-[#315BDB] bg-[#EDF2FF] dark:text-[#4F77F2] dark:bg-[#172554]",
     },
     {
-      label: "Avg quality score",
+      label: "Successful Runs",
+      value: String(completedCount),
+      sub: "Completed executions",
+      icon: CheckCircle2,
+      accent: "border-t-emerald-600",
+      iconColor: "text-emerald-700 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-950/50",
+    },
+    {
+      label: "Failed Runs",
+      value: String(failedCount),
+      sub: "Failed or timed out",
+      icon: XCircle,
+      accent: "border-t-rose-600",
+      iconColor: "text-rose-700 bg-rose-50 dark:text-rose-400 dark:bg-rose-950/50",
+    },
+    {
+      label: "Open Quality Findings",
+      value: String(totalQualityFindings),
+      sub: "Responsive, A11y, SEO, Perf",
+      icon: ShieldAlert,
+      accent: "border-t-amber-500",
+      iconColor: "text-amber-700 bg-amber-50 dark:text-amber-400 dark:bg-amber-950/50",
+    },
+    {
+      label: "Avg Quality Score",
       value: analytics.avgHealthScore !== null ? `${analytics.avgHealthScore}/100` : "—",
       sub: "Across scored audits",
+      icon: TrendingUp,
+      accent: "border-t-[#0891B2]",
+      iconColor: "text-[#0891B2] bg-cyan-50 dark:text-[#22D3EE] dark:bg-cyan-950/40",
     },
   ];
 
@@ -114,32 +146,32 @@ export default async function DashboardPage() {
 
   return (
     <PageTransition className="space-y-7">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E3E8F0] pb-5 sm:flex-row sm:items-end dark:border-[#1E2B4A]">
+      {/* Command Header */}
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#DFE6F2] bg-white p-6 shadow-xs sm:flex-row sm:items-center dark:border-[#1E2D4D] dark:bg-[#10192E]">
         <div className="space-y-1">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
-            Overview
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-slate-50">
+          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0891B2] dark:text-[#22D3EE]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#0891B2] dark:bg-[#22D3EE]" aria-hidden="true" />
+            Workspace Overview
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-white">
             Welcome back, {firstName}
           </h1>
-          <p className="text-sm text-[#475467] dark:text-[#98A2B3]">
-            Real-time operational overview of your automated website audits, quality findings, and
-            reports.
+          <p className="text-sm text-[#526078] dark:text-[#94A3B3]">
+            Monitor Playwright audit health, Web Vitals, responsive sweeps, and verified issues.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/reports"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E3E8F0] bg-white px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-[#F5F7FB] dark:border-[#1E2B4A] dark:bg-[#111C35] dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex h-9.5 items-center gap-1.5 rounded-md border border-[#DFE6F2] bg-[#F4F7FC] px-3.5 text-xs font-medium text-[#172033] transition-colors hover:border-[#C5D1E5] hover:bg-white dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-white dark:hover:bg-[#15223D]"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Reports
+            Reports &amp; Exports
           </Link>
           <Link
             href="/audits/new"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#315BDB] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#244BC5] dark:bg-[#4C74F0] dark:hover:bg-[#3B63DF]"
+            className="inline-flex h-9.5 items-center gap-1.5 rounded-md bg-[#315BDB] px-4 text-xs font-medium text-white shadow-xs transition-all hover:bg-[#244BC5] active:scale-[0.98] dark:bg-[#4F77F2] dark:hover:bg-[#3B63DF]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             New Audit
@@ -147,62 +179,87 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* 5-Column KPI Strip */}
-      <div className="grid grid-cols-2 divide-y divide-[#E3E8F0] overflow-hidden rounded-lg border border-[#E3E8F0] bg-white sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0 dark:divide-[#1E2B4A] dark:border-[#1E2B4A] dark:bg-[#111C35]">
-        {stats.map((stat) => (
-          <div key={stat.label} className="p-4">
-            <p className="text-xs font-medium text-[#667085] dark:text-[#98A2B3]">{stat.label}</p>
-            <p className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#101828] dark:text-slate-50">
-              {stat.value}
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-400 dark:text-[#667085]">{stat.sub}</p>
-          </div>
-        ))}
-      </div>
+      {/* 5-Card Telemetry KPI Grid */}
+      <StaggerGroup className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <StaggerItem
+              key={stat.label}
+              className={`min-w-0 rounded-xl border border-[#DFE6F2] border-t-2 ${stat.accent} bg-white p-4 shadow-xs transition-shadow hover:shadow-sm dark:border-[#1E2D4D] dark:bg-[#10192E]`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="truncate text-xs font-medium text-[#526078] dark:text-[#94A3B3]">
+                  {stat.label}
+                </p>
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${stat.iconColor}`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-[#101828] dark:text-white">
+                {stat.value}
+              </p>
+              <p className="mt-1 truncate text-[11px] text-[#526078] dark:text-[#94A3B3]">
+                {stat.sub}
+              </p>
+            </StaggerItem>
+          );
+        })}
+      </StaggerGroup>
 
       {/* Performance & Responsive Snapshots */}
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E3E8F0] bg-white p-5 dark:border-[#1E2B4A] dark:bg-[#111C35]">
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#172033] dark:text-slate-100">
-              <Gauge className="h-4 w-4 shrink-0 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
-              Performance Telemetry
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DFE6F2] bg-white p-5 shadow-xs dark:border-[#1E2D4D] dark:bg-[#10192E]">
+          <div className="flex min-w-0 flex-1 items-start gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#DFE6F2] bg-[#F4F7FC] text-[#0891B2] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#22D3EE]">
+              <Gauge className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="font-mono text-lg font-semibold text-[#101828] dark:text-slate-50">
-              {avgLcp !== null ? `${avgLcp}ms avg LCP` : "No LCP samples yet"}
-            </p>
-            <p className="text-xs text-[#667085] dark:text-[#98A2B3]">
-              Measured via buffered PerformanceObserver across {perfRuns.length} audited run
-              {perfRuns.length === 1 ? "" : "s"}.
-            </p>
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-semibold text-[#526078] dark:text-[#94A3B3]">
+                Performance Telemetry
+              </p>
+              <p className="font-mono text-lg font-bold text-[#101828] dark:text-white">
+                {avgLcp !== null ? `${avgLcp}ms avg LCP` : "No LCP samples yet"}
+              </p>
+              <p className="text-xs text-[#526078] dark:text-[#94A3B3]">
+                Measured via buffered PerformanceObserver across {perfRuns.length} audited run
+                {perfRuns.length === 1 ? "" : "s"}.
+              </p>
+            </div>
           </div>
           <Link
             href="/performance"
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#315BDB] hover:underline dark:text-[#6D8FF5]"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#DFE6F2] px-2.5 py-1.5 text-xs font-medium text-[#315BDB] transition-colors hover:bg-[#EDF2FF] dark:border-[#1E2D4D] dark:text-[#4F77F2] dark:hover:bg-[#172554]"
           >
             Inspect
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E3E8F0] bg-white p-5 dark:border-[#1E2B4A] dark:bg-[#111C35]">
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#172033] dark:text-slate-100">
-              <MonitorSmartphone className="h-4 w-4 shrink-0 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
-              Responsive Testing Overview
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DFE6F2] bg-white p-5 shadow-xs dark:border-[#1E2D4D] dark:bg-[#10192E]">
+          <div className="flex min-w-0 flex-1 items-start gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#DFE6F2] bg-[#F4F7FC] text-[#315BDB] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-[#4F77F2]">
+              <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="font-mono text-lg font-semibold text-[#101828] dark:text-slate-50">
-              {responsiveTotal > 0
-                ? `${responsivePasses}/${responsiveTotal} viewports passed`
-                : "No viewport sweeps yet"}
-            </p>
-            <p className="text-xs text-[#667085] dark:text-[#98A2B3]">
-              Desktop (1440×900), Tablet (768×1024), and Mobile (390×844) layout checks.
-            </p>
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-semibold text-[#526078] dark:text-[#94A3B3]">
+                Responsive Testing Overview
+              </p>
+              <p className="font-mono text-lg font-bold text-[#101828] dark:text-white">
+                {responsiveTotal > 0
+                  ? `${responsivePasses}/${responsiveTotal} viewports passed`
+                  : "No viewport sweeps yet"}
+              </p>
+              <p className="text-xs text-[#526078] dark:text-[#94A3B3]">
+                Desktop (1440×900), Tablet (768×1024), and Mobile (390×844) layout checks.
+              </p>
+            </div>
           </div>
           <Link
             href="/responsive"
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#315BDB] hover:underline dark:text-[#6D8FF5]"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#DFE6F2] px-2.5 py-1.5 text-xs font-medium text-[#315BDB] transition-colors hover:bg-[#EDF2FF] dark:border-[#1E2D4D] dark:text-[#4F77F2] dark:hover:bg-[#172554]"
           >
             Details
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -215,15 +272,14 @@ export default async function DashboardPage() {
 
       {/* Recent Activity & Recent Issues */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Recent Audits */}
         <section className="min-w-0 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
+            <h2 className="text-sm font-semibold text-[#101828] dark:text-white">
               Recent Audit Activity
             </h2>
             <Link
               href="/audits"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#315BDB] hover:underline dark:text-[#6D8FF5]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#315BDB] hover:underline dark:text-[#4F77F2]"
             >
               All audits
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -246,27 +302,27 @@ export default async function DashboardPage() {
               }
             />
           ) : (
-            <div className="divide-y divide-[#E3E8F0] overflow-hidden rounded-lg border border-[#E3E8F0] bg-white dark:divide-[#1E2B4A] dark:border-[#1E2B4A] dark:bg-[#111C35]">
+            <div className="divide-y divide-[#DFE6F2] overflow-hidden rounded-xl border border-[#DFE6F2] bg-white shadow-xs dark:divide-[#1E2D4D] dark:border-[#1E2D4D] dark:bg-[#10192E]">
               {recentRuns.map((run) => (
                 <Link
                   key={run.id}
                   href={`/runs/${run.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-[#F5F7FB] dark:hover:bg-[#162447]/60"
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-[#F4F7FC] dark:hover:bg-[#15223D]/70"
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <Globe className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                      <span className="truncate text-xs font-semibold text-[#172033] dark:text-slate-100">
+                      <Globe className="h-3.5 w-3.5 shrink-0 text-[#526078]" aria-hidden="true" />
+                      <span className="truncate text-xs font-semibold text-[#101828] dark:text-white">
                         {run.domain}
                       </span>
                     </div>
-                    <p className="font-mono text-[11px] text-[#667085] dark:text-[#98A2B3]">
+                    <p className="font-mono text-[11px] text-[#526078] dark:text-[#94A3B3]">
                       {formatUtcTimestamp(run.createdAt)} · {run.depth}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {run.healthScore !== null && (
-                      <span className="font-mono text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-200">
+                      <span className="font-mono text-xs font-semibold tabular-nums text-[#172033] dark:text-white">
                         {run.healthScore}/100
                       </span>
                     )}
@@ -278,15 +334,14 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        {/* Recent Detected Issues */}
         <section className="min-w-0 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
+            <h2 className="text-sm font-semibold text-[#101828] dark:text-white">
               Recent Detected Issues
             </h2>
             <Link
               href="/issues"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#315BDB] hover:underline dark:text-[#6D8FF5]"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#315BDB] hover:underline dark:text-[#4F77F2]"
             >
               All issues
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -300,18 +355,18 @@ export default async function DashboardPage() {
               description="Browser errors and website quality findings discovered across your audits will appear here."
             />
           ) : (
-            <div className="divide-y divide-[#E3E8F0] overflow-hidden rounded-lg border border-[#E3E8F0] bg-white dark:divide-[#1E2B4A] dark:border-[#1E2B4A] dark:bg-[#111C35]">
+            <div className="divide-y divide-[#DFE6F2] overflow-hidden rounded-xl border border-[#DFE6F2] bg-white shadow-xs dark:divide-[#1E2D4D] dark:border-[#1E2D4D] dark:bg-[#10192E]">
               {recentCombinedIssues.map((issue) => (
                 <Link
                   key={issue.id}
                   href={`/runs/${issue.runId}`}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-[#F5F7FB] dark:hover:bg-[#162447]/60"
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-[#F4F7FC] dark:hover:bg-[#15223D]/70"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="truncate text-xs font-semibold text-[#172033] dark:text-slate-100">
+                    <p className="truncate text-xs font-semibold text-[#101828] dark:text-white">
                       {issue.title}
                     </p>
-                    <p className="font-mono text-[11px] text-[#667085] dark:text-[#98A2B3]">
+                    <p className="font-mono text-[11px] text-[#526078] dark:text-[#94A3B3]">
                       {issue.domain} · {issue.kind}
                     </p>
                   </div>

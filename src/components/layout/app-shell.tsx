@@ -159,7 +159,7 @@ export function AppShell({
   const breadcrumbs = resolveBreadcrumb(pathname);
 
   return (
-    <div className="flex min-h-screen bg-[#F5F7FB] text-[#172033] dark:bg-[#0B1120] dark:text-[#E2E8F4]">
+    <div className="flex min-h-screen bg-[#F4F7FC] text-[#172033] dark:bg-[#090F1D] dark:text-[#F1F5F9]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#315BDB] focus:px-3 focus:py-2 text-xs font-medium text-white"
@@ -167,22 +167,22 @@ export function AppShell({
         Skip to main content
       </a>
 
-      {/* Desktop Persistent Sidebar */}
+      {/* Deep Ink Navy Persistent Sidebar */}
       <motion.aside
         initial={false}
-        animate={{ width: collapsed ? 68 : 254 }}
+        animate={{ width: collapsed ? 68 : 256 }}
         transition={{ duration: 0.2, ease: EASE_PREMIUM }}
-        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[#E3E8F0] bg-white md:flex dark:border-[#1E2B4A] dark:bg-[#0E172B]"
+        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[#1E2D4D] bg-[#101828] text-white md:flex"
       >
-        <div className="flex h-15 items-center justify-between border-b border-[#E3E8F0] px-3.5 dark:border-[#1E2B4A]">
+        <div className="flex h-15 items-center justify-between border-b border-[#1E2D4D] px-3.5">
           <Link href="/dashboard" className="overflow-hidden" aria-label="SitePilot AI dashboard">
-            <SitePilotLogo compact={collapsed} size="sm" />
+            <SitePilotLogo compact={collapsed} size="sm" tone="dark" />
           </Link>
           <button
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#667085] transition-colors hover:bg-[#EEF2F8] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:bg-[#111C35] dark:hover:text-white cursor-pointer"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#94A3B3] transition-colors hover:bg-[#172554] hover:text-white cursor-pointer"
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
@@ -195,7 +195,7 @@ export function AppShell({
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="space-y-0.5">
               {!collapsed && (
-                <p className="px-2.5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#667085] dark:text-[#667085]">
+                <p className="px-2.5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                   {group.label}
                 </p>
               )}
@@ -210,25 +210,31 @@ export function AppShell({
                     className={[
                       "relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
                       active
-                        ? "text-[#244BC5] dark:text-white"
-                        : "text-[#475467] hover:bg-[#F5F7FB] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:bg-[#111C35] dark:hover:text-white",
+                        ? "text-white"
+                        : "text-[#94A3B3] hover:bg-[#172554]/60 hover:text-white",
                     ].join(" ")}
                   >
                     {active && (
                       <motion.span
                         layoutId="sidebar-active-pill"
                         transition={{ type: "spring", stiffness: 430, damping: 34 }}
-                        className="absolute inset-0 rounded-md bg-[#EDF2FF] dark:bg-[#162447]"
+                        className="absolute inset-0 rounded-md bg-[#172554] ring-1 ring-[#315BDB]/40"
                         aria-hidden="true"
                       />
                     )}
                     {active && (
                       <span
-                        className="absolute inset-y-1.5 left-0 z-10 w-0.5 rounded-r bg-[#315BDB] dark:bg-[#6D8FF5]"
+                        className="absolute inset-y-1.5 left-0 z-10 w-0.5 rounded-r bg-[#22D3EE]"
                         aria-hidden="true"
                       />
                     )}
-                    <Icon className="relative z-10 h-4 w-4 shrink-0" aria-hidden="true" />
+                    <Icon
+                      className={[
+                        "relative z-10 h-4 w-4 shrink-0",
+                        active ? "text-[#22D3EE]" : "text-[#64748B]",
+                      ].join(" ")}
+                      aria-hidden="true"
+                    />
                     {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
                   </Link>
                 );
@@ -237,22 +243,18 @@ export function AppShell({
           ))}
         </nav>
 
-        <div className="border-t border-[#E3E8F0] p-2.5 dark:border-[#1E2B4A]">
+        <div className="border-t border-[#1E2D4D] p-2.5">
           <Link
             href="/profile"
-            className="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-[#F5F7FB] dark:hover:bg-[#111C35]"
+            className="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-[#172554]/70"
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#101828] font-mono text-[11px] font-semibold text-white dark:bg-[#315BDB]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#315BDB] font-mono text-[11px] font-semibold text-white">
               {initials || "U"}
             </div>
             {!collapsed && (
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-[#101828] dark:text-white">
-                  {user.name}
-                </p>
-                <p className="truncate text-[11px] text-[#667085] dark:text-[#98A2B3]">
-                  {user.email}
-                </p>
+                <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+                <p className="truncate text-[11px] text-[#94A3B3]">{user.email}</p>
               </div>
             )}
           </Link>
@@ -261,7 +263,7 @@ export function AppShell({
             size="sm"
             loading={signingOut}
             onClick={handleSignOut}
-            className="mt-1 w-full justify-start text-[#667085] dark:text-[#98A2B3]"
+            className="mt-1 w-full justify-start text-[#94A3B3] hover:bg-[#172554]/70 hover:text-white"
             title="Sign out"
           >
             <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -280,7 +282,7 @@ export function AppShell({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.16 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 z-40 bg-[#101828]/55 backdrop-blur-[2px] md:hidden"
+              className="fixed inset-0 z-40 bg-[#101828]/60 backdrop-blur-[2px] md:hidden"
               aria-hidden="true"
             />
             <motion.aside
@@ -288,17 +290,17 @@ export function AppShell({
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.22, ease: EASE_PREMIUM }}
-              className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-[#E3E8F0] bg-white md:hidden dark:border-[#1E2B4A] dark:bg-[#0E172B]"
+              className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-[#1E2D4D] bg-[#101828] text-white md:hidden"
             >
-              <div className="flex h-15 items-center justify-between border-b border-[#E3E8F0] px-4 dark:border-[#1E2B4A]">
+              <div className="flex h-15 items-center justify-between border-b border-[#1E2D4D] px-4">
                 <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
-                  <SitePilotLogo size="sm" />
+                  <SitePilotLogo size="sm" tone="dark" />
                 </Link>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close navigation menu"
-                  className="rounded-md p-1.5 text-[#667085] hover:bg-[#EEF2F8] dark:hover:bg-[#111C35] cursor-pointer"
+                  className="rounded-md p-1.5 text-[#94A3B3] hover:bg-[#172554] hover:text-white cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -310,7 +312,7 @@ export function AppShell({
               >
                 {NAV_GROUPS.map((group) => (
                   <div key={group.label} className="space-y-0.5">
-                    <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#667085]">
+                    <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                       {group.label}
                     </p>
                     {group.items.map((item) => {
@@ -324,11 +326,17 @@ export function AppShell({
                           className={[
                             "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                             active
-                              ? "bg-[#EDF2FF] text-[#244BC5] dark:bg-[#162447] dark:text-[#93B4FA]"
-                              : "text-[#475467] hover:bg-[#F5F7FB] dark:text-[#98A2B3] dark:hover:bg-[#111C35]",
+                              ? "bg-[#172554] text-white ring-1 ring-[#315BDB]/40"
+                              : "text-[#94A3B3] hover:bg-[#172554]/60 hover:text-white",
                           ].join(" ")}
                         >
-                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <Icon
+                            className={[
+                              "h-4 w-4 shrink-0",
+                              active ? "text-[#22D3EE]" : "text-[#64748B]",
+                            ].join(" ")}
+                            aria-hidden="true"
+                          />
                           <span>{item.label}</span>
                         </Link>
                       );
@@ -337,19 +345,15 @@ export function AppShell({
                 ))}
               </nav>
 
-              <div className="border-t border-[#E3E8F0] p-3 dark:border-[#1E2B4A]">
-                <p className="truncate px-2 text-xs font-semibold text-[#101828] dark:text-white">
-                  {user.name}
-                </p>
-                <p className="truncate px-2 text-[11px] text-[#667085] dark:text-[#98A2B3]">
-                  {user.email}
-                </p>
+              <div className="border-t border-[#1E2D4D] p-3">
+                <p className="truncate px-2 text-xs font-semibold text-white">{user.name}</p>
+                <p className="truncate px-2 text-[11px] text-[#94A3B3]">{user.email}</p>
                 <Button
                   variant="ghost"
                   size="sm"
                   loading={signingOut}
                   onClick={handleSignOut}
-                  className="mt-2 w-full justify-start text-[#667085] dark:text-[#98A2B3]"
+                  className="mt-2 w-full justify-start text-[#94A3B3] hover:bg-[#172554] hover:text-white"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   Sign out
@@ -362,29 +366,29 @@ export function AppShell({
 
       {/* Main Column with Sticky Context Bar & Breadcrumbs */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-3 border-b border-[#E3E8F0] bg-white/92 px-4 backdrop-blur-md sm:px-6 dark:border-[#1E2B4A] dark:bg-[#0E172B]/92">
+        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-3 border-b border-[#DFE6F2] bg-white/92 px-4 backdrop-blur-md sm:px-6 dark:border-[#1E2D4D] dark:bg-[#10192E]/92">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded-md p-1.5 text-[#475467] hover:bg-[#EEF2F8] md:hidden dark:text-[#CBD5E1] dark:hover:bg-[#111C35] cursor-pointer"
+              className="rounded-md p-1.5 text-[#172033] hover:bg-[#EDF2F9] md:hidden dark:text-[#F1F5F9] dark:hover:bg-[#15223D] cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
 
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs">
               <Activity
-                className="hidden h-3.5 w-3.5 shrink-0 text-[#315BDB] sm:inline dark:text-[#6D8FF5]"
+                className="hidden h-3.5 w-3.5 shrink-0 text-[#0891B2] sm:inline dark:text-[#22D3EE]"
                 aria-hidden="true"
               />
               {breadcrumbs.map((crumb, idx) => (
                 <span key={`${crumb.label}-${idx}`} className="flex min-w-0 items-center gap-1.5">
-                  {idx > 0 && <span className="text-[#CBD5E1] dark:text-[#2D3E66]">/</span>}
+                  {idx > 0 && <span className="text-[#C5D1E5] dark:text-[#2D426E]">/</span>}
                   {crumb.href ? (
                     <Link
                       href={crumb.href}
-                      className="truncate text-[#667085] transition-colors hover:text-[#101828] dark:text-[#98A2B3] dark:hover:text-white"
+                      className="truncate text-[#526078] transition-colors hover:text-[#101828] dark:text-[#94A3B3] dark:hover:text-white"
                     >
                       {crumb.label}
                     </Link>
@@ -393,7 +397,7 @@ export function AppShell({
                       className={
                         idx === breadcrumbs.length - 1
                           ? "truncate font-semibold text-[#101828] dark:text-white"
-                          : "truncate text-[#667085] dark:text-[#98A2B3]"
+                          : "truncate text-[#526078] dark:text-[#94A3B3]"
                       }
                     >
                       {crumb.label}
@@ -408,7 +412,7 @@ export function AppShell({
             <ThemeToggle />
             <Link
               href="/audits/new"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#315BDB] px-3 text-xs font-medium text-white transition-all hover:bg-[#244BC5] active:scale-[0.98] dark:bg-[#4C74F0] dark:hover:bg-[#3B63DF]"
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-md bg-[#315BDB] px-3 text-xs font-medium text-white transition-all hover:bg-[#244BC5] active:scale-[0.98] dark:bg-[#4F77F2] dark:hover:bg-[#3B63DF]"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">New Audit</span>

@@ -79,7 +79,7 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-col gap-3 rounded-lg border border-[#E3E8F0] bg-white p-4 sm:flex-row sm:items-center dark:border-[#1E2B4A] dark:bg-[#111C35]">
+      <div className="flex flex-col gap-3 rounded-lg border border-[#DFE6F2] bg-white p-4 sm:flex-row sm:items-center dark:border-[#1E2D4D] dark:bg-[#10192E]">
         <div className="relative flex-1">
           <Search
             className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400"
@@ -91,7 +91,7 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by website URL, domain, or instructions…"
             aria-label="Filter audits"
-            className="h-9.5 w-full rounded-md border border-[#E3E8F0] bg-white pr-3 pl-9 text-sm text-[#101828] placeholder:text-slate-400 focus:border-blue-700 focus:outline-none dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-slate-50"
+            className="h-9.5 w-full rounded-md border border-[#DFE6F2] bg-white pr-3 pl-9 text-sm text-[#101828] placeholder:text-slate-400 focus:border-blue-700 focus:outline-none dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-50"
           />
         </div>
 
@@ -99,7 +99,7 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label="Filter by status"
-          className="h-9.5 rounded-md border border-[#E3E8F0] bg-white px-3 text-xs font-medium text-[#172033] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-slate-100"
+          className="h-9.5 rounded-md border border-[#DFE6F2] bg-white px-3 text-xs font-medium text-[#172033] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-100"
         >
           <option value="ALL">All statuses ({runs.length})</option>
           <option value="COMPLETED">Completed</option>
@@ -117,10 +117,10 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
           description="Try clearing your search filter or launch a new website audit."
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-[#E3E8F0] bg-white dark:border-[#1E2B4A] dark:bg-[#111C35]">
+        <div className="overflow-x-auto rounded-lg border border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]">
           <table className="w-full min-w-[720px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E3E8F0] bg-[#F5F7FB]/80 font-mono text-[10px] uppercase tracking-wider text-[#667085] dark:border-[#1E2B4A] dark:bg-[#0B1120]/70 dark:text-[#98A2B3]">
+              <tr className="border-b border-[#DFE6F2] bg-[#F4F7FC]/80 font-mono text-[10px] uppercase tracking-wider text-[#526078] dark:border-[#1E2D4D] dark:bg-[#090F1D]/70 dark:text-[#98A2B3]">
                 <th className="px-4 py-3 font-semibold">Website</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
                 <th className="px-4 py-3 font-semibold">
@@ -166,13 +166,13 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
                 <th className="px-4 py-3 text-right font-semibold">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E3E8F0] dark:divide-[#1E2B4A]">
+            <tbody className="divide-y divide-[#DFE6F2] dark:divide-[#1E2D4D]">
               {filtered.map((run) => {
                 const totalFindings = run.runtimeIssuesCount + run.qualityFindings.length;
                 return (
                   <tr
                     key={run.id}
-                    className="transition-colors hover:bg-[#F5F7FB]/70 dark:hover:bg-[#162447]/50"
+                    className="transition-colors hover:bg-[#F4F7FC]/70 dark:hover:bg-[#162447]/50"
                   >
                     <td className="max-w-[260px] px-4 py-3">
                       <div className="flex items-center gap-2">
@@ -181,7 +181,7 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
                           {run.targetUrl}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate font-mono text-[10px] text-[#667085]">
+                      <p className="mt-0.5 truncate font-mono text-[10px] text-[#526078]">
                         {run.viewport} · {run.depth} ·{" "}
                         {run.aiSource === "ai"
                           ? `${run.aiProvider ?? "gemini"} (live AI)`
@@ -201,7 +201,7 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
                         <Badge tone={totalFindings > 0 ? "warning" : "success"}>
                           {totalFindings} total
                         </Badge>
-                        <span className="font-mono text-[10px] text-[#667085]">
+                        <span className="font-mono text-[10px] text-[#526078]">
                           ({run.runtimeIssuesCount} err · {run.qualityFindings.length} qual)
                         </span>
                       </div>
@@ -215,7 +215,7 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/runs/${run.id}`}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#E3E8F0] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:border-blue-300 hover:text-[#315BDB] dark:border-slate-700 dark:bg-[#0B1120] dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                        className="inline-flex items-center gap-1 rounded-md border border-[#DFE6F2] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:border-blue-300 hover:text-[#315BDB] dark:border-slate-700 dark:bg-[#090F1D] dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
                       >
                         Details
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />

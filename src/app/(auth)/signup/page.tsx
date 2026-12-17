@@ -63,7 +63,7 @@ export default function SignupPage() {
         <h1 className="text-xl font-bold tracking-tight text-[#101828] dark:text-slate-50">
           Create your account
         </h1>
-        <p className="text-xs text-[#667085] dark:text-[#98A2B3]">
+        <p className="text-xs text-[#526078] dark:text-[#98A2B3]">
           Start running real Playwright-backed website audits.
         </p>
       </div>
@@ -117,7 +117,7 @@ export default function SignupPage() {
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-[#667085] dark:text-[#98A2B3]">
+      <p className="mt-5 text-center text-xs text-[#526078] dark:text-[#98A2B3]">
         Already have an account?{" "}
         <Link
           href="/login"

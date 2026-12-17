@@ -3,7 +3,7 @@ import { SkeletonBlock } from "@/components/layout/motion-primitives";
 export default function DashboardLoading() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Loading workspace content">
-      <div className="space-y-2 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+      <div className="space-y-2 border-b border-[#DFE6F2] pb-5 dark:border-[#1E2D4D]">
         <SkeletonBlock className="h-3.5 w-24" />
         <SkeletonBlock className="h-7 w-56" />
         <SkeletonBlock className="h-4 w-96 max-w-full" />

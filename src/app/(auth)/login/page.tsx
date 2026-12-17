@@ -62,7 +62,7 @@ function LoginForm() {
         <h1 className="text-xl font-bold tracking-tight text-[#101828] dark:text-slate-50">
           Sign in to SitePilot AI
         </h1>
-        <p className="text-xs text-[#667085] dark:text-[#98A2B3]">
+        <p className="text-xs text-[#526078] dark:text-[#98A2B3]">
           Access your autonomous testing workspace and audit history.
         </p>
       </div>
@@ -104,7 +104,7 @@ function LoginForm() {
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-[#667085] dark:text-[#98A2B3]">
+      <p className="mt-5 text-center text-xs text-[#526078] dark:text-[#98A2B3]">
         Don&apos;t have an account?{" "}
         <Link
           href="/signup"
