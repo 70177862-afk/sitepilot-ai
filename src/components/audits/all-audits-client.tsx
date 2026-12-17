@@ -82,7 +82,7 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
       <div className="flex flex-col gap-3 rounded-lg border border-[#DFE6F2] bg-white p-4 sm:flex-row sm:items-center dark:border-[#1E2D4D] dark:bg-[#10192E]">
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400"
+            className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400"
             aria-hidden="true"
           />
           <input
@@ -91,7 +91,7 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by website URL, domain, or instructions…"
             aria-label="Filter audits"
-            className="h-9.5 w-full rounded-md border border-[#DFE6F2] bg-white pr-3 pl-9 text-sm text-[#101828] placeholder:text-slate-400 focus:border-blue-700 focus:outline-none dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-50"
+            className="h-10 w-full rounded-md border border-[#DFE6F2] bg-white pr-3 pl-9 text-sm text-[#101828] placeholder:text-slate-400 focus:border-[#315BDB] focus:outline-none dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-50"
           />
         </div>
 
@@ -99,7 +99,7 @@ export function AllAuditsClient({ runs }: { runs: WorkspaceRunSummary[] }) {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label="Filter by status"
-          className="h-9.5 rounded-md border border-[#DFE6F2] bg-white px-3 text-xs font-medium text-[#172033] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-100"
+          className="h-10 rounded-md border border-[#DFE6F2] bg-white px-3 py-2 text-xs font-medium leading-normal text-[#172033] dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-100"
         >
           <option value="ALL">All statuses ({runs.length})</option>
           <option value="COMPLETED">Completed</option>

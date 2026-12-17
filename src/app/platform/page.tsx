@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Accessibility,
@@ -12,6 +13,13 @@ import { getServerSession } from "@/lib/auth";
 import { PublicShell } from "@/components/public/public-shell";
 import { ProductPreview } from "@/components/public/product-preview";
 import { HeroItem, HeroStagger, RevealSection } from "@/components/layout/motion-primitives";
+
+export const metadata: Metadata = {
+  title: "Platform",
+  description:
+    "Explore SitePilot AI's six quality modules: Playwright functional testing, Web Vitals, Desktop/Tablet/Mobile responsiveness, SEO, accessibility, and exports.",
+  alternates: { canonical: "/platform" },
+};
 
 const MODULES = [
   {

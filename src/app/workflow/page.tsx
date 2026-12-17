@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Cpu, Play, ShieldCheck, Sparkles } from "lucide-react";
 import { getServerSession } from "@/lib/auth";
 import { PublicShell } from "@/components/public/public-shell";
 import { HeroItem, HeroStagger, RevealSection } from "@/components/layout/motion-primitives";
+
+export const metadata: Metadata = {
+  title: "Execution Workflow",
+  description:
+    "See how SitePilot AI validates URLs against SSRF, inspects live DOMs, plans with Gemini or deterministic fallback, and executes real Playwright steps.",
+  alternates: { canonical: "/workflow" },
+};
 
 const STAGES = [
   {

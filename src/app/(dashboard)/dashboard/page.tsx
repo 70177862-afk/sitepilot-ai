@@ -180,7 +180,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* 5-Card Telemetry KPI Grid */}
-      <StaggerGroup className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+      <StaggerGroup className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -188,8 +188,8 @@ export default async function DashboardPage() {
               key={stat.label}
               className={`min-w-0 rounded-xl border border-[#DFE6F2] border-t-2 ${stat.accent} bg-white p-4 shadow-xs transition-shadow hover:shadow-sm dark:border-[#1E2D4D] dark:bg-[#10192E]`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-xs font-medium text-[#526078] dark:text-[#94A3B3]">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-medium leading-snug text-[#526078] dark:text-[#94A3B3]">
                   {stat.label}
                 </p>
                 <span
@@ -201,7 +201,7 @@ export default async function DashboardPage() {
               <p className="mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums text-[#101828] dark:text-white">
                 {stat.value}
               </p>
-              <p className="mt-1 truncate text-[11px] text-[#526078] dark:text-[#94A3B3]">
+              <p className="mt-1 text-[11px] leading-snug text-[#526078] dark:text-[#94A3B3]">
                 {stat.sub}
               </p>
             </StaggerItem>

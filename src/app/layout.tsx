@@ -18,10 +18,33 @@ const geistMono = Geist_Mono({
   weight: ["400", "500", "600"],
 });
 
+const SITE_URL = "https://sitepilot-ai-beta.vercel.app";
+
 export const metadata: Metadata = {
-  title: "SitePilot AI — Autonomous Website Testing & Quality Platform",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "SitePilot AI — Autonomous Website Testing & Quality Platform",
+    template: "%s — SitePilot AI",
+  },
   description:
     "Autonomous Playwright browser testing with Gemini AI planning, measured Web Vitals, multi-viewport responsiveness checks, and evidence-backed bug reports.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "SitePilot AI",
+    title: "SitePilot AI — Autonomous Website Testing & Quality Platform",
+    description:
+      "Execute real Playwright browser audits across Desktop, Tablet, and Mobile viewports, measure Web Vitals, and export developer-ready bug reports.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SitePilot AI — Autonomous Website Testing & Quality Platform",
+    description:
+      "Real Playwright browser audits with measured Web Vitals, responsive verification, and evidence-backed reports.",
+  },
 };
 
 const THEME_INIT_SCRIPT = `

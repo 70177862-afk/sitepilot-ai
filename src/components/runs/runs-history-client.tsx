@@ -127,7 +127,7 @@ export function RunsHistoryClient({
         <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400"
+              className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-slate-400"
               aria-hidden="true"
             />
             <input
@@ -136,7 +136,7 @@ export function RunsHistoryClient({
               placeholder="Search URL, domain, or instructions…"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              className="h-9.5 w-full rounded-md border border-[#DFE6F2] bg-white pr-3 pl-9 text-sm text-[#101828] placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-50"
+              className="h-10 w-full rounded-md border border-[#DFE6F2] bg-white pr-3 pl-9 text-sm text-[#101828] placeholder:text-slate-400 focus:border-[#315BDB] focus:outline-none focus:ring-2 focus:ring-[#315BDB]/20 dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-50"
             />
           </div>
 
@@ -144,7 +144,7 @@ export function RunsHistoryClient({
             aria-label="Filter by status"
             value={status}
             onChange={(e) => setStatus(e.target.value as RunFilterParams["status"])}
-            className="h-9.5 rounded-md border border-[#DFE6F2] bg-white px-2.5 text-xs font-medium text-[#172033] focus:border-blue-700 focus:outline-none dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-100"
+            className="h-10 rounded-md border border-[#DFE6F2] bg-white px-3 py-2 text-xs font-medium leading-normal text-[#172033] focus:border-[#315BDB] focus:outline-none dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-100"
           >
             <option value="ALL">All statuses</option>
             <option value="COMPLETED">Completed</option>
@@ -158,7 +158,7 @@ export function RunsHistoryClient({
             aria-label="Filter by issues"
             value={issues}
             onChange={(e) => setIssues(e.target.value as RunFilterParams["issues"])}
-            className="h-9.5 rounded-md border border-[#DFE6F2] bg-white px-2.5 text-xs font-medium text-[#172033] focus:border-blue-700 focus:outline-none dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-100"
+            className="h-10 rounded-md border border-[#DFE6F2] bg-white px-3 py-2 text-xs font-medium leading-normal text-[#172033] focus:border-[#315BDB] focus:outline-none dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-slate-100"
           >
             <option value="ALL">All error counts</option>
             <option value="WITH_ISSUES">With runtime errors</option>

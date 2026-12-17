@@ -28,20 +28,18 @@ export function PublicShell({
       match: "/monitoring",
     },
     { href: "/reporting", label: "Reporting", match: "/reporting" },
+    { href: "/sample-report", label: "Sample Report", match: "/sample-report" },
   ];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F7FC] text-[#172033] dark:bg-[#090F1D] dark:text-[#E2E8F4]">
-      <header className="sticky top-0 z-40 border-b border-[#DFE6F2]/90 bg-white/88 backdrop-blur-md dark:border-[#1E2D4D]/90 dark:bg-[#090F1D]/88">
+      <header className="sticky top-0 z-40 border-b border-[#DFE6F2]/90 bg-white/90 backdrop-blur-md dark:border-[#1E2D4D]/90 dark:bg-[#090F1D]/90">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" aria-label="SitePilot AI home">
             <SitePilotLogo size="md" animated />
           </Link>
 
-          <nav
-            className="hidden items-center gap-1 md:flex"
-            aria-label="Product navigation"
-          >
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Product navigation">
             {navLinks.map((link) => {
               const active = pathname === link.match;
               return (
@@ -156,38 +154,68 @@ export function PublicShell({
       <main className="flex-1">{children}</main>
 
       <footer className="border-t border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#090F1D]">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-10 text-xs text-[#526078] sm:flex-row sm:items-center sm:px-6 dark:text-[#98A2B3]">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-xs text-[#526078] sm:px-6 md:grid-cols-3 dark:text-[#98A2B3]">
+          <div className="space-y-2.5">
             <SitePilotLogo size="sm" />
-            <span className="hidden text-[#CBD5E1] sm:inline dark:text-[#1E2D4D]">|</span>
-            <span>Autonomous Playwright testing and quality engineering platform.</span>
+            <p className="max-w-xs leading-relaxed">
+              Autonomous Playwright website testing, measured Web Vitals, and evidence-backed
+              quality reporting.
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 font-medium">
-            <Link href="/platform" className="hover:text-[#101828] dark:hover:text-white">
-              Platform
-            </Link>
-            <Link href="/workflow" className="hover:text-[#101828] dark:hover:text-white">
-              Workflow
-            </Link>
-            <Link
-              href={signedIn ? "/monitoring?public=1" : "/monitoring"}
-              className="hover:text-[#101828] dark:hover:text-white"
-            >
-              Monitoring
-            </Link>
-            <Link href="/reporting" className="hover:text-[#101828] dark:hover:text-white">
-              Reporting
-            </Link>
-            {signedIn ? (
-              <Link href="/dashboard" className="text-[#315BDB] hover:underline dark:text-[#6D8FF5]">
-                Dashboard
+          <div className="space-y-2">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#101828] dark:text-slate-200">
+              Product
+            </p>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 font-medium">
+              <Link href="/platform" className="hover:text-[#101828] dark:hover:text-white">
+                Platform
               </Link>
-            ) : (
-              <Link href="/login" className="hover:text-[#101828] dark:hover:text-white">
-                Sign in
+              <Link href="/workflow" className="hover:text-[#101828] dark:hover:text-white">
+                Workflow
               </Link>
-            )}
+              <Link
+                href={signedIn ? "/monitoring?public=1" : "/monitoring"}
+                className="hover:text-[#101828] dark:hover:text-white"
+              >
+                Monitoring
+              </Link>
+              <Link href="/reporting" className="hover:text-[#101828] dark:hover:text-white">
+                Reporting
+              </Link>
+              <Link href="/sample-report" className="hover:text-[#101828] dark:hover:text-white">
+                Sample Report
+              </Link>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#101828] dark:text-slate-200">
+              Trust &amp; Legal
+            </p>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 font-medium">
+              <Link href="/about" className="hover:text-[#101828] dark:hover:text-white">
+                About
+              </Link>
+              <Link href="/contact" className="hover:text-[#101828] dark:hover:text-white">
+                Contact
+              </Link>
+              <Link href="/privacy" className="hover:text-[#101828] dark:hover:text-white">
+                Privacy Policy
+              </Link>
+              <Link href="/terms" className="hover:text-[#101828] dark:hover:text-white">
+                Terms of Service
+              </Link>
+              {signedIn ? (
+                <Link href="/dashboard" className="text-[#315BDB] hover:underline dark:text-[#6D8FF5]">
+                  Dashboard
+                </Link>
+              ) : (
+                <Link href="/login" className="hover:text-[#101828] dark:hover:text-white">
+                  Sign in
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </footer>

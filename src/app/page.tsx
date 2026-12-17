@@ -55,8 +55,14 @@ export default async function HomePage() {
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
+                  href="/sample-report"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-md border border-[#2D426E] bg-[#172554]/60 px-5 text-sm font-medium text-white transition-colors hover:border-[#22D3EE] hover:bg-[#172554]"
+                >
+                  View Sample Report
+                </Link>
+                <Link
                   href="/platform"
-                  className="inline-flex h-11 items-center rounded-md border border-[#2D426E] bg-[#172554]/60 px-5 text-sm font-medium text-white transition-colors hover:border-[#4F77F2] hover:bg-[#172554]"
+                  className="inline-flex h-11 items-center rounded-md px-4 text-sm font-medium text-[#CBD5E1] transition-colors hover:text-white"
                 >
                   View Product
                 </Link>

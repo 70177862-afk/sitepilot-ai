@@ -263,10 +263,10 @@ export function AppShell({
             size="sm"
             loading={signingOut}
             onClick={handleSignOut}
-            className="mt-1 w-full justify-start text-[#94A3B3] hover:bg-[#172554]/70 hover:text-white"
+            className="mt-1.5 w-full justify-start border border-[#1E2D4D] text-[#E2E8F4] hover:border-[#315BDB]/60 hover:bg-[#172554]/80 hover:text-white"
             title="Sign out"
           >
-            <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <LogOut className="h-3.5 w-3.5 shrink-0 text-[#94A3B3]" aria-hidden="true" />
             {!collapsed && <span>Sign out</span>}
           </Button>
         </div>
@@ -353,9 +353,9 @@ export function AppShell({
                   size="sm"
                   loading={signingOut}
                   onClick={handleSignOut}
-                  className="mt-2 w-full justify-start text-[#94A3B3] hover:bg-[#172554] hover:text-white"
+                  className="mt-2 w-full justify-start border border-[#1E2D4D] text-[#E2E8F4] hover:border-[#315BDB]/60 hover:bg-[#172554] hover:text-white"
                 >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <LogOut className="h-3.5 w-3.5 text-[#94A3B3]" aria-hidden="true" />
                   Sign out
                 </Button>
               </div>
@@ -415,6 +415,7 @@ export function AppShell({
               className="inline-flex h-8.5 items-center gap-1.5 rounded-md bg-[#315BDB] px-3 text-xs font-medium text-white transition-all hover:bg-[#244BC5] active:scale-[0.98] dark:bg-[#4F77F2] dark:hover:bg-[#3B63DF]"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sm:hidden">Audit</span>
               <span className="hidden sm:inline">New Audit</span>
             </Link>
           </div>

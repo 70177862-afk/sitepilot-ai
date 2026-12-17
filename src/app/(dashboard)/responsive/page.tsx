@@ -35,11 +35,33 @@ export default async function ResponsiveTestingPage() {
       </div>
 
       {respRuns.length === 0 ? (
-        <EmptyState
-          icon={<MonitorSmartphone className="h-5 w-5" aria-hidden="true" />}
-          title="No responsive sweep data yet"
-          description="Run a Standard audit to test Desktop, Tablet, and Mobile viewports."
-        />
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              { name: "Desktop", size: "1440 × 900", check: "Horizontal overflow & nav layout" },
+              { name: "Tablet", size: "768 × 1024", check: "Grid wrapping & touch spacing" },
+              { name: "Mobile", size: "390 × 844", check: "Viewport meta, overflow & broken images" },
+            ].map((vp) => (
+              <div
+                key={vp.name}
+                className="rounded-lg border border-[#DFE6F2] bg-white p-4 dark:border-[#1E2D4D] dark:bg-[#10192E]"
+              >
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
+                  {vp.name}
+                </p>
+                <p className="mt-1 font-mono text-base font-semibold text-[#101828] dark:text-white">
+                  {vp.size}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#526078] dark:text-[#98A2B3]">{vp.check}</p>
+              </div>
+            ))}
+          </div>
+          <EmptyState
+            icon={<MonitorSmartphone className="h-5 w-5" aria-hidden="true" />}
+            title="No responsive sweep data yet"
+            description="Run a Standard audit to test Desktop, Tablet, and Mobile viewports."
+          />
+        </div>
       ) : (
         <div className="space-y-4">
           {respRuns.map((run) => {

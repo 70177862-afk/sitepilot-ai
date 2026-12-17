@@ -37,11 +37,30 @@ export default async function ReportsPage() {
       </div>
 
       {exportableRuns.length === 0 ? (
-        <EmptyState
-          icon={<FileText className="h-5 w-5" aria-hidden="true" />}
-          title="No completed reports yet"
-          description="Finish a website audit to download executive PDF, Markdown, and JSON reports here."
-        />
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              { format: "PDF", detail: "Executive summary + embedded private step screenshots" },
+              { format: "Markdown (.md)", detail: "Issue checklist, expected/actual values & fixes" },
+              { format: "JSON", detail: "Complete run steps, telemetry, and schema payload" },
+            ].map((item) => (
+              <div
+                key={item.format}
+                className="rounded-lg border border-[#DFE6F2] bg-white p-4 dark:border-[#1E2D4D] dark:bg-[#10192E]"
+              >
+                <p className="font-mono text-xs font-semibold text-[#315BDB] dark:text-[#6D8FF5]">
+                  {item.format}
+                </p>
+                <p className="mt-1 text-[11px] text-[#526078] dark:text-[#98A2B3]">{item.detail}</p>
+              </div>
+            ))}
+          </div>
+          <EmptyState
+            icon={<FileText className="h-5 w-5" aria-hidden="true" />}
+            title="No completed reports yet"
+            description="Finish a website audit to download executive PDF, Markdown, and JSON reports here."
+          />
+        </div>
       ) : (
         <div className="space-y-3">
           {exportableRuns.map((run) => {

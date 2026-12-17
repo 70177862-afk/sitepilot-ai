@@ -67,11 +67,34 @@ export default async function PerformancePage() {
       </div>
 
       {perfRuns.length === 0 ? (
-        <EmptyState
-          icon={<Gauge className="h-5 w-5" aria-hidden="true" />}
-          title="No performance telemetry recorded"
-          description="Run a Standard audit to capture real browser load timing, LCP, and CLS measurements."
-        />
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { metric: "LCP", target: "<= 2,500 ms", note: "Largest Contentful Paint" },
+              { metric: "CLS", target: "<= 0.10", note: "Cumulative Layout Shift" },
+              { metric: "DCL", target: "Measured ms", note: "DOM Content Loaded" },
+              { metric: "Transfer", target: "Measured KB", note: "Total Resource Weight" },
+            ].map((item) => (
+              <div
+                key={item.metric}
+                className="rounded-lg border border-[#DFE6F2] bg-white p-4 dark:border-[#1E2D4D] dark:bg-[#10192E]"
+              >
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0891B2] dark:text-[#22D3EE]">
+                  {item.metric}
+                </p>
+                <p className="mt-1 font-mono text-lg font-semibold text-[#101828] dark:text-white">
+                  {item.target}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#526078] dark:text-[#98A2B3]">{item.note}</p>
+              </div>
+            ))}
+          </div>
+          <EmptyState
+            icon={<Gauge className="h-5 w-5" aria-hidden="true" />}
+            title="No performance telemetry recorded"
+            description="Run a Standard audit to capture real browser load timing, LCP, and CLS measurements."
+          />
+        </div>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

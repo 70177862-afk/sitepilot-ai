@@ -16,10 +16,10 @@ export function RevealSection({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0.92, y: 12 }}
+      initial={{ opacity: 0.96, y: 8 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.32, delay, ease: EASE_PREMIUM }}
+      transition={{ duration: 0.2, delay, ease: EASE_PREMIUM }}
       className={className}
     >
       {children}
@@ -40,7 +40,7 @@ export function HeroStagger({
       animate="visible"
       variants={{
         hidden: {},
-        visible: { transition: { staggerChildren: 0.04 } },
+        visible: { transition: { staggerChildren: 0.02 } },
       }}
       className={className}
     >
@@ -59,8 +59,8 @@ export function HeroItem({
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0.9, y: 8 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.24, ease: EASE_PREMIUM } },
+        hidden: { opacity: 0.96, y: 6 },
+        visible: { opacity: 1, y: 0, transition: { duration: 0.16, ease: EASE_PREMIUM } },
       }}
       className={className}
     >

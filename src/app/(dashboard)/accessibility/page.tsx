@@ -38,11 +38,29 @@ export default async function AccessibilityPage() {
       </div>
 
       {a11yRuns.length === 0 ? (
-        <EmptyState
-          icon={<Accessibility className="h-5 w-5" aria-hidden="true" />}
-          title="No accessibility audits yet"
-          description="Run an audit to inspect image alt text, control labels, landmarks, and HTML language attributes."
-        />
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { label: "Document Language", detail: "Checks <html lang> attribute" },
+              { label: "Landmarks & Focus", detail: "Checks <main> landmark & focusable controls" },
+              { label: "Image Alt Text", detail: "Flags <img> missing alt attributes" },
+              { label: "Control Labels", detail: "Flags unlabeled buttons and inputs" },
+            ].map((chk) => (
+              <div
+                key={chk.label}
+                className="rounded-lg border border-[#DFE6F2] bg-white p-4 dark:border-[#1E2D4D] dark:bg-[#10192E]"
+              >
+                <p className="text-xs font-semibold text-[#101828] dark:text-white">{chk.label}</p>
+                <p className="mt-1 text-[11px] text-[#526078] dark:text-[#98A2B3]">{chk.detail}</p>
+              </div>
+            ))}
+          </div>
+          <EmptyState
+            icon={<Accessibility className="h-5 w-5" aria-hidden="true" />}
+            title="No accessibility audits yet"
+            description="Run an audit to inspect image alt text, control labels, landmarks, and HTML language attributes."
+          />
+        </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-[#DFE6F2] bg-white dark:border-[#1E2D4D] dark:bg-[#10192E]">
           <table className="w-full min-w-[720px] border-collapse text-left text-xs">

@@ -104,15 +104,26 @@ function LoginForm() {
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-[#526078] dark:text-[#98A2B3]">
-        Don&apos;t have an account?{" "}
-        <Link
-          href="/signup"
-          className="font-medium text-[#315BDB] underline-offset-4 hover:underline dark:text-[#6D8FF5]"
-        >
-          Create one
-        </Link>
-      </p>
+      <div className="mt-5 space-y-2 text-center text-xs text-[#526078] dark:text-[#98A2B3]">
+        <p>
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/signup"
+            className="font-medium text-[#315BDB] underline-offset-4 hover:underline dark:text-[#6D8FF5]"
+          >
+            Create one
+          </Link>
+        </p>
+        <p className="text-[11px]">
+          Trouble signing in?{" "}
+          <Link
+            href="/contact"
+            className="text-[#526078] underline underline-offset-2 hover:text-[#101828] dark:text-[#98A2B3] dark:hover:text-white"
+          >
+            Account recovery info
+          </Link>
+        </p>
+      </div>
     </PageTransition>
   );
 }
