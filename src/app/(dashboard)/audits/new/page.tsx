@@ -1,11 +1,38 @@
 import { redirect } from "next/navigation";
-import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Gauge, MonitorSmartphone, ShieldCheck, Terminal } from "lucide-react";
 import { getAIProvider } from "@/ai";
 import { getServerSession } from "@/lib/auth";
 import { PageTransition } from "@/components/layout/page-transition";
 import { RunLauncher } from "@/components/runner/run-launcher";
 
 export const dynamic = "force-dynamic";
+
+const VERIFICATION_GROUPS = [
+  {
+    icon: Terminal,
+    title: "Functional & Runtime Signals",
+    items: [
+      "Playwright clicks, form inputs, and visible link audits",
+      "Console errors, uncaught exceptions, and HTTP >= 400 responses",
+    ],
+  },
+  {
+    icon: MonitorSmartphone,
+    title: "Multi-Viewport Layout Sweep",
+    items: [
+      "Desktop (1440×900), Tablet (768×1024), and Mobile (390×844)",
+      "Horizontal overflow (px) and broken visible images",
+    ],
+  },
+  {
+    icon: Gauge,
+    title: "Performance, SEO & Accessibility",
+    items: [
+      "DOM Content Loaded, transfer size, LCP, and CLS Web Vitals",
+      "Title, canonical, headings, alt attributes, and control labels",
+    ],
+  },
+];
 
 export default async function NewAuditPage() {
   const session = await getServerSession();
@@ -17,45 +44,65 @@ export default async function NewAuditPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-slate-200 pb-5 dark:border-slate-800">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+      <div className="space-y-1 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
           Audit Configuration
         </p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
+        <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-white">
           New Website Audit
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Configure your target URL, viewport, depth, and optional natural-language instructions to
-          dispatch a live Playwright worker run.
+        <p className="text-sm text-[#667085] dark:text-[#98A2B3]">
+          Configure target URL, primary viewport, audit depth, and optional instructions to
+          dispatch a live Playwright worker execution.
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,0.85fr)] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)] lg:items-start">
         <RunLauncher aiConfigured={aiProvider.isConfigured()} />
 
-        <aside className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0f1624]">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
-            <ShieldCheck className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
-            What Standard Audits Verify
+        <aside className="space-y-5 rounded-xl border border-[#E3E8F0] bg-white p-6 shadow-xs dark:border-[#1E2B4A] dark:bg-[#111C35]">
+          <div className="flex items-center gap-2 border-b border-[#E3E8F0] pb-4 dark:border-[#1E2B4A]">
+            <ShieldCheck
+              className="h-4 w-4 text-[#315BDB] dark:text-[#6D8FF5]"
+              aria-hidden="true"
+            />
+            <h2 className="text-xs font-semibold text-[#101828] dark:text-white">
+              Standard Audit Verification Scope
+            </h2>
           </div>
-          <ul className="space-y-2.5 text-xs text-slate-600 dark:text-slate-400">
-            {[
-              "Real Playwright navigation, interactive controls, forms, and link verification",
-              "Console errors, uncaught page exceptions, and HTTP 4xx/5xx network failures",
-              "Multi-viewport layout sweeps across Desktop (1440×900), Tablet (768×1024), and Mobile (390×844)",
-              "Real browser Web Vitals (LCP, CLS, DOM Content Loaded, transfer size)",
-              "Automated accessibility checks and SEO metadata verification",
-              "Private Vercel Blob screenshots and downloadable PDF, Markdown, and JSON reports",
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-2">
-                <CheckCircle2
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-                  aria-hidden="true"
-                />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
+
+          <div className="space-y-4">
+            {VERIFICATION_GROUPS.map((group) => {
+              const Icon = group.icon;
+              return (
+                <div key={group.title} className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#172033] dark:text-[#E2E8F4]">
+                    <Icon
+                      className="h-3.5 w-3.5 text-[#315BDB] dark:text-[#6D8FF5]"
+                      aria-hidden="true"
+                    />
+                    <span>{group.title}</span>
+                  </div>
+                  <ul className="space-y-1.5 pl-5 text-xs text-[#667085] dark:text-[#98A2B3]">
+                    {group.items.map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <CheckCircle2
+                          className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="rounded-md border border-[#E3E8F0] bg-[#F5F7FB] p-3 text-[11px] leading-relaxed text-[#475467] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#98A2B3]">
+            Step screenshots upload to private Vercel Blob storage and remain exportable in PDF,
+            Markdown, and JSON reports.
+          </div>
         </aside>
       </div>
     </PageTransition>

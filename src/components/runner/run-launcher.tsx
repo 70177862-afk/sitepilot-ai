@@ -2,10 +2,27 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Play, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Globe, Layers, Monitor, Play, Smartphone, Sparkles, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
+const INSTRUCTION_TEMPLATES = [
+  {
+    label: "Full Quality + Responsive",
+    value:
+      "Audit homepage SEO, accessibility, Web Vitals, navigation links, and desktop/tablet/mobile responsiveness.",
+  },
+  {
+    label: "Forms & Interactive Controls",
+    value:
+      "Test visible interactive controls, form validation, navigation links, and verify zero console or HTTP errors.",
+  },
+  {
+    label: "Links & Runtime Stability",
+    value:
+      "Check visible internal and external links, capture console exceptions, and verify failed network responses.",
+  },
+];
 
 export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
   const router = useRouter();
@@ -57,12 +74,13 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]"
+      className="space-y-5 rounded-xl border border-[#E3E8F0] bg-white p-6 shadow-xs dark:border-[#1E2B4A] dark:bg-[#111C35]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800/80">
-        <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-          <Sparkles className="h-3.5 w-3.5 text-blue-700 dark:text-blue-400" aria-hidden="true" />
-          <span>Playwright headless Chromium + Gemini AI planning &amp; analysis</span>
+      {/* Engine Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3E8F0] pb-4 dark:border-[#1E2B4A]">
+        <div className="flex items-center gap-2 text-xs font-medium text-[#475467] dark:text-[#CBD5E1]">
+          <Sparkles className="h-3.5 w-3.5 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
+          <span>Playwright headless Chromium + Gemini AI planner</span>
         </div>
         <Badge tone={aiConfigured ? "info" : "warning"}>
           {aiConfigured
@@ -71,84 +89,180 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
         </Badge>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
-        <Input
-          label="Target URL"
-          name="targetUrl"
-          type="url"
-          placeholder="https://example.com"
-          value={targetUrl}
-          onChange={(e) => setTargetUrl(e.target.value)}
-          required
-        />
+      {/* Target URL */}
+      <div className="space-y-1.5">
+        <label
+          htmlFor="target-url-input"
+          className="block text-xs font-semibold text-[#101828] dark:text-white"
+        >
+          Target URL
+        </label>
+        <div className="relative flex items-center">
+          <Globe
+            className="pointer-events-none absolute left-3 h-4 w-4 text-[#667085]"
+            aria-hidden="true"
+          />
+          <input
+            id="target-url-input"
+            name="targetUrl"
+            type="url"
+            placeholder="https://example.com"
+            value={targetUrl}
+            onChange={(e) => setTargetUrl(e.target.value)}
+            required
+            className="h-10.5 w-full rounded-md border border-[#E3E8F0] bg-[#F5F7FB]/50 pr-3 pl-9 font-mono text-sm text-[#101828] transition-colors placeholder:text-[#667085] focus:border-[#315BDB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#315BDB]/20 dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-white dark:focus:border-[#4C74F0]"
+          />
+        </div>
+        <p className="text-[11px] text-[#667085] dark:text-[#98A2B3]">
+          Public <code className="font-mono">http://</code> or{" "}
+          <code className="font-mono">https://</code> websites only. Private IP ranges are blocked
+          by SSRF protection.
+        </p>
+      </div>
 
-        <div className="flex flex-wrap items-end gap-2.5">
-          <div>
-            <label
-              htmlFor="viewport-select"
-              className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
-            >
-              Primary Viewport
-            </label>
-            <select
-              id="viewport-select"
-              value={viewport}
-              onChange={(e) => setViewport(e.target.value as "DESKTOP" | "MOBILE")}
-              className="h-9.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-100"
-            >
-              <option value="DESKTOP">Desktop (1440×900)</option>
-              <option value="MOBILE">Mobile (390×844)</option>
-            </select>
+      {/* Segmented Configuration Grid */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {/* Primary Viewport */}
+        <div className="space-y-2">
+          <span className="block text-xs font-semibold text-[#101828] dark:text-white">
+            Primary Viewport
+          </span>
+          <div
+            role="radiogroup"
+            aria-label="Primary Viewport"
+            className="grid grid-cols-2 gap-2"
+          >
+            {[
+              { value: "DESKTOP" as const, label: "Desktop", meta: "1440×900", icon: Monitor },
+              { value: "MOBILE" as const, label: "Mobile", meta: "390×844", icon: Smartphone },
+            ].map((opt) => {
+              const Icon = opt.icon;
+              const selected = viewport === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setViewport(opt.value)}
+                  className={[
+                    "flex flex-col items-start rounded-md border p-2.5 text-left transition-all cursor-pointer",
+                    selected
+                      ? "border-[#315BDB] bg-[#EDF2FF]/70 text-[#244BC5] dark:border-[#4C74F0] dark:bg-[#162447] dark:text-white"
+                      : "border-[#E3E8F0] bg-white text-[#475467] hover:bg-[#F5F7FB] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#98A2B3] dark:hover:bg-[#0E172B]",
+                  ].join(" ")}
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {opt.label}
+                  </span>
+                  <span className="mt-0.5 font-mono text-[10px] opacity-80">{opt.meta}</span>
+                </button>
+              );
+            })}
           </div>
+        </div>
 
-          <div>
-            <label
-              htmlFor="depth-select"
-              className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300"
-            >
-              Audit Depth
-            </label>
-            <select
-              id="depth-select"
-              value={depth}
-              onChange={(e) => setDepth(e.target.value as "STANDARD" | "SMOKE")}
-              className="h-9.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-100"
-            >
-              <option value="STANDARD">Standard (Full + 3 Viewports)</option>
-              <option value="SMOKE">Quick Smoke</option>
-            </select>
+        {/* Audit Depth */}
+        <div className="space-y-2">
+          <span className="block text-xs font-semibold text-[#101828] dark:text-white">
+            Audit Depth
+          </span>
+          <div role="radiogroup" aria-label="Audit Depth" className="grid grid-cols-2 gap-2">
+            {[
+              {
+                value: "STANDARD" as const,
+                label: "Standard",
+                meta: "Full + 3 viewports",
+                icon: Layers,
+              },
+              {
+                value: "SMOKE" as const,
+                label: "Quick Smoke",
+                meta: "Up to 6 steps",
+                icon: Zap,
+              },
+            ].map((opt) => {
+              const Icon = opt.icon;
+              const selected = depth === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setDepth(opt.value)}
+                  className={[
+                    "flex flex-col items-start rounded-md border p-2.5 text-left transition-all cursor-pointer",
+                    selected
+                      ? "border-[#315BDB] bg-[#EDF2FF]/70 text-[#244BC5] dark:border-[#4C74F0] dark:bg-[#162447] dark:text-white"
+                      : "border-[#E3E8F0] bg-white text-[#475467] hover:bg-[#F5F7FB] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#98A2B3] dark:hover:bg-[#0E172B]",
+                  ].join(" ")}
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {opt.label}
+                  </span>
+                  <span className="mt-0.5 font-mono text-[10px] opacity-80">{opt.meta}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <label
-          htmlFor="test-instructions"
-          className="block text-xs font-medium text-slate-700 dark:text-slate-300"
-        >
-          Testing instructions (optional)
-        </label>
+      {/* Testing Instructions + Quick Presets */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label
+            htmlFor="test-instructions"
+            className="block text-xs font-semibold text-[#101828] dark:text-white"
+          >
+            Testing instructions (optional)
+          </label>
+          <span className="font-mono text-[10px] text-[#667085]">
+            Max steps: {depth === "SMOKE" ? 6 : 25}
+          </span>
+        </div>
+
         <textarea
           id="test-instructions"
-          rows={2}
-          placeholder="e.g., Audit homepage SEO, accessibility, Web Vitals, navigation links, and desktop/tablet/mobile responsiveness."
+          rows={3}
+          placeholder="Describe user journeys, forms, links, or quality checks for the Playwright agent to verify…"
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
-          className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-50 dark:placeholder:text-slate-500"
+          className="w-full rounded-md border border-[#E3E8F0] bg-[#F5F7FB]/50 px-3 py-2.5 text-sm text-[#101828] placeholder:text-[#667085] focus:border-[#315BDB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#315BDB]/20 dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-white dark:placeholder:text-[#667085]"
         />
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] text-[#667085] dark:text-[#98A2B3]">Presets:</span>
+          {INSTRUCTION_TEMPLATES.map((tpl) => (
+            <button
+              key={tpl.label}
+              type="button"
+              onClick={() => setInstructions(tpl.value)}
+              className="rounded border border-[#E3E8F0] bg-[#F5F7FB] px-2 py-0.5 text-[11px] font-medium text-[#475467] transition-colors hover:border-[#CBD5E1] hover:text-[#101828] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-[#98A2B3] dark:hover:text-white cursor-pointer"
+            >
+              {tpl.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-900/80 dark:bg-rose-950/50 dark:text-rose-200"
+          className="rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 dark:border-rose-900/80 dark:bg-rose-950/50 dark:text-rose-200"
         >
           {error}
         </div>
       )}
 
-      <div className="flex justify-end">
-        <Button type="submit" loading={submitting}>
+      <div className="flex items-center justify-between gap-3 border-t border-[#E3E8F0] pt-4 dark:border-[#1E2B4A]">
+        <span className="text-[11px] text-[#667085] dark:text-[#98A2B3]">
+          Redirects automatically to live SSE execution monitor.
+        </span>
+        <Button type="submit" size="md" loading={submitting}>
           <Play className="h-3.5 w-3.5" aria-hidden="true" />
           Run Audit
         </Button>

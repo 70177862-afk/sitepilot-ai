@@ -14,11 +14,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-blue-700 text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 border border-transparent shadow-xs",
+    "bg-[#315BDB] text-white hover:bg-[#244BC5] dark:bg-[#4C74F0] dark:hover:bg-[#3B63DF] border border-transparent shadow-xs",
   secondary:
-    "bg-white text-slate-800 hover:bg-slate-50 hover:border-slate-300 border border-slate-200 dark:bg-[#111622] dark:text-slate-100 dark:border-slate-800 dark:hover:bg-slate-800/70 shadow-xs",
+    "bg-white text-[#172033] hover:bg-[#F5F7FB] hover:border-[#CBD5E1] border border-[#E3E8F0] dark:bg-[#111C35] dark:text-[#F4F7FC] dark:border-[#1E2B4A] dark:hover:bg-[#162447] shadow-xs",
   ghost:
-    "bg-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-slate-50 border border-transparent",
+    "bg-transparent text-[#475467] hover:bg-[#EEF2F8] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:bg-[#162447] dark:hover:text-white border border-transparent",
   danger:
     "bg-rose-700 text-white hover:bg-rose-800 dark:bg-rose-600 dark:hover:bg-rose-500 border border-transparent shadow-xs",
 };
@@ -48,9 +48,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       className={[
-        "inline-flex items-center justify-center rounded-md font-medium transition-colors duration-150",
-        "active:translate-y-[0.5px] disabled:pointer-events-none disabled:opacity-50",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:focus-visible:outline-blue-400",
+        "inline-flex items-center justify-center rounded-md font-medium transition-all duration-150",
+        "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#315BDB] dark:focus-visible:outline-[#4C74F0]",
         "cursor-pointer",
         variantClasses[variant],
         sizeClasses[size],

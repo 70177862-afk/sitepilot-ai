@@ -19,7 +19,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+          className="block text-xs font-medium text-[#172033] dark:text-[#CBD5E1]"
         >
           {label}
         </label>
@@ -29,12 +29,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         id={inputId}
         aria-invalid={Boolean(error)}
         className={[
-          "flex h-9.5 w-full rounded-md border bg-white px-3 text-sm text-slate-950 transition-colors",
-          "placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700/20",
-          "dark:bg-[#0b0e14] dark:text-slate-50 dark:placeholder:text-slate-500 dark:focus:ring-blue-500/25",
+          "flex h-10 w-full rounded-md border bg-white px-3 text-sm text-[#172033] transition-colors",
+          "placeholder:text-[#667085] focus:outline-none focus:ring-2 focus:ring-[#315BDB]/20",
+          "dark:bg-[#0B1120] dark:text-[#F4F7FC] dark:placeholder:text-[#667085] dark:focus:ring-[#4C74F0]/25",
           error
             ? "border-rose-600 focus:border-rose-600"
-            : "border-slate-200 focus:border-blue-700 dark:border-slate-800 dark:focus:border-blue-500",
+            : "border-[#E3E8F0] focus:border-[#315BDB] dark:border-[#1E2B4A] dark:focus:border-[#4C74F0]",
           className,
         ].join(" ")}
         {...props}
@@ -44,7 +44,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           {error}
         </p>
       ) : helperText ? (
-        <p className="text-xs text-slate-500 dark:text-slate-400">{helperText}</p>
+        <p className="text-xs text-[#667085] dark:text-[#98A2B3]">{helperText}</p>
       ) : null}
     </div>
   );

@@ -21,14 +21,14 @@ export default async function ResponsiveTestingPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-slate-200 pb-5 dark:border-slate-800">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+      <div className="space-y-1 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
           Layout &amp; Breakpoints
         </p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
+        <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-slate-50">
           Responsive Testing
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-[#475467] dark:text-[#98A2B3]">
           Desktop (1440×900), Tablet (768×1024), and Mobile (390×844) horizontal overflow and broken
           image verification across your audits.
         </p>
@@ -50,21 +50,21 @@ export default async function ResponsiveTestingPage() {
             return (
               <section
                 key={run.id}
-                className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0f1624]"
+                className="space-y-4 rounded-lg border border-[#E3E8F0] bg-white p-5 dark:border-[#1E2B4A] dark:bg-[#111C35]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+                    <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
                       {run.targetUrl}
                     </h2>
-                    <p className="font-mono text-[11px] text-slate-500">
+                    <p className="font-mono text-[11px] text-[#667085]">
                       {formatUtcTimestamp(run.createdAt)} · Viewport meta:{" "}
                       {m.hasViewportMeta ? "Present" : "Missing"}
                     </p>
                   </div>
                   <Link
                     href={`/runs/${run.id}`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline dark:text-blue-400"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#315BDB] hover:underline dark:text-[#6D8FF5]"
                   >
                     Open Audit
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -76,31 +76,31 @@ export default async function ResponsiveTestingPage() {
                     {checks.map((vp) => (
                       <div
                         key={vp.preset}
-                        className="rounded-md border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#090d16]"
+                        className="rounded-md border border-[#E3E8F0] bg-[#F5F7FB]/70 p-3.5 dark:border-[#1E2B4A] dark:bg-[#0B1120]"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
+                          <span className="font-mono text-xs font-semibold text-[#172033] dark:text-slate-100">
                             {vp.preset} ({vp.width}×{vp.height})
                           </span>
                           <Badge tone={vp.passed ? "success" : "danger"}>
                             {vp.passed ? "PASS" : "FAIL"}
                           </Badge>
                         </div>
-                        <p className="mt-2 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                        <p className="mt-2 font-mono text-[11px] text-[#475467] dark:text-[#98A2B3]">
                           Overflow: {vp.horizontalOverflowPx}px · Broken imgs: {vp.brokenImagesCount}
                         </p>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="font-mono text-xs text-slate-600 dark:text-slate-400">
+                  <p className="font-mono text-xs text-[#475467] dark:text-[#98A2B3]">
                     Single viewport ({m.viewportWidth}px): Overflow {m.horizontalOverflowPx}px ·
                     Broken images {m.brokenImagesCount ?? 0}
                   </p>
                 )}
 
                 {respFindings.length > 0 && (
-                  <div className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+                  <div className="space-y-2 border-t border-[#E3E8F0] pt-3 dark:border-[#1E2B4A]">
                     {respFindings.map((f) => (
                       <div
                         key={f.id}

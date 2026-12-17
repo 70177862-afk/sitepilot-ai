@@ -4,8 +4,8 @@ type BadgeTone = "neutral" | "info" | "success" | "warning" | "danger";
 
 const toneClasses: Record<BadgeTone, string> = {
   neutral:
-    "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700/80",
-  info: "bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-900/80",
+    "bg-[#EEF2F8] text-[#344054] border-[#E3E8F0] dark:bg-[#162447]/70 dark:text-[#CBD5E1] dark:border-[#1E2B4A]",
+  info: "bg-[#EDF2FF] text-[#244BC5] border-[#C7D7FE] dark:bg-[#162447] dark:text-[#93B4FA] dark:border-[#2B4380]",
   success:
     "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-900/80",
   warning:

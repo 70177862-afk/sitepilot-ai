@@ -18,15 +18,15 @@ export default async function AllAuditsPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-end dark:border-slate-800">
+      <div className="flex flex-col justify-between gap-3 border-b border-[#E3E8F0] pb-5 sm:flex-row sm:items-end dark:border-[#1E2B4A]">
         <div className="space-y-1">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
             Audits
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
+          <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-slate-50">
             All Audits
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-[#475467] dark:text-[#98A2B3]">
             Sortable table of all website audits with health scores, separated runtime errors and
             quality findings, durations, and quick detail inspection.
           </p>
@@ -34,7 +34,7 @@ export default async function AllAuditsPage() {
 
         <Link
           href="/audits/new"
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-blue-700 px-3.5 text-xs font-medium text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-[#315BDB] px-3.5 text-xs font-medium text-white hover:bg-[#244BC5] dark:bg-[#4C74F0] dark:hover:bg-[#3B63DF]"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           New Audit

@@ -122,7 +122,7 @@ export function RunsHistoryClient({
       {/* Search & Filter Bar */}
       <form
         onSubmit={handleSubmit}
-        className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111622]"
+        className="space-y-3 rounded-lg border border-[#E3E8F0] bg-white p-4 dark:border-[#1E2B4A] dark:bg-[#111C35]"
       >
         <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
           <div className="relative">
@@ -136,7 +136,7 @@ export function RunsHistoryClient({
               placeholder="Search URL, domain, or instructions…"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              className="h-9.5 w-full rounded-md border border-slate-200 bg-white pr-3 pl-9 text-sm text-slate-950 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-50"
+              className="h-9.5 w-full rounded-md border border-[#E3E8F0] bg-white pr-3 pl-9 text-sm text-[#101828] placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/20 dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-slate-50"
             />
           </div>
 
@@ -144,7 +144,7 @@ export function RunsHistoryClient({
             aria-label="Filter by status"
             value={status}
             onChange={(e) => setStatus(e.target.value as RunFilterParams["status"])}
-            className="h-9.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 focus:border-blue-700 focus:outline-none dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-100"
+            className="h-9.5 rounded-md border border-[#E3E8F0] bg-white px-2.5 text-xs font-medium text-[#172033] focus:border-blue-700 focus:outline-none dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-slate-100"
           >
             <option value="ALL">All statuses</option>
             <option value="COMPLETED">Completed</option>
@@ -158,7 +158,7 @@ export function RunsHistoryClient({
             aria-label="Filter by issues"
             value={issues}
             onChange={(e) => setIssues(e.target.value as RunFilterParams["issues"])}
-            className="h-9.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 focus:border-blue-700 focus:outline-none dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-100"
+            className="h-9.5 rounded-md border border-[#E3E8F0] bg-white px-2.5 text-xs font-medium text-[#172033] focus:border-blue-700 focus:outline-none dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-slate-100"
           >
             <option value="ALL">All error counts</option>
             <option value="WITH_ISSUES">With runtime errors</option>
@@ -169,25 +169,25 @@ export function RunsHistoryClient({
 
         <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <label className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+            <label className="flex items-center gap-1.5 text-[#667085] dark:text-[#98A2B3]">
               <span>From</span>
               <input
                 type="date"
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
-                className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-100"
+                className="h-8 rounded-md border border-[#E3E8F0] bg-white px-2 text-xs text-[#172033] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-slate-100"
               />
             </label>
-            <label className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+            <label className="flex items-center gap-1.5 text-[#667085] dark:text-[#98A2B3]">
               <span>To</span>
               <input
                 type="date"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-100"
+                className="h-8 rounded-md border border-[#E3E8F0] bg-white px-2 text-xs text-[#172033] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-slate-100"
               />
             </label>
-            <label className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+            <label className="flex items-center gap-1.5 text-[#667085] dark:text-[#98A2B3]">
               <span>Health</span>
               <input
                 type="number"
@@ -196,7 +196,7 @@ export function RunsHistoryClient({
                 placeholder="Min"
                 value={minHealth}
                 onChange={(e) => setMinHealth(e.target.value)}
-                className="h-8 w-16 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-100"
+                className="h-8 w-16 rounded-md border border-[#E3E8F0] bg-white px-2 text-xs text-[#172033] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-slate-100"
               />
               <span>–</span>
               <input
@@ -206,7 +206,7 @@ export function RunsHistoryClient({
                 placeholder="Max"
                 value={maxHealth}
                 onChange={(e) => setMaxHealth(e.target.value)}
-                className="h-8 w-16 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-[#0b0e14] dark:text-slate-100"
+                className="h-8 w-16 rounded-md border border-[#E3E8F0] bg-white px-2 text-xs text-[#172033] dark:border-[#1E2B4A] dark:bg-[#0B1120] dark:text-slate-100"
               />
             </label>
           </div>
@@ -245,21 +245,21 @@ export function RunsHistoryClient({
         />
       ) : (
         <>
-          <div className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-[#111622]">
+          <div className="divide-y divide-[#E3E8F0] overflow-hidden rounded-lg border border-[#E3E8F0] bg-white dark:divide-[#1E2B4A] dark:border-[#1E2B4A] dark:bg-[#111C35]">
             {initialRuns.map((run) => (
               <Link
                 key={run.id}
                 href={`/runs/${run.id}`}
-                className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-slate-800/40"
+                className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-[#F5F7FB] sm:flex-row sm:items-center sm:justify-between dark:hover:bg-[#162447]/50"
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
                     <Globe className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                    <span className="truncate text-sm font-medium text-slate-950 dark:text-slate-50">
+                    <span className="truncate text-sm font-medium text-[#101828] dark:text-slate-50">
                       {run.targetUrl}
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#667085] dark:text-[#98A2B3]">
                     <span>{run.viewport}</span>
                     <span>·</span>
                     <span>{run.depth}</span>
@@ -300,7 +300,7 @@ export function RunsHistoryClient({
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between text-xs text-[#667085] dark:text-[#98A2B3]">
             <span>
               Page {initialPagination.page} of {initialPagination.totalPages} ·{" "}
               {initialPagination.totalCount} total run

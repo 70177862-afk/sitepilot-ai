@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { SitePilotLogo } from "@/components/brand/sitepilot-logo";
+import { EASE_PREMIUM } from "@/components/layout/motion-primitives";
 import { ThemeToggle } from "@/components/layout/theme-provider";
 import { Button } from "@/components/ui/button";
 
@@ -158,10 +159,10 @@ export function AppShell({
   const breadcrumbs = resolveBreadcrumb(pathname);
 
   return (
-    <div className="flex min-h-screen bg-[#f8fafc] text-slate-950 dark:bg-[#090d16] dark:text-slate-50">
+    <div className="flex min-h-screen bg-[#F5F7FB] text-[#172033] dark:bg-[#0B1120] dark:text-[#E2E8F4]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-blue-700 focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#315BDB] focus:px-3 focus:py-2 text-xs font-medium text-white"
       >
         Skip to main content
       </a>
@@ -169,11 +170,11 @@ export function AppShell({
       {/* Desktop Persistent Sidebar */}
       <motion.aside
         initial={false}
-        animate={{ width: collapsed ? 68 : 252 }}
-        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200 bg-white md:flex dark:border-slate-800/90 dark:bg-[#0f1624]"
+        animate={{ width: collapsed ? 68 : 254 }}
+        transition={{ duration: 0.2, ease: EASE_PREMIUM }}
+        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[#E3E8F0] bg-white md:flex dark:border-[#1E2B4A] dark:bg-[#0E172B]"
       >
-        <div className="flex h-14 items-center justify-between border-b border-slate-200 px-3.5 dark:border-slate-800/90">
+        <div className="flex h-15 items-center justify-between border-b border-[#E3E8F0] px-3.5 dark:border-[#1E2B4A]">
           <Link href="/dashboard" className="overflow-hidden" aria-label="SitePilot AI dashboard">
             <SitePilotLogo compact={collapsed} size="sm" />
           </Link>
@@ -181,7 +182,7 @@ export function AppShell({
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#667085] transition-colors hover:bg-[#EEF2F8] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:bg-[#111C35] dark:hover:text-white cursor-pointer"
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
@@ -192,9 +193,9 @@ export function AppShell({
           aria-label="Primary navigation"
         >
           {NAV_GROUPS.map((group) => (
-            <div key={group.label} className="space-y-1">
+            <div key={group.label} className="space-y-0.5">
               {!collapsed && (
-                <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <p className="px-2.5 pb-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#667085] dark:text-[#667085]">
                   {group.label}
                 </p>
               )}
@@ -209,18 +210,26 @@ export function AppShell({
                     className={[
                       "relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors",
                       active
-                        ? "bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100",
+                        ? "text-[#244BC5] dark:text-white"
+                        : "text-[#475467] hover:bg-[#F5F7FB] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:bg-[#111C35] dark:hover:text-white",
                     ].join(" ")}
                   >
                     {active && (
-                      <span
-                        className="absolute inset-y-1 left-0 w-0.5 rounded-r bg-blue-700 dark:bg-blue-400"
+                      <motion.span
+                        layoutId="sidebar-active-pill"
+                        transition={{ type: "spring", stiffness: 430, damping: 34 }}
+                        className="absolute inset-0 rounded-md bg-[#EDF2FF] dark:bg-[#162447]"
                         aria-hidden="true"
                       />
                     )}
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {active && (
+                      <span
+                        className="absolute inset-y-1.5 left-0 z-10 w-0.5 rounded-r bg-[#315BDB] dark:bg-[#6D8FF5]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon className="relative z-10 h-4 w-4 shrink-0" aria-hidden="true" />
+                    {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
                   </Link>
                 );
               })}
@@ -228,20 +237,20 @@ export function AppShell({
           ))}
         </nav>
 
-        <div className="border-t border-slate-200 p-2.5 dark:border-slate-800/90">
+        <div className="border-t border-[#E3E8F0] p-2.5 dark:border-[#1E2B4A]">
           <Link
             href="/profile"
-            className="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800/70"
+            className="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-[#F5F7FB] dark:hover:bg-[#111C35]"
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-slate-900 font-mono text-[11px] font-semibold text-white dark:bg-blue-600">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#101828] font-mono text-[11px] font-semibold text-white dark:bg-[#315BDB]">
               {initials || "U"}
             </div>
             {!collapsed && (
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                <p className="truncate text-xs font-semibold text-[#101828] dark:text-white">
                   {user.name}
                 </p>
-                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="truncate text-[11px] text-[#667085] dark:text-[#98A2B3]">
                   {user.email}
                 </p>
               </div>
@@ -252,7 +261,7 @@ export function AppShell({
             size="sm"
             loading={signingOut}
             onClick={handleSignOut}
-            className="mt-1 w-full justify-start text-slate-600 dark:text-slate-400"
+            className="mt-1 w-full justify-start text-[#667085] dark:text-[#98A2B3]"
             title="Sign out"
           >
             <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -271,17 +280,17 @@ export function AppShell({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.16 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-[2px] md:hidden"
+              className="fixed inset-0 z-40 bg-[#101828]/55 backdrop-blur-[2px] md:hidden"
               aria-hidden="true"
             />
             <motion.aside
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-slate-200 bg-white md:hidden dark:border-slate-800 dark:bg-[#0f1624]"
+              transition={{ duration: 0.22, ease: EASE_PREMIUM }}
+              className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-[#E3E8F0] bg-white md:hidden dark:border-[#1E2B4A] dark:bg-[#0E172B]"
             >
-              <div className="flex h-14 items-center justify-between border-b border-slate-200 px-4 dark:border-slate-800">
+              <div className="flex h-15 items-center justify-between border-b border-[#E3E8F0] px-4 dark:border-[#1E2B4A]">
                 <Link href="/dashboard" onClick={() => setMobileOpen(false)}>
                   <SitePilotLogo size="sm" />
                 </Link>
@@ -289,7 +298,7 @@ export function AppShell({
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close navigation menu"
-                  className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="rounded-md p-1.5 text-[#667085] hover:bg-[#EEF2F8] dark:hover:bg-[#111C35] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -300,8 +309,8 @@ export function AppShell({
                 aria-label="Mobile navigation"
               >
                 {NAV_GROUPS.map((group) => (
-                  <div key={group.label} className="space-y-1">
-                    <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  <div key={group.label} className="space-y-0.5">
+                    <p className="px-2.5 pb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#667085]">
                       {group.label}
                     </p>
                     {group.items.map((item) => {
@@ -315,8 +324,8 @@ export function AppShell({
                           className={[
                             "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                             active
-                              ? "bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
-                              : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/70",
+                              ? "bg-[#EDF2FF] text-[#244BC5] dark:bg-[#162447] dark:text-[#93B4FA]"
+                              : "text-[#475467] hover:bg-[#F5F7FB] dark:text-[#98A2B3] dark:hover:bg-[#111C35]",
                           ].join(" ")}
                         >
                           <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -328,11 +337,11 @@ export function AppShell({
                 ))}
               </nav>
 
-              <div className="border-t border-slate-200 p-3 dark:border-slate-800">
-                <p className="truncate px-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
+              <div className="border-t border-[#E3E8F0] p-3 dark:border-[#1E2B4A]">
+                <p className="truncate px-2 text-xs font-semibold text-[#101828] dark:text-white">
                   {user.name}
                 </p>
-                <p className="truncate px-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="truncate px-2 text-[11px] text-[#667085] dark:text-[#98A2B3]">
                   {user.email}
                 </p>
                 <Button
@@ -340,7 +349,7 @@ export function AppShell({
                   size="sm"
                   loading={signingOut}
                   onClick={handleSignOut}
-                  className="mt-2 w-full justify-start text-slate-600 dark:text-slate-400"
+                  className="mt-2 w-full justify-start text-[#667085] dark:text-[#98A2B3]"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   Sign out
@@ -351,28 +360,31 @@ export function AppShell({
         )}
       </AnimatePresence>
 
-      {/* Main Column with Top Context Bar & Breadcrumbs */}
+      {/* Main Column with Sticky Context Bar & Breadcrumbs */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md sm:px-6 dark:border-slate-800/90 dark:bg-[#0f1624]/95">
+        <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-3 border-b border-[#E3E8F0] bg-white/92 px-4 backdrop-blur-md sm:px-6 dark:border-[#1E2B4A] dark:bg-[#0E172B]/92">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 md:hidden dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+              className="rounded-md p-1.5 text-[#475467] hover:bg-[#EEF2F8] md:hidden dark:text-[#CBD5E1] dark:hover:bg-[#111C35] cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
 
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs">
-              <Activity className="hidden h-3.5 w-3.5 shrink-0 text-blue-700 sm:inline dark:text-blue-400" aria-hidden="true" />
+              <Activity
+                className="hidden h-3.5 w-3.5 shrink-0 text-[#315BDB] sm:inline dark:text-[#6D8FF5]"
+                aria-hidden="true"
+              />
               {breadcrumbs.map((crumb, idx) => (
                 <span key={`${crumb.label}-${idx}`} className="flex min-w-0 items-center gap-1.5">
-                  {idx > 0 && <span className="text-slate-300 dark:text-slate-700">/</span>}
+                  {idx > 0 && <span className="text-[#CBD5E1] dark:text-[#2D3E66]">/</span>}
                   {crumb.href ? (
                     <Link
                       href={crumb.href}
-                      className="truncate text-slate-500 transition-colors hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                      className="truncate text-[#667085] transition-colors hover:text-[#101828] dark:text-[#98A2B3] dark:hover:text-white"
                     >
                       {crumb.label}
                     </Link>
@@ -380,8 +392,8 @@ export function AppShell({
                     <span
                       className={
                         idx === breadcrumbs.length - 1
-                          ? "truncate font-semibold text-slate-900 dark:text-slate-100"
-                          : "truncate text-slate-500 dark:text-slate-400"
+                          ? "truncate font-semibold text-[#101828] dark:text-white"
+                          : "truncate text-[#667085] dark:text-[#98A2B3]"
                       }
                     >
                       {crumb.label}
@@ -396,7 +408,7 @@ export function AppShell({
             <ThemeToggle />
             <Link
               href="/audits/new"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-blue-700 px-3 text-xs font-medium text-white transition-colors hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#315BDB] px-3 text-xs font-medium text-white transition-all hover:bg-[#244BC5] active:scale-[0.98] dark:bg-[#4C74F0] dark:hover:bg-[#3B63DF]"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">New Audit</span>
@@ -404,7 +416,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-7">
+        <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-8">
           {children}
         </main>
       </div>

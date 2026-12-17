@@ -34,14 +34,14 @@ export default async function AnalyticsPage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-slate-200 pb-5 dark:border-slate-800">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+      <div className="space-y-1 border-b border-[#E3E8F0] pb-5 dark:border-[#1E2B4A]">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
           Telemetry &amp; Trends
         </p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
+        <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-slate-50">
           Analytics
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-[#475467] dark:text-[#98A2B3]">
           Historical audit trends, runtime severity distribution, quality finding categories, and
           domain health metrics.
         </p>
@@ -57,8 +57,8 @@ export default async function AnalyticsPage() {
         <>
           <AnalyticsCharts analytics={analytics} />
 
-          <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0f1624]">
-            <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+          <section className="rounded-lg border border-[#E3E8F0] bg-white p-5 dark:border-[#1E2B4A] dark:bg-[#111C35]">
+            <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
               Website Quality Findings by Category
             </h2>
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -66,12 +66,12 @@ export default async function AnalyticsPage() {
                 ([category, count]) => (
                   <div
                     key={category}
-                    className="rounded-md border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-[#090d16]"
+                    className="rounded-md border border-[#E3E8F0] bg-[#F5F7FB]/70 p-3.5 dark:border-[#1E2B4A] dark:bg-[#0B1120]"
                   >
-                    <p className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <p className="font-mono text-[11px] font-semibold text-[#667085] dark:text-[#98A2B3]">
                       {category}
                     </p>
-                    <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-950 dark:text-slate-50">
+                    <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[#101828] dark:text-slate-50">
                       {count}
                     </p>
                   </div>

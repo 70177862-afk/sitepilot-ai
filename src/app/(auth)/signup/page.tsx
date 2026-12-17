@@ -60,10 +60,10 @@ export default function SignupPage() {
   return (
     <PageTransition>
       <div className="space-y-1.5">
-        <h1 className="text-xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
+        <h1 className="text-xl font-bold tracking-tight text-[#101828] dark:text-slate-50">
           Create your account
         </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs text-[#667085] dark:text-[#98A2B3]">
           Start running real Playwright-backed website audits.
         </p>
       </div>
@@ -117,11 +117,11 @@ export default function SignupPage() {
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
+      <p className="mt-5 text-center text-xs text-[#667085] dark:text-[#98A2B3]">
         Already have an account?{" "}
         <Link
           href="/login"
-          className="font-medium text-blue-700 underline-offset-4 hover:underline dark:text-blue-400"
+          className="font-medium text-[#315BDB] underline-offset-4 hover:underline dark:text-[#6D8FF5]"
         >
           Sign in
         </Link>

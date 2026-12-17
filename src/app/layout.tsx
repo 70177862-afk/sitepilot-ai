@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { MotionProvider } from "@/components/layout/motion-provider";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const geistSans = Geist({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
   weight: ["400", "500", "600", "700"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "SitePilot AI — Autonomous Website Testing & Quality Platform",
   description:
-    "Autonomous Playwright browser testing with Gemini AI planning, real Web Vitals, multi-viewport responsiveness checks, and evidence-backed bug reports.",
+    "Autonomous Playwright browser testing with Gemini AI planning, measured Web Vitals, multi-viewport responsiveness checks, and evidence-backed bug reports.",
 };
 
 const THEME_INIT_SCRIPT = `
@@ -43,7 +43,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`${geistSans.variable} ${geistMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

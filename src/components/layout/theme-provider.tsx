@@ -121,7 +121,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
           : "Toggle color theme"
       }
       className={[
-        "inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950 dark:border-slate-800 dark:bg-[#0f1624] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer",
+        "inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E3E8F0] bg-white text-[#475467] transition-colors hover:bg-[#F5F7FB] hover:text-[#101828] dark:border-[#1E2B4A] dark:bg-[#111C35] dark:text-[#98A2B3] dark:hover:bg-slate-800 dark:hover:text-slate-100 cursor-pointer",
         className,
       ].join(" ")}
     >
@@ -143,7 +143,7 @@ export function ThemeSelector() {
   ];
 
   return (
-    <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-800 dark:bg-[#090d16]">
+    <div className="inline-flex rounded-md border border-[#E3E8F0] bg-[#F5F7FB] p-0.5 dark:border-[#1E2B4A] dark:bg-[#0B1120]">
       {options.map((opt) => {
         const Icon = opt.icon;
         const active = theme === opt.value;
@@ -156,8 +156,8 @@ export function ThemeSelector() {
             className={[
               "inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
               active
-                ? "bg-white text-slate-950 shadow-xs dark:bg-[#151e30] dark:text-slate-50"
-                : "text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-200",
+                ? "bg-white text-[#101828] shadow-xs dark:bg-[#151e30] dark:text-slate-50"
+                : "text-[#475467] hover:text-[#101828] dark:text-[#98A2B3] dark:hover:text-slate-200",
             ].join(" ")}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />

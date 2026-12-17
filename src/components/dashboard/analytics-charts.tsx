@@ -9,7 +9,7 @@ const SEVERITY_COLORS: Record<"CRITICAL" | "HIGH" | "MEDIUM" | "LOW", string> = 
   CRITICAL: "bg-rose-700 dark:bg-rose-500",
   HIGH: "bg-orange-600 dark:bg-orange-500",
   MEDIUM: "bg-amber-500",
-  LOW: "bg-blue-600 dark:bg-blue-500",
+  LOW: "bg-[#315BDB] dark:bg-[#4C74F0]",
 };
 
 export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }) {
@@ -28,16 +28,16 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" aria-label="Analytics">
       {/* 14-Day Activity & Health Trend */}
-      <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]">
+      <div className="min-w-0 rounded-lg border border-[#E3E8F0] bg-white p-5 dark:border-[#1E2B4A] dark:bg-[#111C35]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-blue-700 dark:text-blue-400" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+            <BarChart3 className="h-4 w-4 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
               14-Day Audit &amp; Health Trend
             </h2>
           </div>
 
-          <div className="min-h-[20px] text-xs text-slate-500 dark:text-slate-400">
+          <div className="min-h-[20px] text-xs text-[#667085] dark:text-[#98A2B3]">
             {hoveredPoint ? (
               <span className="font-mono text-slate-800 dark:text-slate-200">
                 {hoveredPoint.date}: {hoveredPoint.runs} run{hoveredPoint.runs === 1 ? "" : "s"} ·{" "}
@@ -79,11 +79,11 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
                         ? "bg-slate-100 dark:bg-slate-800/70"
                         : hasFailures
                           ? "bg-amber-500/85 group-hover:bg-amber-600"
-                          : "bg-blue-700/85 group-hover:bg-blue-700 dark:bg-blue-500/85 dark:group-hover:bg-blue-400",
+                          : "bg-[#315BDB]/85 group-hover:bg-[#315BDB] dark:bg-[#4C74F0]/85 dark:group-hover:bg-[#4C74F0]",
                     ].join(" ")}
                   />
                 </div>
-                <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">
+                <span className="font-mono text-[10px] text-slate-400 dark:text-[#667085]">
                   {point.date.slice(8)}
                 </span>
               </button>
@@ -93,9 +93,9 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
       </div>
 
       {/* Severity Breakdown & Top Domains */}
-      <div className="flex min-w-0 flex-col justify-between gap-5 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111622]">
+      <div className="flex min-w-0 flex-col justify-between gap-5 rounded-lg border border-[#E3E8F0] bg-white p-5 dark:border-[#1E2B4A] dark:bg-[#111C35]">
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+          <h2 className="text-sm font-semibold text-[#101828] dark:text-slate-50">
             Runtime Errors by Severity
           </h2>
           <div className="space-y-2.5">
@@ -105,10 +105,10 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
               return (
                 <div key={item.severity} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700 dark:text-slate-300">
+                    <span className="font-medium text-slate-700 dark:text-[#CBD5E1]">
                       {item.severity}
                     </span>
-                    <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    <span className="font-mono tabular-nums text-[#667085] dark:text-[#98A2B3]">
                       {item.count}
                     </span>
                   </div>
@@ -127,18 +127,18 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
         </div>
 
         {analytics.topDomains.length > 0 && (
-          <div className="space-y-2 border-t border-slate-200 pt-4 dark:border-slate-800">
-            <h3 className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="space-y-2 border-t border-[#E3E8F0] pt-4 dark:border-[#1E2B4A]">
+            <h3 className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#667085] dark:text-[#98A2B3]">
               Top Tested Domains
             </h3>
             <ul className="space-y-1.5 text-xs">
               {analytics.topDomains.slice(0, 3).map((d) => (
                 <li key={d.domain} className="flex items-center justify-between gap-2">
-                  <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-slate-700 dark:text-slate-300">
+                  <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-slate-700 dark:text-[#CBD5E1]">
                     <Globe className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
                     <span className="truncate font-medium">{d.domain}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-slate-500 dark:text-slate-400">
+                  <span className="shrink-0 font-mono text-[#667085] dark:text-[#98A2B3]">
                     {d.runs} run{d.runs === 1 ? "" : "s"}
                     {d.latestHealthScore !== null ? ` · ${d.latestHealthScore}/100` : ""}
                   </span>
