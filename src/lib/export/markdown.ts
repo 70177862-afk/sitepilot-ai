@@ -1,4 +1,5 @@
 import type { SerializedTestRun } from "@/lib/run-serializer";
+import { isBrowserRuntimeCategory } from "@/lib/issue-classification";
 import { extractQualityFindings } from "@/lib/quality-findings";
 import type { TelemetrySummary } from "@/types/testing";
 
@@ -159,10 +160,17 @@ export function generateMarkdownReport(run: SerializedTestRun): string {
   }
 
   const qualityFindings = extractQualityFindings(run.telemetrySummary, run.targetUrl);
+  const runtimeErrors = run.issues.filter((i) => isBrowserRuntimeCategory(i.category));
+  const failedAssertions = run.issues.filter((i) => !isBrowserRuntimeCategory(i.category));
   const totalDetected = run.issues.length + qualityFindings.length;
 
+  const assertionClause =
+    failedAssertions.length > 0
+      ? `, ${failedAssertions.length} failed assertions/interactions`
+      : "";
+
   lines.push(
-    `## Verified Issues (${totalDetected} total — ${run.issues.length} browser/runtime, ${qualityFindings.length} quality findings)`
+    `## Verified Issues (${totalDetected} total — ${runtimeErrors.length} browser/runtime${assertionClause}, ${qualityFindings.length} quality findings)`
   );
   lines.push("");
   if (totalDetected === 0) {
@@ -172,7 +180,9 @@ export function generateMarkdownReport(run: SerializedTestRun): string {
     lines.push("");
   } else {
     if (run.issues.length > 0) {
-      lines.push(`### Browser & Runtime Errors (${run.issues.length})`);
+      lines.push(
+        `### Browser & Runtime Errors / Failed Assertions (${runtimeErrors.length} runtime, ${failedAssertions.length} assertion/interaction)`
+      );
       lines.push("");
       run.issues.forEach((issue, index) => {
         lines.push(`#### ${index + 1}. [${issue.severity}] ${issue.title}`);

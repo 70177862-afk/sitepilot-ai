@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import type { SerializedTestRun } from "@/lib/run-serializer";
+import { isBrowserRuntimeCategory } from "@/lib/issue-classification";
 import { extractQualityFindings } from "@/lib/quality-findings";
 import {
   detectInstructionUrlMismatch,
@@ -192,15 +193,17 @@ export async function generatePdfReport(
       doc.moveDown(0.4);
     }
 
-    // Verified Issues (Browser/Runtime Errors + Website Quality Findings)
+    // Verified Issues (Browser/Runtime Errors + Failed Assertions + Website Quality Findings)
     const qualityFindings = extractQualityFindings(run.telemetrySummary, run.targetUrl);
+    const runtimeErrors = run.issues.filter((i) => isBrowserRuntimeCategory(i.category));
+    const failedAssertions = run.issues.filter((i) => !isBrowserRuntimeCategory(i.category));
     const totalDetectedIssues = run.issues.length + qualityFindings.length;
     ensureSpace(80);
     doc
       .fontSize(13)
       .fillColor("#0f172a")
       .text(
-        `Detected Issues (${totalDetectedIssues} total — ${run.issues.length} runtime, ${qualityFindings.length} quality)`
+        `Detected Issues (${totalDetectedIssues} total — ${runtimeErrors.length} runtime, ${failedAssertions.length} assertions, ${qualityFindings.length} quality)`
       );
     doc.moveDown(0.4);
 

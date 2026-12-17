@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { formatLinkAuditLabel } from "@/lib/export/markdown";
+import { isBrowserRuntimeCategory } from "@/lib/issue-classification";
 import { extractQualityFindings } from "@/lib/quality-findings";
 import {
   AlertTriangle,
@@ -1045,11 +1046,14 @@ export function LiveRunView({ initialRun }: { initialRun: SerializedTestRun }) {
           </div>
         ) : (
           <div className="space-y-5">
-            {/* Browser & Runtime Errors */}
+            {/* Browser & Runtime Errors vs Failed Assertions/Interactions */}
             {run.issues.length > 0 && (
               <div className="space-y-3">
                 <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#526078] dark:text-[#98A2B3]">
-                  Browser &amp; Runtime Errors ({run.issues.length})
+                  Browser &amp; Runtime Errors (
+                  {run.issues.filter((i) => isBrowserRuntimeCategory(i.category)).length}) · Failed
+                  Assertions &amp; Interactions (
+                  {run.issues.filter((i) => !isBrowserRuntimeCategory(i.category)).length})
                 </h3>
                 {run.issues.map((issue) => (
                   <motion.article

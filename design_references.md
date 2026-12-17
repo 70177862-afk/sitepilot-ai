@@ -9,6 +9,8 @@
 - **Better Stack** (`https://betterstack.com`) — High-contrast dark monitoring accents paired with readable light workspaces.
 - **PostHog** (`https://posthog.com`), **Supabase** (`https://supabase.com`), and **Dribbble** developer SaaS dashboard inspirations — Purposeful module-specific empty states and clean sidebar navigation groups.
 
+> **Dribbble & Reference Screenshots Note:** External Dribbble gallery browsing/downloading was not used to capture third-party screenshots; all visual verification screenshots in this project are genuine captures of SitePilot AI's own deployed pages.
+
 ## 2. Design Observations & Adoption Decisions
 - **Adopted:**
   - Deep Ink Navy (`#101828`) persistent sidebar paired with clean `#F4F7FC` / `#FFFFFF` Light content surfaces and `#090F1D` / `#10192E` Dark surfaces.

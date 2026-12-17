@@ -282,6 +282,26 @@ describe("Report exporters (Markdown, JSON, PDF)", () => {
     assert.ok(md.includes("372px horizontal overflow"));
   });
 
+  it("separates failed assertions/interactions from browser runtime errors in JSON and Markdown exports", () => {
+    const assertionRun: SerializedTestRun = {
+      ...SAMPLE_RUN,
+      issues: [
+        {
+          ...SAMPLE_RUN.issues[0],
+          id: "assertion-1",
+          category: "INTERACTION_FAILURE",
+          severity: "MEDIUM",
+          title: "Verify document title failed",
+        },
+      ],
+    };
+    const json = JSON.parse(generateJsonReport(assertionRun));
+    assert.equal(json.issueCounts.runtimeErrors, 0);
+    assert.equal(json.issueCounts.failedAssertions, 1);
+    const md = generateMarkdownReport(assertionRun);
+    assert.ok(md.includes("0 browser/runtime, 1 failed assertions/interactions"));
+  });
+
   it("generates a valid PDF binary starting with %PDF-", async () => {
     // 1x1 transparent PNG buffer for embedding verification
     const tinyPng = Buffer.from(

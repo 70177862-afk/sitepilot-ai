@@ -1,9 +1,12 @@
 import type { SerializedTestRun } from "@/lib/run-serializer";
+import { isBrowserRuntimeCategory } from "@/lib/issue-classification";
 import { extractQualityFindings } from "@/lib/quality-findings";
 import { detectInstructionUrlMismatch } from "./markdown";
 
 export function generateJsonReport(run: SerializedTestRun): string {
   const qualityFindings = extractQualityFindings(run.telemetrySummary, run.targetUrl);
+  const runtimeIssues = run.issues.filter((i) => isBrowserRuntimeCategory(i.category));
+  const failedAssertions = run.issues.filter((i) => !isBrowserRuntimeCategory(i.category));
   const payload = {
     schemaVersion: "1.0",
     exportedAt: new Date().toISOString(),
@@ -37,10 +40,14 @@ export function generateJsonReport(run: SerializedTestRun): string {
     aiAnalysis: run.aiAnalysis,
     telemetrySummary: run.telemetrySummary,
     issueCounts: {
+      runtimeErrors: runtimeIssues.length,
+      failedAssertions: failedAssertions.length,
       runtimeIssues: run.issues.length,
       qualityFindings: qualityFindings.length,
       totalDetectedIssues: run.issues.length + qualityFindings.length,
     },
+    runtimeErrors: runtimeIssues,
+    failedAssertions,
     issues: run.issues,
     qualityFindings,
     steps: run.steps,
