@@ -30,9 +30,9 @@ export function ProductPreview() {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18 }}
+      initial={{ opacity: 0.92, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.42, delay: 0.14, ease: EASE_PREMIUM }}
+      transition={{ duration: 0.32, ease: EASE_PREMIUM }}
       className="overflow-hidden rounded-xl border border-[#E3E8F0] bg-white shadow-[0_18px_50px_-24px_rgba(16,24,40,0.18)] dark:border-[#1E2B4A] dark:bg-[#111C35] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.65)]"
     >
       {/* Window Chrome & View Switcher */}
