@@ -11,6 +11,14 @@ export const metadata: Metadata = buildPublicMetadata({
 });
 
 export default function ForgotPasswordPage() {
-  const emailConfigured = Boolean(process.env.RESEND_API_KEY?.trim());
-  return <ForgotPasswordForm emailConfigured={emailConfigured} />;
+  const hasResendKey = Boolean(process.env.RESEND_API_KEY?.trim());
+  const hasVerifiedSender = Boolean(process.env.EMAIL_FROM?.trim());
+  const emailConfigured = hasResendKey && hasVerifiedSender;
+  return (
+    <ForgotPasswordForm
+      emailConfigured={emailConfigured}
+      hasResendKey={hasResendKey}
+      hasVerifiedSender={hasVerifiedSender}
+    />
+  );
 }

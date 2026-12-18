@@ -16,13 +16,13 @@ export const auth = betterAuth({
     autoSignIn: true,
     async sendResetPassword({ user, url }) {
       const apiKey = process.env.RESEND_API_KEY?.trim();
-      if (!apiKey) {
-        console.warn("[auth:reset] Password reset requested, but RESEND_API_KEY is not configured.");
+      const from = process.env.EMAIL_FROM?.trim();
+      if (!apiKey || !from) {
+        console.warn("[auth:reset] Password reset requested, but RESEND_API_KEY or EMAIL_FROM is not configured.");
         throw new Error(
-          "Password reset email delivery is not configured on this server (RESEND_API_KEY missing)."
+          "Password reset email delivery requires RESEND_API_KEY and a verified sending domain (EMAIL_FROM)."
         );
       }
-      const from = process.env.EMAIL_FROM?.trim() || "SitePilot AI <onboarding@resend.dev>";
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {

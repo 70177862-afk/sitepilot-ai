@@ -41,7 +41,7 @@ export default async function AboutPage() {
             },
             {
               icon: Layers,
-              title: "Zero-Fake-Data Policy",
+              title: "Evidence-Backed Reporting",
               body: "Every reported issue, timing measurement, and responsive defect corresponds directly to captured browser telemetry or DOM checks.",
             },
             {
@@ -70,12 +70,13 @@ export default async function AboutPage() {
 
         <div className="rounded-xl border border-[#DFE6F2] bg-white p-6 dark:border-[#1E2D4D] dark:bg-[#10192E]">
           <h2 className="text-sm font-semibold text-[#101828] dark:text-white">
-            Platform Transparency
+            Project Attribution &amp; Architecture
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-[#526078] dark:text-[#98A2B3]">
-            SitePilot AI is maintained as an open-architecture web quality testing platform. Every
-            test score, console error, and responsive measurement comes directly from real Chromium
-            execution without simulated telemetry.
+            Created and engineered by <strong className="font-semibold text-[#101828] dark:text-white">Ahmad Raza</strong>{" "}
+            as a full-stack web quality engineering project. Every test score, console error, and
+            responsive measurement comes directly from live Chromium execution without simulated
+            telemetry.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link

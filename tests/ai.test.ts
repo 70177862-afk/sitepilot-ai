@@ -7,6 +7,7 @@ import {
   formatProviderErrorMessage,
   sanitizeExecutiveSummary,
 } from "../src/ai/service";
+import { computeHealthScore } from "../src/lib/health-score";
 import type { DomSnapshot } from "../src/types/testing";
 
 const SAMPLE_DOM: DomSnapshot = {
@@ -424,5 +425,60 @@ describe("GeminiAIProvider behavior & retries", () => {
       failedSteps: 0,
     });
     assert.match(sentenceStart, /\. Completed with findings\./);
+
+    const exampleSummary = sanitizeExecutiveSummary({
+      rawSummary:
+        "All tests passed successfully for https://example.com/. Telemetry reports flawless responsive rendering without issues.",
+      targetUrl: "https://example.com/",
+      issuesCount: 0,
+      passedSteps: 4,
+      failedSteps: 0,
+      telemetrySummary: {
+        consoleErrors: 0,
+        consoleWarnings: 0,
+        pageErrors: 0,
+        failedRequests: 0,
+        httpErrors: 0,
+        brokenLinks: 0,
+        linksChecked: 1,
+        loadTimeMs: 900,
+        auditMetrics: {
+          titleLength: 14,
+          hasMetaDescription: false,
+          hasCanonical: false,
+          h1Count: 0,
+          htmlLang: "en",
+          totalImages: 0,
+          imagesMissingAlt: 0,
+          unlabeledButtons: 0,
+          hasViewportMeta: true,
+          horizontalOverflowPx: 0,
+          viewportWidth: 1440,
+        },
+      },
+    });
+    assert.equal(/\bflawless\b/i.test(exampleSummary), false);
+    assert.equal(/\bwithout issues\b/i.test(exampleSummary), false);
+    assert.match(exampleSummary, /with quality findings noted/i);
+
+    const recalculated = computeHealthScore({
+      passedSteps: 4,
+      failedSteps: 0,
+      issues: [],
+      auditMetrics: {
+        titleLength: 14,
+        hasMetaDescription: false,
+        hasCanonical: false,
+        h1Count: 0,
+        htmlLang: "en",
+        totalImages: 0,
+        imagesMissingAlt: 0,
+        unlabeledButtons: 0,
+        hasViewportMeta: true,
+        horizontalOverflowPx: 0,
+        viewportWidth: 1440,
+      },
+    });
+    assert.equal(recalculated, 92);
   });
 });

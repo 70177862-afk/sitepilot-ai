@@ -14,9 +14,11 @@ import { prisma } from "@/db/prisma";
 import { getServerSession } from "@/lib/auth";
 import { buildPublicMetadata } from "@/lib/seo";
 import { formatUtcTimestamp } from "@/lib/date-format";
+import { computeHealthScore } from "@/lib/health-score";
 import { isBrowserRuntimeCategory } from "@/lib/issue-classification";
 import { extractQualityFindings } from "@/lib/quality-findings";
 import { runIncludeQuery, serializeTestRun } from "@/lib/run-serializer";
+import { sanitizeExecutiveSummary } from "@/ai/service";
 import { PublicShell } from "@/components/public/public-shell";
 import { Badge } from "@/components/ui/badge";
 import { HeroItem, HeroStagger, RevealSection } from "@/components/layout/motion-primitives";
@@ -26,26 +28,33 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = buildPublicMetadata({
   title: "Sample Audit Report",
   description:
-    "Inspect an anonymized, genuine Playwright website audit report showing real runtime errors, quality findings, Web Vitals, and multi-viewport responsiveness.",
+    "Inspect an anonymized, real-world Playwright website audit report showing live runtime checks, quality findings, Web Vitals, and multi-viewport responsiveness.",
   path: "/sample-report",
 });
 
-const REFERENCE_DOMAINS = [
-  "saucedemo.com",
-  "wikipedia.org",
-  "developer.mozilla.org",
-  "example.com",
-];
+const SAMPLE_DOMAIN = "example.com";
+const FALLBACK_DOMAINS = ["wikipedia.org", "developer.mozilla.org", "saucedemo.com"];
 
 async function getAnonymizedSampleRun() {
-  const referenceRun = await prisma.testRun.findFirst({
+  const exampleRun = await prisma.testRun.findFirst({
     where: {
       status: "COMPLETED",
-      OR: REFERENCE_DOMAINS.map((domain) => ({ targetUrl: { contains: domain } })),
+      targetUrl: { contains: SAMPLE_DOMAIN },
     },
     orderBy: { createdAt: "desc" },
     include: runIncludeQuery,
   });
+
+  const referenceRun =
+    exampleRun ??
+    (await prisma.testRun.findFirst({
+      where: {
+        status: "COMPLETED",
+        OR: FALLBACK_DOMAINS.map((domain) => ({ targetUrl: { contains: domain } })),
+      },
+      orderBy: { createdAt: "desc" },
+      include: runIncludeQuery,
+    }));
 
   const run =
     referenceRun ??
@@ -97,6 +106,33 @@ export default async function SampleReportPage() {
   const runtimeIssues = sample.issues.filter((issue) => isBrowserRuntimeCategory(issue.category));
   const assertionIssues = sample.issues.filter((issue) => !isBrowserRuntimeCategory(issue.category));
   const qualityFindings = extractQualityFindings(telemetry, sample.targetUrl);
+  const passedSteps = sample.steps.filter((s) => s.status === "PASSED").length;
+  const failedSteps = sample.steps.filter((s) => s.status === "FAILED").length;
+  const skippedSteps = sample.steps.filter((s) => s.status === "SKIPPED").length;
+  const computedHealthScore = telemetry
+    ? computeHealthScore({
+        passedSteps,
+        failedSteps,
+        issues: sample.issues,
+        uncheckedDiscoveredLinks:
+          (telemetry.linksSkipped ?? 0) > 0 && telemetry.linksChecked === 0,
+        auditMetrics: telemetry.auditMetrics,
+      })
+    : sample.healthScore;
+  const rawSummary =
+    sample.executiveSummary ??
+    "Completed real Playwright browser verification and telemetry capture.";
+  const displaySummary = telemetry
+    ? sanitizeExecutiveSummary({
+        rawSummary,
+        targetUrl: sample.targetUrl,
+        telemetrySummary: telemetry,
+        issuesCount: sample.issues.length,
+        passedSteps,
+        failedSteps,
+        skippedSteps,
+      })
+    : rawSummary;
   const aiLabel =
     sample.aiProvider === "gemini"
       ? `Gemini (${sample.aiModel ?? "active"})`
@@ -128,7 +164,7 @@ export default async function SampleReportPage() {
                   Health Score
                 </p>
                 <p className="font-mono text-2xl font-bold text-white tabular-nums">
-                  {sample.healthScore ?? "—"}/100
+                  {computedHealthScore ?? "—"}/100
                 </p>
               </div>
               <Link
@@ -150,8 +186,7 @@ export default async function SampleReportPage() {
               Executive Summary
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#475467] dark:text-[#98A2B3]">
-              {sample.executiveSummary ??
-                "Completed real Playwright browser verification and telemetry capture."}
+              {displaySummary}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Badge tone="success">Status: {sample.status}</Badge>

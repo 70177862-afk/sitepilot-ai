@@ -115,6 +115,24 @@ export function SignupForm() {
         <Button type="submit" loading={loading} className="w-full">
           Create account
         </Button>
+
+        <p className="text-center text-[11px] leading-relaxed text-[#526078] dark:text-[#98A2B3]">
+          By creating an account, you agree to our{" "}
+          <Link
+            href="/terms"
+            className="font-medium text-[#315BDB] underline-offset-4 hover:underline dark:text-[#6D8FF5]"
+          >
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link
+            href="/privacy"
+            className="font-medium text-[#315BDB] underline-offset-4 hover:underline dark:text-[#6D8FF5]"
+          >
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
 
       <p className="mt-5 text-center text-xs text-[#526078] dark:text-[#98A2B3]">

@@ -8,11 +8,25 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 
-export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boolean }) {
+export function ForgotPasswordForm({
+  emailConfigured,
+  hasResendKey = false,
+  hasVerifiedSender = false,
+}: {
+  emailConfigured: boolean;
+  hasResendKey?: boolean;
+  hasVerifiedSender?: boolean;
+}) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const missingParts = [
+    !hasResendKey ? "email API key (RESEND_API_KEY)" : null,
+    !hasVerifiedSender ? "verified sending domain (EMAIL_FROM)" : null,
+  ].filter(Boolean);
+  const missingRequirementMessage = `Password reset email delivery is unavailable in this deployment until ${missingParts.join(" and ")} ${missingParts.length === 1 ? "is" : "are"} configured.`;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,7 +40,7 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
 
     if (!emailConfigured) {
       setError(
-        "Password reset email delivery is not configured in this deployment (RESEND_API_KEY is not set). Please contact the workspace administrator or create a new test account."
+        `${missingRequirementMessage} Please contact the workspace administrator or create a new account.`
       );
       return;
     }
@@ -68,10 +82,7 @@ export function ForgotPasswordForm({ emailConfigured }: { emailConfigured: boole
           className="mt-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-300"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            Email delivery (<code className="font-mono">RESEND_API_KEY</code>) is not configured in
-            this environment, so reset emails cannot be dispatched automatically.
-          </span>
+          <span>{missingRequirementMessage}</span>
         </div>
       )}
 

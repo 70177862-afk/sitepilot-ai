@@ -46,7 +46,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
               Verify live web applications with real browser telemetry.
             </h1>
             <p className="text-sm leading-relaxed text-[#CBD5E1]">
-              Dispatch isolated Chromium audits, monitor live SSE execution, separate runtime errors
+              Dispatch isolated Chromium audits, watch live audit progress, separate runtime errors
               from quality findings, and export PDF, Markdown, and JSON reports.
             </p>
           </div>
@@ -72,15 +72,15 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
             <ul className="space-y-2 border-t border-[#2D426E]/70 pt-3 text-xs text-[#CBD5E1]">
               <li className="flex items-center gap-2">
                 <MonitorSmartphone className="h-3.5 w-3.5 shrink-0 text-[#22D3EE]" aria-hidden="true" />
-                <span>Multi-viewport overflow, Web Vitals (LCP/CLS), SEO &amp; A11y</span>
+                <span>Desktop, tablet &amp; mobile layout, speed, SEO &amp; accessibility</span>
               </li>
               <li className="flex items-center gap-2">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#22D3EE]" aria-hidden="true" />
-                <span>SSRF private-network guards &amp; isolated Railway worker</span>
+                <span>Network safety guards &amp; isolated cloud browser checks</span>
               </li>
               <li className="flex items-center gap-2">
                 <Lock className="h-3.5 w-3.5 shrink-0 text-[#22D3EE]" aria-hidden="true" />
-                <span>Private OIDC Vercel Blob screenshot artifacts</span>
+                <span>Private, owner-only screenshot storage</span>
               </li>
             </ul>
           </div>
@@ -90,7 +90,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
           <span className="font-mono">SitePilot AI</span>
           <span className="inline-flex items-center gap-1.5">
             <Check className="h-3 w-3 text-[#22D3EE]" aria-hidden="true" />
-            Better Auth Session Security
+            Protected Account Sessions
           </span>
         </div>
       </div>
