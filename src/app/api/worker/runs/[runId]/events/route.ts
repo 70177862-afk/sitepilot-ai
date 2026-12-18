@@ -267,7 +267,8 @@ export async function POST(
             description: event.description,
             selector: event.selector,
             url: event.url,
-            status: event.status,
+            // Never allow a late/concurrent RUNNING or PENDING event to overwrite an existing step status
+            ...(incomingIsNonTerminal ? {} : { status: event.status }),
             durationMs: event.durationMs,
             errorDetail: event.errorDetail,
             ...(screenshotPath ? { screenshotPath } : {}),
