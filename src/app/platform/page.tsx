@@ -82,8 +82,8 @@ export default async function PlatformPage() {
             </HeroItem>
             <HeroItem>
               <p className="text-base leading-relaxed text-[#475467] dark:text-[#98A2B3]">
-                SitePilot AI separates automation execution, runtime error capture, and quality
-                diagnostics into dedicated workspace views so no bug is hidden behind passing steps.
+                SitePilot AI organizes test steps, browser errors, and quality findings into clear
+                workspace views so every issue is easy to spot.
               </p>
             </HeroItem>
             <HeroItem>

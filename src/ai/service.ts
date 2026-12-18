@@ -193,7 +193,17 @@ export function sanitizeExecutiveSummary(params: {
   }
 
   if (hasFindings) {
+    const seoCount = qualityFindings.filter((f) => f.category === "SEO").length;
+    const functionalReplacement =
+      issuesCount > 0
+        ? `The page loaded with ${issuesCount} issue(s) found`
+        : seoCount > 0 && seoCount === qualityFindings.length
+          ? `The page works, but ${seoCount} SEO issue${seoCount === 1 ? " was" : "s were"} found`
+          : `The page works, but ${qualityFindings.length} quality issue${qualityFindings.length === 1 ? " was" : "s were"} found`;
+
     summary = summary
+      .replace(/(?:The target URL|The website|The page) is fully functional/gi, functionalReplacement)
+      .replace(/\bfully functional\b/gi, "working with findings")
       .replace(/\bwithout issues\b/gi, "with quality findings noted")
       .replace(/\bflawless\s+(?=[a-z])/gi, "consistent ")
       .replace(

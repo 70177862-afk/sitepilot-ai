@@ -428,7 +428,7 @@ describe("GeminiAIProvider behavior & retries", () => {
 
     const exampleSummary = sanitizeExecutiveSummary({
       rawSummary:
-        "All tests passed successfully for https://example.com/. Telemetry reports flawless responsive rendering without issues.",
+        "All tests passed successfully for https://example.com/. Telemetry reports flawless responsive rendering. The target URL is fully functional, confirming the title without issues.",
       targetUrl: "https://example.com/",
       issuesCount: 0,
       passedSteps: 4,
@@ -459,6 +459,8 @@ describe("GeminiAIProvider behavior & retries", () => {
     });
     assert.equal(/\bflawless\b/i.test(exampleSummary), false);
     assert.equal(/\bwithout issues\b/i.test(exampleSummary), false);
+    assert.equal(/\bfully functional\b/i.test(exampleSummary), false);
+    assert.match(exampleSummary, /The page works, but 3 SEO issues were found/i);
     assert.match(exampleSummary, /with quality findings noted/i);
 
     const recalculated = computeHealthScore({

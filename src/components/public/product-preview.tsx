@@ -166,11 +166,11 @@ export function ProductPreview() {
                       Workspace Overview
                     </p>
                     <p className="text-sm font-semibold text-[#101828] dark:text-white">
-                      Separated execution steps, telemetry, and quality checks
+                      Clear Steps, Errors, and Findings in every audit
                     </p>
                   </div>
                   <span className="rounded-md border border-[#DFE6F2] bg-white px-2.5 py-1 font-mono text-[11px] text-[#475467] dark:border-[#1E2D4D] dark:bg-[#10192E] dark:text-[#CBD5E1]">
-                    PostgreSQL · Prisma · Private Blob
+                    Steps · Errors · Findings
                   </span>
                 </div>
 
@@ -202,12 +202,12 @@ export function ProductPreview() {
                 <div className="grid gap-3 md:grid-cols-2">
                   <div className="rounded-lg border border-[#DFE6F2] bg-white p-4 dark:border-[#1E2D4D] dark:bg-[#10192E]">
                     <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#526078]">
-                      Signal Separation
+                      What Each Audit Tracks
                     </p>
                     <ul className="mt-2.5 divide-y divide-[#DFE6F2] text-xs dark:divide-[#1E2D4D]">
                       <li className="flex items-center justify-between py-2">
                         <span className="font-medium text-[#101828] dark:text-white">
-                          Automation Steps
+                          Steps
                         </span>
                         <span className="text-[#526078] dark:text-[#98A2B3]">
                           Click, Fill, Submit, Links
@@ -215,7 +215,7 @@ export function ProductPreview() {
                       </li>
                       <li className="flex items-center justify-between py-2">
                         <span className="font-medium text-[#101828] dark:text-white">
-                          Runtime Errors
+                          Errors
                         </span>
                         <span className="text-[#526078] dark:text-[#98A2B3]">
                           Console, Exceptions, HTTP
@@ -223,10 +223,10 @@ export function ProductPreview() {
                       </li>
                       <li className="flex items-center justify-between py-2">
                         <span className="font-medium text-[#101828] dark:text-white">
-                          Quality Findings
+                          Findings
                         </span>
                         <span className="text-[#526078] dark:text-[#98A2B3]">
-                          Overflow, A11y, SEO, LCP/CLS
+                          Layout, Accessibility, SEO, Speed
                         </span>
                       </li>
                     </ul>
@@ -234,12 +234,12 @@ export function ProductPreview() {
 
                   <div className="rounded-lg border border-[#DFE6F2] bg-white p-4 dark:border-[#1E2D4D] dark:bg-[#10192E]">
                     <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#526078]">
-                      Built-In Guarantees
+                      What You Get
                     </p>
                     <ul className="mt-2.5 space-y-2 text-xs text-[#475467] dark:text-[#CBD5E1]">
                       {[
-                        "Gemini planning & analysis with deterministic fallback",
-                        "Zero fabricated metrics—N/A reported when unavailable",
+                        "AI test planning & analysis with automatic fallback",
+                        "Real browser measurements—N/A shown when not applicable",
                         "Synchronized PDF, Markdown, and JSON report exports",
                       ].map((text) => (
                         <li key={text} className="flex items-start gap-2">
@@ -299,10 +299,10 @@ export function ProductPreview() {
                     Verification Scope
                   </div>
                   <ul className="space-y-1.5 text-[#475467] dark:text-[#98A2B3]">
-                    <li>• SSRF private-IP &amp; credential guard</li>
+                    <li>• Public URL safety checks</li>
                     <li>• Console, exception &amp; HTTP errors</li>
                     <li>• Desktop, Tablet &amp; Mobile sweeps</li>
-                    <li>• Private Blob step screenshots</li>
+                    <li>• Owner-only step screenshots</li>
                   </ul>
                 </div>
               </motion.div>

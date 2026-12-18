@@ -34,8 +34,8 @@ export default async function ReportingPage() {
             </HeroItem>
             <HeroItem>
               <p className="text-base leading-relaxed text-[#475467] dark:text-[#98A2B3]">
-                Passing automation steps never obscure layout overflow, accessibility gaps, or slow
-                Web Vitals. Every report separates runtime errors from quality findings.
+                Reports show layout overflow, accessibility gaps, and slow pages alongside passing
+                test steps. Every report separates runtime errors from quality findings.
               </p>
             </HeroItem>
           </HeroStagger>
@@ -85,7 +85,7 @@ export default async function ReportingPage() {
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#101828] dark:text-white">
               <ShieldAlert className="h-4 w-4 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
-              Honest Scoring &amp; AI Attribution
+              Clear Scoring &amp; AI Attribution
             </div>
             <p className="text-xs leading-relaxed text-[#526078] dark:text-[#98A2B3]">
               Incomplete workflows, skipped checks, unchecked links, responsive overflow, and missing
