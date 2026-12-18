@@ -2,8 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Globe, Layers, Monitor, Play, Smartphone, Sparkles, Zap } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Clock, Globe, Layers, Monitor, Play, Smartphone, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const INSTRUCTION_TEMPLATES = [
@@ -24,7 +23,11 @@ const INSTRUCTION_TEMPLATES = [
   },
 ];
 
-export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
+export function RunLauncher({
+  estimatedDurationText,
+}: {
+  estimatedDurationText?: string;
+}) {
   const router = useRouter();
   const [targetUrl, setTargetUrl] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -76,17 +79,16 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
       onSubmit={handleSubmit}
       className="space-y-5 rounded-xl border border-[#DFE6F2] bg-white p-6 shadow-xs dark:border-[#1E2D4D] dark:bg-[#10192E]"
     >
-      {/* Engine Banner */}
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFE6F2] pb-4 dark:border-[#1E2D4D]">
-        <div className="flex items-center gap-2 text-xs font-medium text-[#475467] dark:text-[#CBD5E1]">
-          <Sparkles className="h-3.5 w-3.5 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
-          <span>Playwright headless Chromium + Gemini AI planner</span>
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#101828] dark:text-white">
+          <Globe className="h-4 w-4 text-[#315BDB] dark:text-[#6D8FF5]" aria-hidden="true" />
+          <span>Configure Automated Browser Audit</span>
         </div>
-        <Badge tone={aiConfigured ? "info" : "warning"}>
-          {aiConfigured
-            ? "Gemini Configured (Auto-Fallback)"
-            : "Gemini Key Unset (Deterministic Fallback)"}
-        </Badge>
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#526078] dark:text-[#98A2B3]">
+          <Clock className="h-3.5 w-3.5 text-[#0891B2] dark:text-[#22D3EE]" aria-hidden="true" />
+          {estimatedDurationText ?? "Most audits take 30–60 seconds"}
+        </span>
       </div>
 
       {/* Target URL */}
@@ -113,10 +115,10 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
             className="h-10.5 w-full rounded-md border border-[#DFE6F2] bg-[#F4F7FC]/50 pr-3 pl-9 font-mono text-sm text-[#101828] transition-colors placeholder:text-[#526078] focus:border-[#315BDB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#315BDB]/20 dark:border-[#1E2D4D] dark:bg-[#090F1D] dark:text-white dark:focus:border-[#4C74F0]"
           />
         </div>
-        <p className="text-[11px] text-[#526078] dark:text-[#98A2B3]">
-          Public <code className="font-mono">http://</code> or{" "}
-          <code className="font-mono">https://</code> websites only. Private IP ranges are blocked
-          by SSRF protection.
+        <p className="text-xs text-[#526078] dark:text-[#98A2B3]">
+          Enter any public <code className="font-mono">http://</code> or{" "}
+          <code className="font-mono">https://</code> website URL. Private or internal network
+          addresses are automatically blocked.
         </p>
       </div>
 
@@ -220,8 +222,12 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
           >
             Testing instructions (optional)
           </label>
-          <span className="font-mono text-[10px] text-[#526078]">
-            Max steps: {depth === "SMOKE" ? 6 : 25}
+          <span
+            className="text-xs text-[#526078] dark:text-[#98A2B3]"
+            title="Controls how many browser actions and checks the audit can perform."
+          >
+            Maximum checks: <strong className="font-mono text-[#101828] dark:text-white">{depth === "SMOKE" ? 6 : 25}</strong>{" "}
+            — controls how many browser actions and checks the audit can perform.
           </span>
         </div>
 
@@ -258,13 +264,13 @@ export function RunLauncher({ aiConfigured }: { aiConfigured: boolean }) {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-[#DFE6F2] pt-4 dark:border-[#1E2D4D]">
-        <span className="text-[11px] text-[#526078] dark:text-[#98A2B3]">
-          Redirects automatically to live SSE execution monitor.
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DFE6F2] pt-4 dark:border-[#1E2D4D]">
+        <span className="text-xs text-[#526078] dark:text-[#98A2B3]">
+          Actual duration depends on the website size and selected audit depth.
         </span>
         <Button type="submit" size="md" loading={submitting}>
           <Play className="h-3.5 w-3.5" aria-hidden="true" />
-          Run Audit
+          Start Audit
         </Button>
       </div>
     </form>

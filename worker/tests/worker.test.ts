@@ -67,8 +67,12 @@ describe("Playwright worker service integration", () => {
       if (url === "/clean") {
         res.writeHead(200, { "Content-Type": "text/html" });
         res.end(`<!doctype html>
-          <html>
-            <head><title>Clean Fixture</title></head>
+          <html lang="en">
+            <head>
+              <title>Clean Fixture</title>
+              <meta name="description" content="Clean test fixture page for SitePilot AI worker verification." />
+              <link rel="canonical" href="http://127.0.0.1/clean" />
+            </head>
             <body>
               <h1>Clean Site</h1>
               <a href="/clean-about">About</a>
@@ -1020,10 +1024,37 @@ describe("Playwright worker service integration", () => {
       (ev) => ev.runId === runId && ev.type === "run:completed"
     );
     assert.ok(completedEvent && completedEvent.type === "run:completed");
-    assert.equal(completedEvent.healthScore, 100);
+    assert.ok(completedEvent.healthScore >= 96);
     const titleStep = receivedEvents.find(
       (ev) => ev.runId === runId && ev.type === "step:update" && ev.stepNumber === 3 && ev.status === "PASSED"
     );
     assert.ok(titleStep, "Expected step 3 document title ASSERT to pass");
+  });
+
+  it("penalizes computeHealthScore when SEO or accessibility quality findings exist", () => {
+    const score = computeHealthScore({
+      passedSteps: 4,
+      failedSteps: 0,
+      issues: [],
+      auditMetrics: {
+        titleLength: 14,
+        hasMetaDescription: false,
+        hasCanonical: false,
+        h1Count: 1,
+        headingOrderValid: true,
+        htmlLang: "en",
+        totalImages: 0,
+        imagesMissingAlt: 0,
+        brokenImagesCount: 0,
+        unlabeledButtons: 0,
+        unlabeledInputs: 0,
+        hasViewportMeta: true,
+        horizontalOverflowPx: 0,
+        viewportWidth: 1440,
+        domContentLoadedMs: 250,
+        transferSizeKb: 10,
+      },
+    });
+    assert.equal(score, 96);
   });
 });

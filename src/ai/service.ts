@@ -3,6 +3,7 @@ import { checkUserAIQuota } from "./limits";
 import { buildFallbackTestPlan, validateAndSanitizeTestPlan } from "./plan-validator";
 import type { AIWebsiteAnalysis } from "./schemas";
 import type { ScreenshotAttachment } from "./types";
+import { extractQualityFindings } from "@/lib/quality-findings";
 import type {
   AIRecommendation,
   DomSnapshot,
@@ -253,8 +254,16 @@ export async function analyzeCompletedRunWithAI(params: {
       };
     });
 
+    const qualityFindings = extractQualityFindings(telemetrySummary, targetUrl);
+    const hasUnresolvedFindings = enrichedIssues.length > 0 || qualityFindings.length > 0;
+    const rawSummary = aiResult.executiveSummary;
+    const executiveSummary =
+      hasUnresolvedFindings && /\b(flawless|perfect|zero issues|no issues at all)\b/i.test(rawSummary)
+        ? `${rawSummary.replace(/\b(flawless|perfect)\b/gi, "functionally stable")} (${qualityFindings.length} quality finding(s) and ${enrichedIssues.length} runtime/assertion issue(s) recorded.)`
+        : rawSummary;
+
     return {
-      executiveSummary: aiResult.executiveSummary,
+      executiveSummary,
       enrichedIssues,
       storedAnalysis: {
         provider: provider.name,

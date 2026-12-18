@@ -45,7 +45,6 @@ const NAV_GROUPS = [
     label: "MAIN",
     items: [
       { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-      { href: "/audits/new", label: "New Audit", icon: Plus },
       { href: "/audits", label: "All Audits", icon: ListChecks },
       { href: "/monitoring", label: "Live Monitoring", icon: Radio },
       { href: "/analytics", label: "Analytics", icon: BarChart3 },
@@ -421,7 +420,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <main id="main-content" className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
           {children}
         </main>
       </div>

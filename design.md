@@ -39,6 +39,7 @@
   - Body: `text-sm` (`14px`) / Metadata & labels: `text-xs` (`12px`) and `text-[11px]` mono uppercase eyebrows
 
 ## 3. Layout, Spacing, Radii & Motion
-- **Shell:** Persistent `256px` (collapsible to `68px`) Deep Ink Navy sidebar on desktop + slide-over drawer on mobile; sticky `60px` topbar with breadcrumbs, theme switcher (`Light` / `Dark` / `System`), and primary `+ New Audit` CTA.
+- **Shell:** Persistent `256px` (collapsible to `68px`) Deep Ink Navy sidebar on desktop + slide-over drawer on mobile; sticky `60px` topbar with breadcrumbs, theme switcher (`Light` / `Dark` / `System`), and single primary `+ New Audit` CTA (`max-w-[1400px]` workspace container).
+- **Scoring Formula:** Base `100`, minus runtime/assertion penalties (`CRITICAL -25`, `HIGH -15`, `MEDIUM -8`, `LOW -3`), failed step ratio (`up to -20`), incomplete coverage (`-12` per skipped flow, `-15` per failed flow, `-5` unchecked links), responsive (`-5` overflow, `-4` per failed viewport, `-4` broken images), SEO (`-2` missing meta description, `-2` missing canonical, `-4` missing H1, `-2` invalid heading order), accessibility (`-2` missing `html lang`, `-4` missing alt, `-4` unlabeled buttons/inputs), and Web Vitals (`-4`/`-8` LCP, `-4`/`-8` CLS). Averages include only `COMPLETED` runs.
 - **Radii:** `rounded-xl` (`12px`) for major cards/panels, `rounded-lg` (`8px`) for nested cards, `rounded-md` (`6px`) for inputs, buttons, and nav items.
 - **Motion:** `MotionConfig reducedMotion="user"` with crisp cubic-bezier `[0.22, 1, 0.36, 1]` transitions (`160ms–220ms`) and no decorative floating loops.

@@ -105,7 +105,7 @@ export function buildAnalyticsFromRecords(params: {
     else if (run.status === "CANCELLED") cancelledRuns += 1;
     else activeRuns += 1;
 
-    if (run.healthScore !== null) {
+    if (run.status === "COMPLETED" && run.healthScore !== null) {
       healthSum += run.healthScore;
       healthCount += 1;
     }

@@ -50,58 +50,88 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
                   : ""}
               </span>
             ) : (
-              <span>Hover or focus a bar to inspect daily metrics</span>
+              <span>Daily audit volume (last 14 days, UTC)</span>
             )}
           </div>
         </div>
 
-        <div className="relative mt-5 flex h-40 items-end gap-1.5 border-b border-[#DFE6F2] pb-2 dark:border-[#1E2D4D]">
-          {/* Subtle horizontal reference lines */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-1/4 border-t border-dashed border-[#DFE6F2]/70 dark:border-[#1E2D4D]/70"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-2/4 border-t border-dashed border-[#DFE6F2]/70 dark:border-[#1E2D4D]/70"
-          />
+        <div className="mt-4 flex gap-3">
+          {/* Y-axis ticks */}
+          <div className="flex h-36 flex-col justify-between pb-6 text-right font-mono text-[10px] text-[#526078] tabular-nums dark:text-[#94A3B3]">
+            <span>{maxRunsInDay}</span>
+            <span>{Math.ceil(maxRunsInDay / 2)}</span>
+            <span>0</span>
+          </div>
 
-          {analytics.dailyTrend.map((point) => {
-            const heightPct =
-              point.runs > 0 ? Math.max(14, Math.round((point.runs / maxRunsInDay) * 100)) : 5;
-            const hasFailures = point.failedRuns > 0 || point.issues > 0;
+          <div className="relative flex h-42 flex-1 items-end gap-1.5 border-b border-l border-[#DFE6F2] pl-2 pb-2 dark:border-[#1E2D4D]">
+            {/* Horizontal reference lines */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-1/4 border-t border-dashed border-[#DFE6F2]/70 dark:border-[#1E2D4D]/70"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-2/4 border-t border-dashed border-[#DFE6F2]/70 dark:border-[#1E2D4D]/70"
+            />
 
-            return (
-              <button
-                key={point.date}
-                type="button"
-                onMouseEnter={() => setHoveredPoint(point)}
-                onFocus={() => setHoveredPoint(point)}
-                onMouseLeave={() => setHoveredPoint(null)}
-                aria-label={`${point.date}: ${point.runs} runs, ${point.issues} issues`}
-                className="group relative z-10 flex h-full flex-1 flex-col items-center justify-end gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#315BDB]"
-              >
-                <div className="flex w-full flex-1 items-end">
-                  <motion.div
-                    initial={{ height: 0 }}
-                    animate={{ height: `${heightPct}%` }}
-                    transition={{ duration: 0.28, ease: EASE_PREMIUM }}
-                    className={[
-                      "w-full rounded-t-[4px] transition-colors",
-                      point.runs === 0
-                        ? "bg-[#EDF2F9] dark:bg-[#15223D]"
-                        : hasFailures
-                          ? "bg-amber-500/90 group-hover:bg-amber-600"
-                          : "bg-[#315BDB] group-hover:bg-[#0891B2] dark:bg-[#4F77F2] dark:group-hover:bg-[#22D3EE]",
-                    ].join(" ")}
-                  />
-                </div>
-                <span className="font-mono text-[10px] text-[#526078] dark:text-[#94A3B3]">
-                  {point.date.slice(8)}
-                </span>
-              </button>
-            );
-          })}
+            {analytics.dailyTrend.map((point, idx) => {
+              const heightPct =
+                point.runs > 0 ? Math.max(14, Math.round((point.runs / maxRunsInDay) * 100)) : 5;
+              const hasFailures = point.failedRuns > 0 || point.issues > 0;
+              const showDateLabel = idx === 0 || idx === 6 || idx === analytics.dailyTrend.length - 1;
+
+              return (
+                <button
+                  key={point.date}
+                  type="button"
+                  onMouseEnter={() => setHoveredPoint(point)}
+                  onFocus={() => setHoveredPoint(point)}
+                  onMouseLeave={() => setHoveredPoint(null)}
+                  aria-label={`${point.date}: ${point.runs} runs, ${point.issues} issues`}
+                  className="group relative z-10 flex h-full flex-1 flex-col items-center justify-end gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#315BDB]"
+                >
+                  <div className="flex w-full flex-1 items-end">
+                    <motion.div
+                      initial={{ height: 0 }}
+                      animate={{ height: `${heightPct}%` }}
+                      transition={{ duration: 0.28, ease: EASE_PREMIUM }}
+                      className={[
+                        "w-full rounded-t-[4px] transition-colors",
+                        point.runs === 0
+                          ? "bg-[#EDF2F9] dark:bg-[#15223D]"
+                          : hasFailures
+                            ? "bg-amber-500/90 group-hover:bg-amber-600"
+                            : "bg-[#315BDB] group-hover:bg-[#0891B2] dark:bg-[#4F77F2] dark:group-hover:bg-[#22D3EE]",
+                      ].join(" ")}
+                    />
+                  </div>
+                  <span className="font-mono text-[10px] text-[#526078] dark:text-[#94A3B3]">
+                    {showDateLabel ? point.date.slice(5) : point.date.slice(8)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#526078] dark:text-[#94A3B3]">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#315BDB] dark:bg-[#4F77F2]" aria-hidden="true" />
+              Passed runs
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs bg-amber-500" aria-hidden="true" />
+              With failures / errors
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-xs bg-[#EDF2F9] dark:bg-[#15223D]" aria-hidden="true" />
+              No audits
+            </span>
+          </div>
+          {analytics.dailyTrend.filter((d) => d.runs > 0).length <= 1 && (
+            <span className="text-[11px]">Run audits across multiple days to build trend history.</span>
+          )}
         </div>
       </div>
 

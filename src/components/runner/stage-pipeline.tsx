@@ -88,7 +88,7 @@ export function StagePipeline({
         />
       </div>
 
-      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {STAGES.map((stage, index) => {
           const done = isCompleted || index < activeIndex;
           const current = !isCompleted && index === activeIndex;
@@ -127,7 +127,7 @@ export function StagePipeline({
                   <span className="h-1.5 w-1.5 rounded-full bg-current opacity-50" aria-hidden="true" />
                 )}
               </span>
-              <span className="truncate font-medium">{stage.label}</span>
+              <span className="font-medium leading-tight">{stage.label}</span>
             </motion.li>
           );
         })}

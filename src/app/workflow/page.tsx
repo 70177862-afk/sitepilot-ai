@@ -16,9 +16,9 @@ export const metadata: Metadata = buildPublicMetadata({
 const STAGES = [
   {
     step: "01",
-    title: "Initialize & SSRF Validation",
+    title: "Initialize & URL Safety Validation",
     description:
-      "Every target URL is validated against private IPv4/IPv6 ranges, loopback addresses, and embedded credentials before job dispatch to the Railway Playwright worker.",
+      "Every target URL is checked against private IPv4/IPv6 ranges, loopback addresses, and embedded credentials before the browser worker starts.",
     icon: ShieldCheck,
   },
   {

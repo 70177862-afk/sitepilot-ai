@@ -314,6 +314,7 @@ export class GeminiAIProvider implements AIProvider {
       "Instructions:",
       "- Strictly ground every finding in the verified telemetry, DOM snapshot, and attached screenshots.",
       "- If Observed Issues is empty ([]), `issueAnalyses` MUST be an empty array []. NEVER invent or hallucinate errors.",
+      "- Never describe the site as 'flawless' or 'perfect' if `telemetrySummary.auditMetrics` shows missing meta description, missing canonical, missing H1, missing html lang, unlabeled controls, responsive overflow, or slow Web Vitals; distinguish runtime stability from SEO/accessibility/performance observations.",
       "- For each observed issue (matching its `issueIndex`), provide a crisp title, severity, plain-English explanation, reproduction steps, and concrete developer fix.",
       "- Provide 1-4 practical, prioritized recommendations grounded in the observed page structure, telemetry, and visual layout.",
     ].join("\n");

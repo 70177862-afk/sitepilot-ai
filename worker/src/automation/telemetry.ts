@@ -376,6 +376,22 @@ export function computeHealthScore(params: {
   const responsiveFailures =
     auditMetrics?.responsiveChecks?.filter((check) => !check.passed).length ?? 0;
 
+  // SEO & Accessibility & Performance quality defect flags
+  const missingMetaDesc = Boolean(auditMetrics && !auditMetrics.hasMetaDescription);
+  const missingCanonical = Boolean(auditMetrics && !auditMetrics.hasCanonical);
+  const missingH1 = Boolean(auditMetrics && auditMetrics.h1Count === 0);
+  const invalidHeadingOrder = Boolean(auditMetrics && auditMetrics.headingOrderValid === false);
+  const missingHtmlLang = Boolean(auditMetrics && !auditMetrics.htmlLang);
+  const hasUnlabeledControls = Boolean(
+    auditMetrics && (auditMetrics.unlabeledButtons > 0 || (auditMetrics.unlabeledInputs ?? 0) > 0)
+  );
+  const slowLcp = Boolean(
+    auditMetrics && typeof auditMetrics.lcpMs === "number" && auditMetrics.lcpMs > 2500
+  );
+  const highCls = Boolean(
+    auditMetrics && typeof auditMetrics.clsScore === "number" && auditMetrics.clsScore > 0.1
+  );
+
   if (
     issues.length === 0 &&
     failedSteps === 0 &&
@@ -385,7 +401,15 @@ export function computeHealthScore(params: {
     !hasOverflow &&
     !hasMissingAlt &&
     !hasBrokenImages &&
-    responsiveFailures === 0
+    responsiveFailures === 0 &&
+    !missingMetaDesc &&
+    !missingCanonical &&
+    !missingH1 &&
+    !invalidHeadingOrder &&
+    !missingHtmlLang &&
+    !hasUnlabeledControls &&
+    !slowLcp &&
+    !highCls
   ) {
     return 100;
   }
@@ -421,6 +445,16 @@ export function computeHealthScore(params: {
   if (hasMissingAlt) penalty += 4;
   if (hasBrokenImages) penalty += 4;
   if (responsiveFailures > 0) penalty += responsiveFailures * 4;
+  if (missingMetaDesc) penalty += 2;
+  if (missingCanonical) penalty += 2;
+  if (missingH1) penalty += 4;
+  if (invalidHeadingOrder) penalty += 2;
+  if (missingHtmlLang) penalty += 2;
+  if (hasUnlabeledControls) penalty += 4;
+  if (slowLcp && auditMetrics?.lcpMs) penalty += auditMetrics.lcpMs > 4000 ? 8 : 4;
+  if (highCls && typeof auditMetrics?.clsScore === "number") {
+    penalty += auditMetrics.clsScore > 0.25 ? 8 : 4;
+  }
 
   return Math.max(0, Math.min(100, 100 - penalty));
 }

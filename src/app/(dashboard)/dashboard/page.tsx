@@ -56,8 +56,9 @@ export default async function DashboardPage() {
   ]);
 
   const firstName = session.user.name.split(" ")[0] || session.user.name;
-  const completedCount = runs.filter((r) => r.status === "COMPLETED").length;
-  const failedCount = runs.filter((r) => r.status === "FAILED").length;
+  const completedCount = analytics.completedRuns;
+  const failedCount = analytics.failedRuns;
+  const otherStatusesCount = analytics.activeRuns + analytics.cancelledRuns;
   const totalQualityFindings = runs.reduce((sum, r) => sum + r.qualityFindings.length, 0);
 
   const perfRuns = runs.filter((r) => r.telemetrySummary?.auditMetrics);
@@ -83,7 +84,10 @@ export default async function DashboardPage() {
     {
       label: "Total Audits",
       value: String(analytics.totalRuns),
-      sub: "Recorded runs",
+      sub:
+        otherStatusesCount > 0
+          ? `${completedCount} done · ${failedCount} failed · ${analytics.activeRuns} active · ${analytics.cancelledRuns} cancelled`
+          : `${completedCount} completed · ${failedCount} failed`,
       icon: Activity,
       accent: "border-t-[#315BDB]",
       iconColor: "text-[#315BDB] bg-[#EDF2FF] dark:text-[#4F77F2] dark:bg-[#172554]",
@@ -99,7 +103,10 @@ export default async function DashboardPage() {
     {
       label: "Failed Runs",
       value: String(failedCount),
-      sub: "Failed or timed out",
+      sub:
+        analytics.cancelledRuns > 0
+          ? `${analytics.cancelledRuns} cancelled · ${analytics.activeRuns} active`
+          : "Failed or timed out",
       icon: XCircle,
       accent: "border-t-rose-600",
       iconColor: "text-rose-700 bg-rose-50 dark:text-rose-400 dark:bg-rose-950/50",
@@ -107,7 +114,7 @@ export default async function DashboardPage() {
     {
       label: "Open Quality Findings",
       value: String(totalQualityFindings),
-      sub: "Responsive, A11y, SEO, Perf",
+      sub: "Recent 20 runs (SEO/A11y/Perf)",
       icon: ShieldAlert,
       accent: "border-t-amber-500",
       iconColor: "text-amber-700 bg-amber-50 dark:text-amber-400 dark:bg-amber-950/50",
@@ -115,7 +122,7 @@ export default async function DashboardPage() {
     {
       label: "Avg Quality Score",
       value: analytics.avgHealthScore !== null ? `${analytics.avgHealthScore}/100` : "—",
-      sub: "Across scored audits",
+      sub: "Across completed audits",
       icon: TrendingUp,
       accent: "border-t-[#0891B2]",
       iconColor: "text-[#0891B2] bg-cyan-50 dark:text-[#22D3EE] dark:bg-cyan-950/40",
@@ -168,13 +175,6 @@ export default async function DashboardPage() {
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Reports &amp; Exports
-          </Link>
-          <Link
-            href="/audits/new"
-            className="inline-flex h-9.5 items-center gap-1.5 rounded-md bg-[#315BDB] px-4 text-xs font-medium text-white shadow-xs transition-all hover:bg-[#244BC5] active:scale-[0.98] dark:bg-[#4F77F2] dark:hover:bg-[#3B63DF]"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            New Audit
           </Link>
         </div>
       </div>
@@ -315,6 +315,9 @@ export default async function DashboardPage() {
                       <span className="truncate text-xs font-semibold text-[#101828] dark:text-white">
                         {run.domain}
                       </span>
+                      {/^(www\.)?(saucedemo\.com|example\.com)$/i.test(run.domain) && (
+                        <Badge tone="neutral">Test Target</Badge>
+                      )}
                     </div>
                     <p className="font-mono text-[11px] text-[#526078] dark:text-[#94A3B3]">
                       {formatUtcTimestamp(run.createdAt)} · {run.depth}
