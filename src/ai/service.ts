@@ -163,6 +163,51 @@ export async function generateValidatedPlanForRun(params: {
   }
 }
 
+export function sanitizeExecutiveSummary(params: {
+  rawSummary: string;
+  targetUrl: string;
+  telemetrySummary: TelemetrySummary;
+  issuesCount: number;
+  passedSteps: number;
+  failedSteps: number;
+  skippedSteps?: number;
+}): string {
+  const {
+    rawSummary,
+    targetUrl,
+    telemetrySummary,
+    issuesCount,
+    passedSteps,
+    failedSteps,
+    skippedSteps = 0,
+  } = params;
+  const qualityFindings = extractQualityFindings(telemetrySummary, targetUrl);
+  const hasFindings = issuesCount > 0 || qualityFindings.length > 0;
+
+  let summary = rawSummary
+    .replace(/\b(Nevertheless|Furthermore|It is important to note(?: that)?),?\s*/gi, "")
+    .trim();
+
+  if (failedSteps > 0 || skippedSteps > 0) {
+    summary = summary.replace(/\ball steps passed\b/gi, `${passedSteps} step(s) passed`);
+  }
+
+  if (hasFindings) {
+    summary = summary.replace(
+      /\b(flawless|perfect|no defects or regressions were detected|zero issues|no issues at all)\b/gi,
+      "completed with findings"
+    );
+    if (
+      issuesCount === 0 &&
+      qualityFindings.length > 0 &&
+      !/quality finding|SEO|accessibility|performance|responsive/i.test(summary)
+    ) {
+      summary = `${summary} ${qualityFindings.length} quality finding(s) were recorded.`;
+    }
+  }
+
+  return summary;
+}
 export async function analyzeCompletedRunWithAI(params: {
   userId: string;
   targetUrl: string;
@@ -254,13 +299,16 @@ export async function analyzeCompletedRunWithAI(params: {
       };
     });
 
-    const qualityFindings = extractQualityFindings(telemetrySummary, targetUrl);
-    const hasUnresolvedFindings = enrichedIssues.length > 0 || qualityFindings.length > 0;
-    const rawSummary = aiResult.executiveSummary;
-    const executiveSummary =
-      hasUnresolvedFindings && /\b(flawless|perfect|zero issues|no issues at all)\b/i.test(rawSummary)
-        ? `${rawSummary.replace(/\b(flawless|perfect)\b/gi, "functionally stable")} (${qualityFindings.length} quality finding(s) and ${enrichedIssues.length} runtime/assertion issue(s) recorded.)`
-        : rawSummary;
+    const skippedSteps = stepSummaries.filter((s) => s.includes("-> SKIPPED")).length;
+    const executiveSummary = sanitizeExecutiveSummary({
+      rawSummary: aiResult.executiveSummary,
+      targetUrl,
+      telemetrySummary,
+      issuesCount: enrichedIssues.length,
+      passedSteps,
+      failedSteps,
+      skippedSteps,
+    });
 
     return {
       executiveSummary,

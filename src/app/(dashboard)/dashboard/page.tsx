@@ -58,7 +58,6 @@ export default async function DashboardPage() {
   const firstName = session.user.name.split(" ")[0] || session.user.name;
   const completedCount = analytics.completedRuns;
   const failedCount = analytics.failedRuns;
-  const otherStatusesCount = analytics.activeRuns + analytics.cancelledRuns;
   const totalQualityFindings = runs.reduce((sum, r) => sum + r.qualityFindings.length, 0);
 
   const perfRuns = runs.filter((r) => r.telemetrySummary?.auditMetrics);
@@ -84,10 +83,7 @@ export default async function DashboardPage() {
     {
       label: "Total Audits",
       value: String(analytics.totalRuns),
-      sub:
-        otherStatusesCount > 0
-          ? `${completedCount} done · ${failedCount} failed · ${analytics.activeRuns} active · ${analytics.cancelledRuns} cancelled`
-          : `${completedCount} completed · ${failedCount} failed`,
+      sub: `${completedCount} completed · ${failedCount} failed · ${analytics.cancelledRuns} cancelled · ${analytics.activeRuns} active`,
       icon: Activity,
       accent: "border-t-[#315BDB]",
       iconColor: "text-[#315BDB] bg-[#EDF2FF] dark:text-[#4F77F2] dark:bg-[#172554]",
@@ -103,10 +99,7 @@ export default async function DashboardPage() {
     {
       label: "Failed Runs",
       value: String(failedCount),
-      sub:
-        analytics.cancelledRuns > 0
-          ? `${analytics.cancelledRuns} cancelled · ${analytics.activeRuns} active`
-          : "Failed or timed out",
+      sub: "Failed or timed-out runs",
       icon: XCircle,
       accent: "border-t-rose-600",
       iconColor: "text-rose-700 bg-rose-50 dark:text-rose-400 dark:bg-rose-950/50",
@@ -114,7 +107,7 @@ export default async function DashboardPage() {
     {
       label: "Open Quality Findings",
       value: String(totalQualityFindings),
-      sub: "Recent 20 runs (SEO/A11y/Perf)",
+      sub: `From recent ${runs.length} audit${runs.length === 1 ? "" : "s"}`,
       icon: ShieldAlert,
       accent: "border-t-amber-500",
       iconColor: "text-amber-700 bg-amber-50 dark:text-amber-400 dark:bg-amber-950/50",
@@ -122,7 +115,7 @@ export default async function DashboardPage() {
     {
       label: "Avg Quality Score",
       value: analytics.avgHealthScore !== null ? `${analytics.avgHealthScore}/100` : "—",
-      sub: "Across completed audits",
+      sub: `From ${completedCount} completed run${completedCount === 1 ? "" : "s"}`,
       icon: TrendingUp,
       accent: "border-t-[#0891B2]",
       iconColor: "text-[#0891B2] bg-cyan-50 dark:text-[#22D3EE] dark:bg-cyan-950/40",
@@ -156,15 +149,11 @@ export default async function DashboardPage() {
       {/* Command Header */}
       <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#DFE6F2] bg-white p-6 shadow-xs sm:flex-row sm:items-center dark:border-[#1E2D4D] dark:bg-[#10192E]">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0891B2] dark:text-[#22D3EE]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#0891B2] dark:bg-[#22D3EE]" aria-hidden="true" />
-            Workspace Overview
-          </div>
           <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-white">
             Welcome back, {firstName}
           </h1>
           <p className="text-sm text-[#526078] dark:text-[#94A3B3]">
-            Monitor Playwright audit health, Web Vitals, responsive sweeps, and verified issues.
+            Track website audit health, page speed, responsive checks, and open issues.
           </p>
         </div>
 
@@ -218,14 +207,15 @@ export default async function DashboardPage() {
             </div>
             <div className="min-w-0 space-y-1">
               <p className="text-xs font-semibold text-[#526078] dark:text-[#94A3B3]">
-                Performance Telemetry
+                Website Speed
               </p>
               <p className="font-mono text-lg font-bold text-[#101828] dark:text-white">
-                {avgLcp !== null ? `${avgLcp}ms avg LCP` : "No LCP samples yet"}
+                {avgLcp !== null ? `${avgLcp}ms avg LCP` : "Not measured yet"}
               </p>
               <p className="text-xs text-[#526078] dark:text-[#94A3B3]">
-                Measured via buffered PerformanceObserver across {perfRuns.length} audited run
-                {perfRuns.length === 1 ? "" : "s"}.
+                {lcpValues.length > 0
+                  ? `Average LCP from ${lcpValues.length} measured run${lcpValues.length === 1 ? "" : "s"}.`
+                  : "Run a Standard audit to measure LCP and load timing."}
               </p>
             </div>
           </div>

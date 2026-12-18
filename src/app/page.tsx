@@ -28,20 +28,20 @@ export default async function HomePage() {
             <HeroItem>
               <span className="inline-flex items-center gap-2 rounded-full border border-[#2D426E] bg-[#172554]/80 px-3.5 py-1 font-mono text-[11px] font-medium text-[#CBD5E1]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#22D3EE]" aria-hidden="true" />
-                Playwright Automation · Gemini AI · Private Evidence
+                Automated Browser Testing · Desktop, Tablet &amp; Mobile
               </span>
             </HeroItem>
 
             <HeroItem>
               <h1 className="mt-5 text-3xl font-bold tracking-tight text-white sm:text-5xl sm:leading-[1.08]">
-                Autonomous website testing grounded in real browser evidence.
+                Automated website testing with browser screenshots and bug reports.
               </h1>
             </HeroItem>
 
             <HeroItem>
               <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#CBD5E1]">
-                Execute real Playwright audits across Desktop, Tablet, and Mobile viewports,
-                measure Web Vitals, and export developer-ready bug reports.
+                Test any public URL across desktop, tablet, and mobile viewports. Catch broken
+                user flows, layout issues, and slow pages in a single run.
               </p>
             </HeroItem>
 

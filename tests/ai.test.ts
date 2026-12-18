@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { GeminiAIProvider } from "../src/ai/providers/gemini";
 import { buildFallbackTestPlan, validateAndSanitizeTestPlan } from "../src/ai/plan-validator";
-import { buildDeterministicFallbackAnalysis, formatProviderErrorMessage } from "../src/ai/service";
+import {
+  buildDeterministicFallbackAnalysis,
+  formatProviderErrorMessage,
+  sanitizeExecutiveSummary,
+} from "../src/ai/service";
 import type { DomSnapshot } from "../src/types/testing";
 
 const SAMPLE_DOM: DomSnapshot = {
@@ -372,5 +376,44 @@ describe("GeminiAIProvider behavior & retries", () => {
       "SEO Metadata",
       "Performance (Web Vitals)",
     ]);
+  });
+
+  it("removes misleading summary claims when quality findings or failed steps exist", () => {
+    const sanitized = sanitizeExecutiveSummary({
+      rawSummary:
+        "All steps passed. Furthermore, the website is flawless and no defects or regressions were detected.",
+      targetUrl: "https://example.com/",
+      issuesCount: 0,
+      passedSteps: 3,
+      failedSteps: 1,
+      telemetrySummary: {
+        consoleErrors: 0,
+        consoleWarnings: 0,
+        pageErrors: 0,
+        failedRequests: 0,
+        httpErrors: 0,
+        brokenLinks: 0,
+        linksChecked: 1,
+        loadTimeMs: 400,
+        auditMetrics: {
+          titleLength: 14,
+          hasMetaDescription: false,
+          hasCanonical: false,
+          h1Count: 0,
+          htmlLang: "en",
+          totalImages: 0,
+          imagesMissingAlt: 0,
+          unlabeledButtons: 0,
+          hasViewportMeta: true,
+          horizontalOverflowPx: 0,
+          viewportWidth: 1440,
+        },
+      },
+    });
+    assert.equal(/\bflawless\b/i.test(sanitized), false);
+    assert.equal(/\ball steps passed\b/i.test(sanitized), false);
+    assert.equal(/\bfurthermore\b/i.test(sanitized), false);
+    assert.equal(/\bno defects or regressions were detected\b/i.test(sanitized), false);
+    assert.match(sanitized, /3 step\(s\) passed/i);
   });
 });

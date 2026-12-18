@@ -227,6 +227,21 @@ export async function POST(
         );
       }
 
+      const existingStep = await prisma.testStep.findUnique({
+        where: { runId_stepNumber: { runId, stepNumber: event.stepNumber } },
+        select: { status: true },
+      });
+      const existingIsTerminal =
+        existingStep?.status === "PASSED" ||
+        existingStep?.status === "FAILED" ||
+        existingStep?.status === "SKIPPED";
+      const incomingIsNonTerminal = event.status === "PENDING" || event.status === "RUNNING";
+
+      if (existingIsTerminal && incomingIsNonTerminal) {
+        // Ignore out-of-order late RUNNING/PENDING callback after step already finalized
+        break;
+      }
+
       await prisma.$transaction([
         prisma.testStep.upsert({
           where: {
@@ -272,10 +287,23 @@ export async function POST(
     }
 
     case "run:completed": {
-      await prisma.testRun.update({
-        where: { id: runId },
-        data: { currentStage: "ANALYZE", lastEventAt: now },
-      });
+      await prisma.$transaction([
+        prisma.testStep.updateMany({
+          where: { runId, status: "RUNNING" },
+          data: {
+            status: "FAILED",
+            errorDetail: "Step did not report completion before the run finalized.",
+          },
+        }),
+        prisma.testStep.updateMany({
+          where: { runId, status: "PENDING" },
+          data: { status: "SKIPPED" },
+        }),
+        prisma.testRun.update({
+          where: { id: runId },
+          data: { currentStage: "ANALYZE", lastEventAt: now },
+        }),
+      ]);
 
       const steps = await prisma.testStep.findMany({
         where: { runId },
@@ -378,6 +406,17 @@ export async function POST(
         : null;
 
       await prisma.$transaction(async (tx) => {
+        await tx.testStep.updateMany({
+          where: { runId, status: "RUNNING" },
+          data: {
+            status: "FAILED",
+            errorDetail: "Step did not report completion before the run finalized.",
+          },
+        });
+        await tx.testStep.updateMany({
+          where: { runId, status: "PENDING" },
+          data: { status: "SKIPPED" },
+        });
         await tx.detectedIssue.deleteMany({ where: { runId } });
         if (preparedIssues.length > 0) {
           await tx.detectedIssue.createMany({ data: preparedIssues });
@@ -409,7 +448,11 @@ export async function POST(
     case "run:failed": {
       await prisma.$transaction([
         prisma.testStep.updateMany({
-          where: { runId, status: { in: ["PENDING", "RUNNING"] } },
+          where: { runId, status: "RUNNING" },
+          data: { status: "FAILED", errorDetail: event.errorMessage },
+        }),
+        prisma.testStep.updateMany({
+          where: { runId, status: "PENDING" },
           data: { status: "SKIPPED" },
         }),
         prisma.testRun.update({

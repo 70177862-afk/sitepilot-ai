@@ -7,6 +7,7 @@ import { getUserWorkspaceRuns } from "@/lib/workspace-data";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageTransition } from "@/components/layout/page-transition";
+import { QualityModuleTabs } from "@/components/quality/quality-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -53,17 +54,17 @@ export default async function PerformancePage() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="space-y-1 border-b border-[#DFE6F2] pb-5 dark:border-[#1E2D4D]">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#315BDB] dark:text-[#6D8FF5]">
-          Web Vitals &amp; Timing
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-slate-50">
-          Performance
-        </h1>
-        <p className="text-sm text-[#475467] dark:text-[#98A2B3]">
-          Real browser Navigation Timing, DOM Content Loaded, transfer size, LCP, and CLS measured
-          directly from Chromium PerformanceObserver.
-        </p>
+      <div className="space-y-3 border-b border-[#DFE6F2] pb-5 dark:border-[#1E2D4D]">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-[#101828] dark:text-slate-50">
+            Performance
+          </h1>
+          <p className="text-sm text-[#475467] dark:text-[#98A2B3]">
+            Browser Navigation Timing, DOM Content Loaded, transfer size, LCP, and CLS measured
+            during website audits.
+          </p>
+        </div>
+        <QualityModuleTabs />
       </div>
 
       {perfRuns.length === 0 ? (

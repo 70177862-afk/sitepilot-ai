@@ -1,8 +1,10 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Activity, ArrowRight, Ban, Camera, Plus, Radio, RefreshCw } from "lucide-react";
 import { prisma } from "@/db/prisma";
 import { getServerSession } from "@/lib/auth";
+import { buildPublicMetadata } from "@/lib/seo";
 import { runIncludeQuery, serializeTestRun } from "@/lib/run-serializer";
 import { AppShell } from "@/components/layout/app-shell";
 import { PageTransition } from "@/components/layout/page-transition";
@@ -12,6 +14,13 @@ import { LiveRunView } from "@/components/runner/live-run-view";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = buildPublicMetadata({
+  title: "Live Monitoring",
+  description:
+    "Follow every browser check, live screenshot, and test status update as your automated website audit runs.",
+  path: "/monitoring",
+});
 
 export default async function MonitoringPage({
   searchParams,
@@ -215,10 +224,10 @@ export default async function MonitoringPage({
         <RevealSection className="mt-8 rounded-xl border border-[#DFE6F2] bg-white p-6 dark:border-[#1E2D4D] dark:bg-[#10192E]">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#101828] dark:text-white">
             <Activity className="h-4 w-4 text-[#0891B2] dark:text-[#22D3EE]" aria-hidden="true" />
-            Honest Progress Guarantee
+            Consistent Progress Indicators
           </div>
           <p className="mt-1.5 text-sm leading-relaxed text-[#475467] dark:text-[#CBD5E1]">
-            Progress indicators pulse only while a real browser job is actively running, and switch
+            Progress indicators pulse only while a browser job is actively running, and switch
             immediately to Completed, Failed, or Cancelled when execution finishes.
           </p>
         </RevealSection>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  Accessibility,
   Activity,
   AlertTriangle,
   BarChart3,
@@ -19,10 +18,8 @@ import {
   ListChecks,
   LogOut,
   Menu,
-  MonitorSmartphone,
   Plus,
   Radio,
-  SearchCheck,
   Settings,
   ShieldCheck,
   User,
@@ -54,10 +51,7 @@ const NAV_GROUPS = [
     label: "QUALITY",
     items: [
       { href: "/issues", label: "Website Issues", icon: AlertTriangle },
-      { href: "/performance", label: "Performance", icon: Gauge },
-      { href: "/responsive", label: "Responsive Testing", icon: MonitorSmartphone },
-      { href: "/accessibility", label: "Accessibility", icon: Accessibility },
-      { href: "/seo", label: "SEO Analysis", icon: SearchCheck },
+      { href: "/performance", label: "Quality Checks", icon: Gauge },
     ],
   },
   {
@@ -116,6 +110,14 @@ function resolveBreadcrumb(pathname: string): Array<{ label: string; href?: stri
 function isNavItemActive(pathname: string, href: string): boolean {
   if (href === "/audits") {
     return pathname === "/audits";
+  }
+  if (href === "/performance") {
+    return (
+      pathname === "/performance" ||
+      pathname === "/responsive" ||
+      pathname === "/accessibility" ||
+      pathname === "/seo"
+    );
   }
   if (href === "/runs") {
     return pathname === "/runs" || pathname.startsWith("/runs/");

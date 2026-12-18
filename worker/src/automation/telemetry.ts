@@ -515,7 +515,7 @@ const THIRD_PARTY_TELEMETRY_HOST_PATTERN =
 const TELEMETRY_PATH_PATTERN = /\/(telemetry|analytics|metrics|beacon|collect|ingest)\b/i;
 
 export function isBrowserPolicyWarning(message: string): boolean {
-  return /permissions policy violation:\s*unload\b/i.test(message);
+  return /permissions[- ]policy violation|unload is not allowed in this document/i.test(message);
 }
 
 export function isThirdPartyTelemetryNoise(
