@@ -18,7 +18,7 @@ import { computeHealthScore } from "@/lib/health-score";
 import { isBrowserRuntimeCategory } from "@/lib/issue-classification";
 import { extractQualityFindings } from "@/lib/quality-findings";
 import { runIncludeQuery, serializeTestRun } from "@/lib/run-serializer";
-import { sanitizeExecutiveSummary } from "@/ai/service";
+import { buildSampleReportExecutiveSummary } from "@/lib/sample-report-summary";
 import { PublicShell } from "@/components/public/public-shell";
 import { Badge } from "@/components/ui/badge";
 import { HeroItem, HeroStagger, RevealSection } from "@/components/layout/motion-primitives";
@@ -108,7 +108,6 @@ export default async function SampleReportPage() {
   const qualityFindings = extractQualityFindings(telemetry, sample.targetUrl);
   const passedSteps = sample.steps.filter((s) => s.status === "PASSED").length;
   const failedSteps = sample.steps.filter((s) => s.status === "FAILED").length;
-  const skippedSteps = sample.steps.filter((s) => s.status === "SKIPPED").length;
   const computedHealthScore = telemetry
     ? computeHealthScore({
         passedSteps,
@@ -119,20 +118,14 @@ export default async function SampleReportPage() {
         auditMetrics: telemetry.auditMetrics,
       })
     : sample.healthScore;
-  const rawSummary =
-    sample.executiveSummary ??
-    "Completed real Playwright browser verification and telemetry capture.";
-  const displaySummary = telemetry
-    ? sanitizeExecutiveSummary({
-        rawSummary,
-        targetUrl: sample.targetUrl,
-        telemetrySummary: telemetry,
-        issuesCount: sample.issues.length,
-        passedSteps,
-        failedSteps,
-        skippedSteps,
-      })
-    : rawSummary;
+  const displaySummary = buildSampleReportExecutiveSummary({
+    passedSteps,
+    failedSteps,
+    runtimeErrorsCount: runtimeIssues.length,
+    assertionIssuesCount: assertionIssues.length,
+    qualityFindings,
+    telemetry,
+  });
   const aiLabel =
     sample.aiProvider === "gemini"
       ? `Gemini (${sample.aiModel ?? "active"})`
