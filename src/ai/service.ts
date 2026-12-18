@@ -195,7 +195,11 @@ export function sanitizeExecutiveSummary(params: {
   if (hasFindings) {
     summary = summary.replace(
       /\b(flawless|perfect|no defects or regressions were detected|zero issues|no issues at all)\b/gi,
-      "completed with findings"
+      (match, _group, offset, fullText) => {
+        const prefix = fullText.slice(0, offset);
+        const atSentenceStart = offset === 0 || /[.!?]\s+$/.test(prefix);
+        return atSentenceStart ? "Completed with findings" : "completed with findings";
+      }
     );
     if (
       issuesCount === 0 &&

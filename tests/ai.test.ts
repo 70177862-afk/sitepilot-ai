@@ -415,5 +415,14 @@ describe("GeminiAIProvider behavior & retries", () => {
     assert.equal(/\bfurthermore\b/i.test(sanitized), false);
     assert.equal(/\bno defects or regressions were detected\b/i.test(sanitized), false);
     assert.match(sanitized, /3 step\(s\) passed/i);
+
+    const sentenceStart = sanitizeExecutiveSummary({
+      rawSummary: "Automated audit ran across all viewports. No defects or regressions were detected.",
+      targetUrl: "https://example.com/",
+      issuesCount: 1,
+      passedSteps: 3,
+      failedSteps: 0,
+    });
+    assert.match(sentenceStart, /\. Completed with findings\./);
   });
 });

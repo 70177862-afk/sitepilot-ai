@@ -59,7 +59,7 @@ export function AnalyticsCharts({ analytics }: { analytics: DashboardAnalytics }
           {/* Y-axis ticks */}
           <div className="flex h-36 flex-col justify-between pb-6 text-right font-mono text-[10px] text-[#526078] tabular-nums dark:text-[#94A3B3]">
             <span>{maxRunsInDay}</span>
-            <span>{Math.ceil(maxRunsInDay / 2)}</span>
+            {maxRunsInDay > 1 ? <span>{Math.ceil(maxRunsInDay / 2)}</span> : <span aria-hidden="true" />}
             <span>0</span>
           </div>
 

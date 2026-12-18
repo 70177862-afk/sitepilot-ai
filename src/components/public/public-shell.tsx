@@ -65,7 +65,7 @@ export function PublicShell({
             {signedIn ? (
               <Link
                 href="/dashboard"
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#101828] px-3.5 text-xs font-medium text-white transition-all hover:bg-[#1D2939] active:scale-[0.98] dark:bg-[#315BDB] dark:hover:bg-[#244BC5]"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-[#101828] px-3.5 text-xs font-medium text-white transition-all hover:bg-[#1D2939] active:scale-[0.98] dark:bg-[#315BDB] dark:hover:bg-[#244BC5]"
               >
                 Open Dashboard
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
